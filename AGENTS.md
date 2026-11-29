@@ -359,7 +359,7 @@ Other areas:
   workspace member calling `codepack-engine` directly, beside the CLI rather than over it
   (BLUEPRINT §C.2). The webview holds **no filesystem permission**
   (`capabilities/default.json`); every file operation is a `#[tauri::command]`, reached
-  only through `ui/src/lib/api/client.ts`.
+  only through `ui/src/api/client.ts`.
 - `dev_tools_scripts_runner.py` (root) — a thin entry shim. `scripts/` — the Python
   dev-tools orchestrator: `runner/` and its JSON catalog, one directory per script with
   its own `config/*.json`, `_toolkit/` shared. Scripts never import each other.

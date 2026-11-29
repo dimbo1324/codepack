@@ -15,7 +15,7 @@
 use serde::Serialize;
 
 /// A structured, already-redacted failure, matching `CommandError` in
-/// `apps/desktop/ui/src/lib/api/types.ts`.
+/// `apps/desktop/ui/src/api/types.ts`.
 #[derive(Debug, Clone, Serialize)]
 pub struct CommandError {
     pub message: String,

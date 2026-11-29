@@ -354,7 +354,7 @@ cancelling a long export from the UI works and leaves nothing behind.
 
 **Status.** `apps/desktop/src-tauri` (crate and binary `codepack-desktop`), a second
 entry point over the engine, beside the CLI. Commands and events typed by the frontend's
-`ui/src/lib/api/types.ts`. Isolation is by **capabilities**: `capabilities/default.json`
+`ui/src/api/types.ts`. Isolation is by **capabilities**: `capabilities/default.json`
 grants the webview no filesystem, shell or HTTP permission; the CSP admits no remote
 source. Exports run on a background thread with a run id registered before start, so
 cancellation works before the first step. `.codepack.toml` moved into

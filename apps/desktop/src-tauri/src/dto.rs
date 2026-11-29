@@ -1,7 +1,7 @@
 //! The serialized shapes the commands return.
 //!
 //! Each struct here has a hand-written counterpart in
-//! `apps/desktop/ui/src/lib/api/types.ts`. There is no code generation between them: the
+//! `apps/desktop/ui/src/api/types.ts`. There is no code generation between them: the
 //! surface is small, and the alternative — a build-time schema exporter — is a
 //! dependency and a build step to maintain for a boundary that changes rarely. The
 //! field names are `serde`'s defaults (snake_case), so both sides read identically and
