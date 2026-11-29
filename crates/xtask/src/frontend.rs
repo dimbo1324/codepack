@@ -11,6 +11,7 @@
 //! belt-and-braces with the workflow's `pnpm install` step, it is what makes deleting that
 //! step impossible to do quietly.
 
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -93,6 +94,33 @@ const GATE_STEPS: &[(&str, &[&str])] = &[
     ("vitest", &["--filter", "@codepack/ui", "test"]),
 ];
 
+/// Names a Tauri config merged over `tauri.conf.json` for one build. Signing settings
+/// point at a certificate that exists on one machine, so they stay outside the repository.
+const TAURI_CONFIG_VARIABLE: &str = "CODEPACK_TAURI_CONFIG";
+
+/// The pnpm arguments of the bundle build.
+///
+/// A set but unusable override is an error: carrying on without it would produce an
+/// unsigned installer from a run that asked for a signed one. Absolute, because the
+/// build runs from `apps/desktop` rather than the caller's directory.
+fn tauri_build_args(config_override: Option<&OsStr>) -> Result<Vec<String>, String> {
+    let mut args = ["exec", "tauri", "build"].map(String::from).to_vec();
+    let Some(value) = config_override else {
+        return Ok(args);
+    };
+    let path = Path::new(value);
+    match path.to_str() {
+        Some(text) if path.is_absolute() && path.is_file() => {
+            args.extend(["--config".to_string(), text.to_string()]);
+            Ok(args)
+        }
+        _ => Err(format!(
+            "{TAURI_CONFIG_VARIABLE} must be the absolute path of an existing file, got `{}`",
+            path.display()
+        )),
+    }
+}
+
 /// Builds the host platform's installers: frontend bundle, release binary, then whichever
 /// of `tauri.conf.json`'s bundle targets the host supports.
 ///
@@ -111,15 +139,13 @@ pub(crate) fn package(root: &Path) -> Result<(), String> {
     if !dependencies_installed(root) {
         return Err("packaging needs the frontend toolchain: run `pnpm install` first".to_string());
     }
+    let build_args = tauri_build_args(std::env::var_os(TAURI_CONFIG_VARIABLE).as_deref())?;
+    let build_args: Vec<&str> = build_args.iter().map(String::as_str).collect();
     // Linux only, and before `tauri build`: `deb.files`/`rpm.files` need the CLI binary
     // and its completions/man page already on disk, not produced by the bundler itself
     // (audit 2026-09-07, L-1/L-10).
     crate::packaging_assets::prepare(root)?;
-    pnpm(
-        &root.join("apps/desktop"),
-        "tauri build",
-        &["exec", "tauri", "build"],
-    )?;
+    pnpm(&root.join("apps/desktop"), "tauri build", &build_args)?;
 
     let bundle_root = root.join("target/release/bundle");
     report_bundles(&bundle_root)?;
@@ -280,6 +306,37 @@ mod tests {
             !manifest.contains("svelte"),
             "the UI package still mentions Svelte"
         );
+    }
+
+    #[test]
+    fn a_build_without_an_override_uses_the_repository_config_alone() {
+        assert_eq!(tauri_build_args(None).unwrap(), ["exec", "tauri", "build"]);
+    }
+
+    #[test]
+    fn an_override_config_is_passed_to_the_bundler() {
+        let directory = tempfile::tempdir().unwrap();
+        let config = directory.path().join("signing.conf.json");
+        std::fs::write(&config, "{}").unwrap();
+
+        let args = tauri_build_args(Some(config.as_os_str())).unwrap();
+        assert_eq!(args[3..], ["--config", config.to_str().unwrap()]);
+    }
+
+    /// Falling back to an unsigned build is the one outcome a set variable must not have.
+    #[test]
+    fn an_unusable_override_stops_the_build() {
+        let directory = tempfile::tempdir().unwrap();
+        let missing = directory.path().join("absent.json");
+        for value in [
+            missing.as_os_str(),
+            directory.path().as_os_str(),
+            OsStr::new("Cargo.toml"),
+            OsStr::new(""),
+        ] {
+            let error = tauri_build_args(Some(value)).unwrap_err();
+            assert!(error.contains(TAURI_CONFIG_VARIABLE), "{error}");
+        }
     }
 
     #[test]

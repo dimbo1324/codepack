@@ -15,7 +15,7 @@
       "label": "Windows installer",
       "artifacts": [{ "dir": "target/release/bundle/nsis", "glob": "*-setup.exe" }],
       "notes": [
-        "Unsigned: Windows SmartScreen will warn about an unknown publisher. Code signing is stage S14."
+        "Unsigned unless CODEPACK_TAURI_CONFIG names a Tauri config with signing settings: SmartScreen warns about an unknown publisher."
       ]
     },
     "linux": {

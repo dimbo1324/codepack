@@ -3,16 +3,31 @@ name: Release
 # Audit 2026-09-07, C-7/S-6: until now a release meant a manual build on someone's
 # machine, and its reproducibility was the reproducibility of that machine. This job is
 # where the installers get built and published instead — the same `cargo xtask package`
-# the gate's own installer-artifact check already verifies, run by the same CI that
-# already proves the workspace builds and tests clean, not assembled by hand.
+# a developer runs, run by the same CI that already proves the workspace builds and tests
+# clean, not assembled by hand.
 #
 # `actions/attest-build-provenance` (S-6, step 1 of its own ordered plan — the one that
 # costs no money and needs no owner-held key) gives each published file a SLSA
 # attestation: cryptographic proof that this exact artifact was built by this exact
 # workflow from this exact commit. A SHA256SUMS.txt beside a file proves it arrived
-# intact; it says nothing about who produced it. GPG-signed Linux packages and a paid
-# Windows code-signing certificate remain open questions for the owner (Q48) — this
-# covers the step that needs neither.
+# intact; it says nothing about who produced it. GPG-signed Linux packages and obtaining
+# signing certificates remain open questions for the owner (Q48) — this covers the step
+# that needs neither.
+#
+# Code signing is off until the repository holds the secrets for it, per platform:
+#
+#   Windows (Authenticode)   WINDOWS_CERTIFICATE (base64 of the .pfx),
+#                            WINDOWS_CERTIFICATE_PASSWORD
+#                            optional variable WINDOWS_TIMESTAMP_URL
+#   macOS (sign, notarise)   APPLE_CERTIFICATE (base64 of the .p12),
+#                            APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY,
+#                            APPLE_ID, APPLE_PASSWORD (app-specific), APPLE_TEAM_ID
+#
+# A platform with none of its secrets builds unsigned; one with only some of them fails.
+# Certificates are imported by a step of their own, so no build script ever sees a
+# certificate or its password. The notarisation account does reach the signed macOS
+# build step, because Tauri notarises from inside it. This workflow runs on tag pushes
+# alone, so no pull request, from a fork or otherwise, can reach any of these.
 on:
   push:
     tags: ["v*"]
@@ -29,6 +44,25 @@ jobs:
         with:
           persist-credentials: false
 
+      # Presence only, so the values reach no step but the import. Half a configuration
+      # fails here rather than publishing an unsigned installer from a repository that
+      # meant to sign it.
+      - name: Decide whether to sign
+        shell: bash
+        env:
+          HAS_WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE != '' }}
+          HAS_WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD != '' }}
+        run: |
+          set -euo pipefail
+          case "$HAS_WINDOWS_CERTIFICATE/$HAS_WINDOWS_CERTIFICATE_PASSWORD" in
+            true/true) echo "WINDOWS_SIGNING=true" >> "$GITHUB_ENV" ;;
+            false/false) echo "No signing secrets: the installer will be unsigned." ;;
+            *)
+              echo "::error title=signing::set both WINDOWS_CERTIFICATE and WINDOWS_CERTIFICATE_PASSWORD, or neither"
+              exit 1
+              ;;
+          esac
+
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -44,8 +78,56 @@ jobs:
 
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
 
+      # Tauri signs with a certificate from the user's store, named by thumbprint in a
+      # config that exists only on this runner. The key is imported as non-exportable.
+      - name: Import the code-signing certificate
+        if: env.WINDOWS_SIGNING == 'true'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          TIMESTAMP_URL: ${{ vars.WINDOWS_TIMESTAMP_URL || 'http://timestamp.digicert.com' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pfx = Join-Path $env:RUNNER_TEMP 'codesign.pfx'
+          try {
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+            $password = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
+            $imported = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
+          } finally {
+            if (Test-Path $pfx) { Remove-Item $pfx -Force }
+          }
+          $signers = @($imported | Where-Object { $_.HasPrivateKey })
+          if ($signers.Count -ne 1) {
+            throw "expected one certificate with a private key in the .pfx, found $($signers.Count)"
+          }
+          $override = @{
+            bundle = @{
+              windows = @{
+                certificateThumbprint = $signers[0].Thumbprint
+                digestAlgorithm       = 'sha256'
+                timestampUrl          = $env:TIMESTAMP_URL
+              }
+            }
+          }
+          $config = Join-Path $env:RUNNER_TEMP 'tauri-signing.conf.json'
+          $override | ConvertTo-Json -Depth 3 | Set-Content -Path $config -Encoding utf8NoBOM
+          "CODEPACK_TAURI_CONFIG=$config" >> $env:GITHUB_ENV
+
       - name: cargo xtask package
         run: cargo xtask package
+
+      - name: Verify the installer's signature
+        if: env.WINDOWS_SIGNING == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installers = @(Get-ChildItem target/release/bundle/nsis/*-setup.exe)
+          if ($installers.Count -eq 0) { throw 'no installer to verify' }
+          foreach ($installer in $installers) {
+            $status = (Get-AuthenticodeSignature $installer.FullName).Status
+            if ($status -ne 'Valid') { throw "$($installer.Name): signature status is $status" }
+          }
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -175,6 +257,36 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Decide whether to sign and notarise
+        env:
+          HAS_APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE != '' }}
+          HAS_APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD != '' }}
+          HAS_APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY != '' }}
+          HAS_APPLE_ID: ${{ secrets.APPLE_ID != '' }}
+          HAS_APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD != '' }}
+          HAS_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID != '' }}
+        run: |
+          set -euo pipefail
+          present=""
+          missing=""
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY \
+            APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            flag="HAS_$name"
+            if [ "${!flag}" = "true" ]; then
+              present="$present $name"
+            else
+              missing="$missing $name"
+            fi
+          done
+          if [ -z "$present" ]; then
+            echo "No signing secrets: the disk image will be unsigned."
+          elif [ -z "$missing" ]; then
+            echo "MACOS_SIGNING=true" >> "$GITHUB_ENV"
+          else
+            echo "::error title=signing::signing is partly configured; missing:$missing"
+            exit 1
+          fi
+
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -190,8 +302,68 @@ jobs:
 
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
 
+      # Into a throwaway keychain, with the key non-extractable and usable by codesign.
+      - name: Import the code-signing certificate
+        if: env.MACOS_SIGNING == 'true'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          set -euo pipefail
+          certificate="$RUNNER_TEMP/codesign.p12"
+          keychain="$RUNNER_TEMP/codesign.keychain-db"
+          keychain_password="$(openssl rand -hex 32)"
+          trap 'rm -f "$certificate"' EXIT
+          printf '%s' "$APPLE_CERTIFICATE" | base64 --decode > "$certificate"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$certificate" -k "$keychain" -P "$APPLE_CERTIFICATE_PASSWORD" \
+            -f pkcs12 -x -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s \
+            -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          identities="$(security find-identity -v -p codesigning "$keychain")"
+          case "$identities" in
+            *"$APPLE_SIGNING_IDENTITY"*) ;;
+            *)
+              echo "::error title=signing::the certificate does not provide APPLE_SIGNING_IDENTITY"
+              exit 1
+              ;;
+          esac
+
       - name: cargo xtask package
+        if: env.MACOS_SIGNING != 'true'
         run: cargo xtask package
+
+      # A separate step rather than conditional values: Tauri notarises whenever these
+      # variables exist, even empty, so the unsigned path must not define them at all.
+      - name: cargo xtask package (signed and notarised)
+        if: env.MACOS_SIGNING == 'true'
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: cargo xtask package
+
+      - name: Verify the signature and the notarisation ticket
+        if: env.MACOS_SIGNING == 'true'
+        run: |
+          set -euo pipefail
+          app=target/release/bundle/macos/codepack.app
+          codesign --verify --deep --strict --verbose=2 "$app"
+          xcrun stapler validate "$app"
+
+      - name: Delete the signing keychain
+        if: always() && env.MACOS_SIGNING == 'true'
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/codesign.keychain-db"
+          if [ -f "$keychain" ]; then
+            security delete-keychain "$keychain"
+          fi
 
       - name: Verify the disk image and its checksum
         run: |
