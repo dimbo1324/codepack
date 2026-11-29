@@ -250,7 +250,7 @@ fn copy_regular_file(source: &Path, destination: &Path) -> std::io::Result<()> {
     // FIFO, a device — and it is the one check made against the thing actually opened.
     if !input.metadata()?.file_type().is_file() {
         return Err(std::io::Error::other(
-            "not a regular file when it came to be copied; a special file appeared where              the plan saw an ordinary file",
+            "not a regular file when it came to be copied; a special file appeared where the plan saw an ordinary file",
         ));
     }
 
@@ -262,7 +262,7 @@ fn copy_regular_file(source: &Path, destination: &Path) -> std::io::Result<()> {
 
 fn refused_symlink() -> std::io::Error {
     std::io::Error::other(
-        "not a regular file when it came to be copied; a symlink appeared where the          plan saw an ordinary file",
+        "not a regular file when it came to be copied; a symlink appeared where the plan saw an ordinary file",
     )
 }
 
