@@ -65,10 +65,17 @@ describe("export slide", () => {
     ).toHaveTextContent("Single file written");
     const call = mock.calls.find((entry) => entry.command === "start_single_file_export");
     expect(call?.args).toMatchObject({
+      projectRoot: "C:\\code\\shop",
       outputPath: "C:\\Users\\demo\\Desktop\\shop_source.md",
+    });
+    expect(call?.args.options).toEqual({
       format: "md",
-      pathStyle: "absolute",
-      safetyMode: "balanced",
+      path_style: "absolute",
+      safety_mode: "balanced",
+      include_tree: false,
+      split_max_tokens: null,
+      scope: "all",
+      file_overrides: {},
     });
   });
 

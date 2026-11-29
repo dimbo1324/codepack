@@ -14,13 +14,16 @@ import {
 } from "@/api/client";
 import type {
   ArchiveCapabilities,
+  ArchiveFormat,
   Config,
   PreviewReport,
   ProjectContext,
   ScanReport,
 } from "@/api/types";
+import { type ProjectSettings, settingsFor } from "@/lib/projectMemory";
 import { applyOverride } from "@/lib/tree";
 import { navigate } from "@/store/navigation";
+import { usePreferences } from "@/store/preferences";
 import { reportError } from "@/store/toasts";
 
 export interface SessionState {
@@ -96,6 +99,22 @@ export function replaceConfig(config: Config): void {
   useSession.setState({ config });
 }
 
+/** What is remembered about the open project, or the defaults. */
+export function projectSettings(root: string | null): ProjectSettings {
+  return settingsFor(usePreferences.getState().projects, root);
+}
+
+/** Records a choice against the open project, so it comes back when it is reopened. */
+export function rememberForProject(patch: Partial<ProjectSettings>): void {
+  const root = useSession.getState().project?.root;
+  if (root) usePreferences.getState().rememberProject(root, patch);
+}
+
+export function chooseArchiveFormat(format: ArchiveFormat): void {
+  updateConfig({ archive_format: format });
+  rememberForProject({ archiveFormat: format });
+}
+
 export function setOverride(path: string, include: boolean | null): void {
   useSession.setState((state) => ({ overrides: applyOverride(state.overrides, path, include) }));
 }
@@ -122,12 +141,13 @@ export async function openProjectAt(path: string): Promise<boolean> {
       // A watcher belongs to the project that started it.
       await stopWatch().catch(() => undefined);
     }
+    const { archiveFormat } = projectSettings(context.root);
     useSession.setState({
       ...initial,
       saveDir: useSession.getState().saveDir,
       capabilities: useSession.getState().capabilities,
       project: context,
-      config: context.config,
+      config: archiveFormat ? { ...context.config, archive_format: archiveFormat } : context.config,
     });
     navigate("pack", "settings");
     return true;

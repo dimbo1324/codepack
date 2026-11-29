@@ -8,6 +8,16 @@ export function baseName(path: string): string {
   return index === -1 ? trimmed : trimmed.slice(index + 1);
 }
 
+/** The folder holding the last segment, without its trailing separator — except for a
+ * root, which keeps it. */
+export function dirName(path: string): string {
+  const trimmed = path.replace(/[\\/]+$/, "");
+  const index = Math.max(trimmed.lastIndexOf("\\"), trimmed.lastIndexOf("/"));
+  if (index === -1) return "";
+  const parent = trimmed.slice(0, index);
+  return parent === "" || /^[A-Za-z]:$/.test(parent) ? trimmed.slice(0, index + 1) : parent;
+}
+
 /** Joins with whichever separator `directory` already uses. */
 export function joinPath(directory: string, name: string): string {
   const separator = directory.includes("\\") && !directory.includes("/") ? "\\" : "/";

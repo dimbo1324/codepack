@@ -4,12 +4,17 @@ import { createMockTransport, type MockOptions, type MockTransport } from "@/api
 import { setTransport } from "@/api/transport";
 import { App } from "@/app/App";
 import { CONSENT_VERSION } from "@/lib/consent";
+import { resetAutostart } from "@/store/autostart";
+import { resetDisk } from "@/store/disk";
+import { resetEnvironment } from "@/store/environment";
 import { resetAiRun } from "@/store/pack/aiRun";
 import { resetArchiveRun } from "@/store/pack/archiveRun";
 import { resetSession } from "@/store/pack/session";
+import { resetSingleFilePlan } from "@/store/pack/singleFilePlan";
 import { resetSingleFile } from "@/store/pack/singleFileRun";
 import { resetSterile } from "@/store/pack/sterileRun";
 import { DEFAULT_PREFERENCES, type Preferences, usePreferences } from "@/store/preferences";
+import { resetProcessActions } from "@/store/processActions";
 import { useShell } from "@/store/shell";
 import { resetSystem } from "@/store/system";
 import { useToasts } from "@/store/toasts";
@@ -19,10 +24,20 @@ export function resetStores(preferences: Partial<Preferences> = {}): void {
   resetSession();
   resetArchiveRun();
   resetSingleFile();
+  resetSingleFilePlan();
   resetSterile();
   resetAiRun();
+  resetProcessActions();
   resetSystem();
-  usePreferences.setState({ ...DEFAULT_PREFERENCES, slideByModule: {}, ...preferences });
+  resetDisk();
+  resetEnvironment();
+  resetAutostart();
+  usePreferences.setState({
+    ...DEFAULT_PREFERENCES,
+    slideByModule: {},
+    projects: [],
+    ...preferences,
+  });
   useShell.setState({ appInfo: null, mapOpen: false, focused: false, dropTarget: null });
   useToasts.setState({ items: [] });
   useZoom.setState({ current: 1, auto: true });

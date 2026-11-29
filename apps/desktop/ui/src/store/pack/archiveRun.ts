@@ -10,7 +10,7 @@ import { createRunChannel } from "@/lib/runChannel";
 import { navigate } from "@/store/navigation";
 import { pushToast, reportError } from "@/store/toasts";
 
-import { useSession } from "./session";
+import { projectSettings, rememberForProject, useSession } from "./session";
 
 export const LOG_LIMIT = 5000;
 
@@ -55,7 +55,14 @@ export function resetArchiveRun(): void {
 
 export function setArchiveOutDir(outDir: string | null): void {
   useArchiveRun.setState({ outDir });
+  rememberForProject({ archiveDir: outDir });
 }
+
+useSession.subscribe((state, previous) => {
+  if (state.project === previous.project) return;
+  const { archiveDir } = projectSettings(state.project?.root ?? null);
+  useArchiveRun.setState({ outDir: archiveDir });
+});
 
 export function archiveDestination(): string | null {
   return useArchiveRun.getState().outDir ?? useSession.getState().saveDir;

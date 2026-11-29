@@ -16,7 +16,7 @@ import {
   startArchiveExport,
   useArchiveRun,
 } from "@/store/pack/archiveRun";
-import { updateConfig, useSession } from "@/store/pack/session";
+import { chooseArchiveFormat, useSession } from "@/store/pack/session";
 import { useSingleFile } from "@/store/pack/singleFileRun";
 import { pushToast } from "@/store/toasts";
 import { PathField, Segmented, Switch } from "@/ui/controls";
@@ -80,7 +80,7 @@ export function ArchivePanel() {
           options={options}
           showHint
           disabled={run.running}
-          onChange={(value) => updateConfig({ archive_format: value })}
+          onChange={chooseArchiveFormat}
         />
         {rarTool === null && (
           <p className="text-[length:var(--text-xs)] text-fg-3" data-testid="rar-hint">

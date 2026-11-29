@@ -2,6 +2,12 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import type { Language, ThemePreference } from "@/api/types";
+import {
+  type ProjectSettings,
+  type RememberedProject,
+  rememberSettings,
+  sanitizeProjects,
+} from "@/lib/projectMemory";
 
 export type ExportMode = "archive" | "single";
 
@@ -15,6 +21,8 @@ export interface Preferences {
   consentVersion: number;
   systemAutoRefresh: boolean;
   exportMode: ExportMode;
+  /** Per-project choices, most recently changed first. */
+  projects: RememberedProject[];
 }
 
 export interface PreferenceActions {
@@ -27,6 +35,7 @@ export interface PreferenceActions {
   acceptConsent(version: number): void;
   setSystemAutoRefresh(enabled: boolean): void;
   setExportMode(mode: ExportMode): void;
+  rememberProject(path: string, patch: Partial<ProjectSettings>): void;
 }
 
 export const PREFERENCES_STORAGE_KEY = "codepack.ui.preferences.v1";
@@ -40,6 +49,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   consentVersion: 0,
   systemAutoRefresh: false,
   exportMode: "archive",
+  projects: [],
 };
 
 const THEMES: ReadonlyArray<ThemePreference> = ["light", "dark", "system"];
@@ -65,7 +75,7 @@ function sanitizeSlides(value: unknown): Record<string, string> {
 /** Anything read back from storage is untrusted: a hand-edited or older value must not
  * be able to put the interface into a state its own controls cannot produce. */
 export function sanitizePreferences(raw: unknown): Preferences {
-  if (!isRecord(raw)) return { ...DEFAULT_PREFERENCES, slideByModule: {} };
+  if (!isRecord(raw)) return { ...DEFAULT_PREFERENCES, slideByModule: {}, projects: [] };
   const defaults = DEFAULT_PREFERENCES;
   const consent = raw.consentVersion;
   return {
@@ -81,6 +91,7 @@ export function sanitizePreferences(raw: unknown): Preferences {
       typeof consent === "number" && Number.isInteger(consent) && consent >= 0 ? consent : 0,
     systemAutoRefresh: raw.systemAutoRefresh === true,
     exportMode: pick<ExportMode>(["archive", "single"], raw.exportMode, defaults.exportMode),
+    projects: sanitizeProjects(raw.projects),
   };
 }
 
@@ -105,6 +116,8 @@ export const usePreferences = create<Preferences & PreferenceActions>()(
       acceptConsent: (version) => set({ consentVersion: version }),
       setSystemAutoRefresh: (systemAutoRefresh) => set({ systemAutoRefresh }),
       setExportMode: (exportMode) => set({ exportMode }),
+      rememberProject: (path, patch) =>
+        set((state) => ({ projects: rememberSettings(state.projects, path, patch) })),
     }),
     {
       name: PREFERENCES_STORAGE_KEY,
@@ -118,6 +131,7 @@ export const usePreferences = create<Preferences & PreferenceActions>()(
         consentVersion: state.consentVersion,
         systemAutoRefresh: state.systemAutoRefresh,
         exportMode: state.exportMode,
+        projects: state.projects,
       }),
       merge: (persisted, current) => ({ ...current, ...sanitizePreferences(persisted) }),
     },
