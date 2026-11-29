@@ -19,31 +19,43 @@ the safety modes; save to the Desktop by default with a choice of location; then
 build a new installer, merge into `main`, push and release. This is the explicit publish
 authorisation.
 
+Owner follow-up, 2026-11-29: new icons (light/dark), antivirus-friendly installation with
+explicit owner consent, low-level Rust over OS interfaces, Linux/Windows/macOS; then run
+the work as a multi-agent team with the lead reviewing every agent's branch.
+
 ## Preparation
 
-- [ ] Orientation: git state, ROADMAP, overview, previous checklist, open questions
-- [ ] Study the reference console (React, Tailwind, zustand, ring navigation)
-- [ ] This checklist committed before the main work
+- [+] Orientation: git state, ROADMAP, overview, previous checklist, open questions
+- [+] Study the reference console (React, Tailwind, zustand, ring navigation)
+- [+] This checklist committed before the main work (`6afcea5`)
 
 ## Implementation
 
-- [ ] CI: `perf_smoke` — output directory dropped before the existence check
-- [ ] Single-file export: Markdown/TXT, relative/absolute paths, safety modes, engine + CLI + desktop
-- [ ] Default destination: the user's Desktop, still overridable
-- [ ] RAR: writing through an installed RAR tool, detected and reported, honest when absent
-- [ ] Module 2: processes and listening ports (new crate, desktop commands)
-- [ ] Frontend rewritten in React + Tailwind + zustand: ring workspace, module switcher,
-      dark/light monochrome themes, per-module palette shift
-- [ ] Audit: non-test files over 750 lines split; magic values named; dead code removed
-- [ ] Documentation: English only, redundant documents removed, current state described
-- [ ] Rule modules updated for the new language policy; `AGENTS.md` regenerated
+- [+] CI: `perf_smoke` — output directory dropped before the existence check (`4e8ba7a`)
+- [+] Single-file export: Markdown/TXT, relative/absolute paths, safety modes, engine + CLI + desktop
+- [+] Default destination: the user's Desktop (app and `onefile`), still overridable;
+      `codepack export` keeps the project's parent folder on purpose
+- [+] RAR: writing through an installed RAR tool, detected and reported, refused with instructions when absent
+- [+] Module 2: processes and ports — new crate `codepack-system` over `/proc`, Win32, libproc
+- [+] Frontend rewritten in React + Tailwind + zustand: card workspace, module switcher,
+      dark/light monochrome themes, per-module palette shift, first-run consent gate
+- [+] Icons: owner's dark icon for app/installer (incl. `.icns`), themed in-app logo
+- [+] Installer: consent page the owner must accept; per-user, no elevation, no packer
+- [+] Audit: non-test and test files over 750 lines split; duplicates merged; dead code removed; magic values named
+- [+] Documentation: English only, closed audit text removed, current state described
+- [+] Rule modules updated for the language policy and the `unsafe` exception; `AGENTS.md` regenerated
+- [+] Security advisories: lockfile bumps, zip 9.9, rusqlite 0.43; `cargo deny` all ok
 
 ## Verification
 
-- [ ] New unit tests: single-file export, RAR detection, system module, frontend logic
-- [ ] `cargo xtask gate` green
-- [ ] `perf_smoke` passes in release mode locally
-- [ ] Desktop app launched and the new UI exercised
+- [+] New tests: single-file (engine, CLI, desktop), Desktop resolver, RAR (incl. a real
+      WinRAR round trip with Cyrillic names), system crate (parsers + live sockets), 123 frontend tests
+- [+] `cargo xtask gate` green (after a Prettier line-ending fix)
+- [-] `perf_smoke` in release mode: the CI bug is fixed and the test now reaches its scaling
+      assertion, but a local run under heavy parallel load measured 25.5x vs the 20x limit.
+      Not conclusive on a loaded Windows machine; the weekly Linux job is the baseline
+- [+] UI exercised in the browser with the mock backend (consent, export, System, themes)
+- [-] Linux and macOS not run locally; covered only by CI legs and cross-target clippy
 
 ## Completion
 

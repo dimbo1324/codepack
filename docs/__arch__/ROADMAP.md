@@ -609,6 +609,12 @@ Owner instruction 2026-11-28. Contents, each recorded in its stage above:
 - Installer consent page and antivirus hygiene; new light/dark icons (S14).
 - All documentation in English; the closed audit text removed (Q52).
 
+**Status.** Shipped 2026-11-29 as v2.2.0. Also in the release: an audit pass (no source
+file over 750 lines; shared `codepack_core::display`; one bundle classifier in the CLI),
+zip 9.9 and rusqlite 0.43 for the open RUSTSEC advisories, `cargo deny` fully green.
+Built by a lead plus five parallel agents in separate worktrees, each branch reviewed
+before merging. Full gate green; 1829 Rust tests and 123 frontend tests.
+
 ---
 
 *Update §1 and the `**Status.**` lines as work completes. When the plan and the code

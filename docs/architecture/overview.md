@@ -4,7 +4,7 @@
 > system changes: a new crate, a new layer, a new operational job. The engineering history
 > is in the git log.
 
-**Last revised:** 2026-11-28 · **Version:** 2.2.0
+**Last revised:** 2026-11-29 · **Version:** 2.2.0
 **Platforms:** Windows 10/11, macOS and Linux — the quality gate runs on all three.
 `cargo xtask package` produces an NSIS installer on Windows and `.deb`/`.rpm`/`.AppImage`
 on Linux, each with a `SHA256SUMS.txt`. Linux packages are installed and run in clean

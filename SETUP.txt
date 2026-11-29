@@ -1,12 +1,12 @@
 codepack setup
 ------------------------------------------------------------
 file:      setup.exe
-version:   2.1.0
+version:   2.2.0
 platform:  Windows x64 (NSIS, install for the current user)
-built:     2026-09-13T11:49:34Z
-commit:    c41eaa9
-source:    target/release/bundle\nsis\codepack_2.1.0_x64-setup.exe
-sha256:    3f816349f121b5fb77c6363074ff56d3c2fb7016404d01c3452b1a4f36a73ac4
+built:     2026-11-29T07:14:38Z
+commit:    f23bc0e
+source:    target/release/bundle\nsis\codepack_2.2.0_x64-setup.exe
+sha256:    abc71a7a8c0d12301d2af26462705deb62a82c4ad27a173407b287b0fb15adda
 
 Verify before running (PowerShell):
     Get-FileHash .\setup.exe -Algorithm SHA256

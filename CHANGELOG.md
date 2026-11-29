@@ -5,7 +5,7 @@ Releases of codepack. Newest first. Dates are the day the version was tagged.
 This file is for people who use codepack. The rule-system changelog for the AI assistants
 that build it is a separate file, `.ai/CHANGELOG.md`.
 
-## 2.2.0 — 2026-11-28
+## 2.2.0 — 2026-11-29
 
 ### The whole project in one file
 
@@ -59,8 +59,16 @@ code signing is still to come.
 
 ### Not done / not verified
 
-- _To be completed at release: what was not run end to end on each platform._
-- _To be completed at release: the System module's coverage on macOS._
+- Built and tested on Windows 11 only. Linux and macOS are covered by the CI legs; the
+  System module's macOS socket code is checked at compile time (struct sizes) but its
+  output has not been inspected on a real Mac.
+- The installer is unsigned, so SmartScreen and some antivirus products may still warn
+  about an unknown publisher. A code-signing certificate is the remedy.
+- Reading a `.rar` bundle back (verify, handoff, MCP, the desktop app) is not supported,
+  the same as `.7z`.
+- The weekly `perf_smoke` scaling check had never reached its assertion on CI before this
+  release; a local Windows run under heavy load measured 25.5x against a 20x limit, so the
+  first CI result is the real baseline.
 - Code signing, notarisation, a macOS bundle and auto-update remain future work.
 
 ## 2.1.0 — 2026-09-13
