@@ -5,6 +5,63 @@ Releases of codepack. Newest first. Dates are the day the version was tagged.
 This file is for people who use codepack. The rule-system changelog for the AI assistants
 that build it is a separate file, `.ai/CHANGELOG.md`.
 
+## 2.2.0 — 2026-11-28
+
+### The whole project in one file
+
+`codepack onefile <project>` writes every readable source file of a project into a single
+document — Markdown by default (a `` ## `path` `` heading and a language-labelled code
+block per file) or plain text (`--format txt`: 80-character `=` rules and a `FILE: path`
+line). Paths are relative unless you pass `--paths absolute`. The same three safety modes
+as an export apply: `safe` (the default) leaves out every sensitive file and redacts
+secrets, `balanced` leaves out credential files and redacts, `full` includes everything
+unredacted. Binary files are detected and skipped, the file appears only once it is
+complete, and it is never written inside the project.
+
+### Results land on your Desktop
+
+Unless you pick another folder, output now goes to your Desktop — the XDG desktop
+directory on Linux, the OneDrive Desktop on Windows when that is where yours lives —
+falling back to your home directory. The desktop app asks the operating system for the
+Desktop folder first.
+
+### RAR archives, through WinRAR
+
+RAR output now works when RARLAB's own `rar` (or WinRAR's `Rar.exe`) is installed: RAR's
+encoder is proprietary, so codepack drives the official tool rather than imitating it. Set
+`CODEPACK_RAR` to point at it, or install it on your `PATH` or in its standard folder;
+`codepack doctor` shows what was found. Without it, RAR is refused before anything is
+written, with installation instructions. Like 7z, a RAR bundle cannot be reopened by
+`verify`, `handoff`, the MCP server or the desktop app.
+
+### A new desktop app: modules, and a System view
+
+The interface is rebuilt (React, TypeScript, Tailwind CSS) around **modules** you switch
+between from the top bar, each laid out as a horizontal row of cards. **Pack** is the
+export product you know. **System** is new: read-only lists of the processes running on
+the computer and the ports they occupy — TCP and UDP, IPv4 and IPv6, state, and the owning
+process — read directly from the operating system, with no network connection involved.
+Dark and light monochrome themes, each module slightly tinted. New light and dark icons.
+
+### Installer
+
+The Windows installer now shows a consent page the computer's owner must accept before
+anything is installed. It still installs for the current user without administrator
+rights. It uses no executable packer, carries version metadata, and its checksum is
+published, which helps antivirus products and you tell it apart from a tampered copy;
+code signing is still to come.
+
+### Fixed
+
+- The weekly performance check deleted its own output folder before inspecting it, so it
+  could not pass. It now keeps the folder alive until the checks are done.
+
+### Not done / not verified
+
+- _To be completed at release: what was not run end to end on each platform._
+- _To be completed at release: the System module's coverage on macOS._
+- Code signing, notarisation, a macOS bundle and auto-update remain future work.
+
 ## 2.1.0 — 2026-09-13
 
 ### Ask a model about a bundle

@@ -17,9 +17,12 @@ Everything runs **locally**. Nothing is uploaded, ever.
 - [Install](#install)
 - [Quick start](#quick-start)
 - [Commands](#commands)
+- [Where output goes](#where-output-goes)
 - [What gets excluded](#what-gets-excluded)
 - [Archive formats](#archive-formats)
+- [The whole project in one file](#the-whole-project-in-one-file)
 - [Sterile copy](#sterile-copy)
+- [The System module](#the-system-module)
 - [Hand a bundle to a local agent](#hand-a-bundle-to-a-local-agent)
 - [Ask a model directly](#ask-a-model-directly)
 - [Let an agent ask for itself (MCP)](#let-an-agent-ask-for-itself-mcp)
@@ -39,9 +42,12 @@ Everything runs **locally**. Nothing is uploaded, ever.
 
 Two ways to use it, both over the same engine — neither is a wrapper around the other.
 
-**Desktop app.** An export wizard, a preview tree where you can override
-what goes in and what stays out, a results panel, run history, folder watching, light and
-dark themes, English and Russian interfaces switchable without a restart, and a tray icon.
+**Desktop app.** A set of modules you switch between from the top bar, each laid out as a
+horizontal row of cards. **Pack** is the export product: pick a project, adjust settings
+and safety, review a preview tree where you can override what goes in and what stays out,
+watch the run, and open the result, history and analytics. **System** shows the processes
+running on this computer and the ports they occupy. Dark and light monochrome themes, each
+module with its own slight tint, folder watching, and a tray icon.
 
 It opens at a size your monitor can actually show, and picks its interface scale to suit
 it — on a small or heavily scaled display that means starting zoomed out rather than
@@ -50,7 +56,7 @@ in the status bar; `Ctrl` `0` hands it back to the monitor. Whatever you choose 
 remembered, and a different monitor is measured afresh rather than inheriting a scale that
 suited the old one.
 
-**Command line** — the `codepack` binary. Fourteen commands plus the MCP server, a stable
+**Command line** — the `codepack` binary. Fifteen commands plus the MCP server, a stable
 exit-code contract, and `--json` on everything.
 
 **MCP server** — `codepack mcp`, for a coding agent rather than a person. Same engine,
@@ -61,18 +67,18 @@ history and optionally a patch, a full text dump, roughly thirty analysis report
 `AI_CONTEXT` folder written for a language model, a security scan (including SARIF), and
 a manifest describing all of it.
 
-> **Screenshots.** Not included yet. They were attempted for this release and abandoned:
-> capturing a window on Windows grabs whatever is actually on top of that screen region,
-> which risks putting unrelated private content into a public repository. Add them by
-> running the app and capturing its window deliberately.
+> **Screenshots.** Not included yet: capturing a window on Windows grabs whatever is on top
+> of that screen region, which risks putting unrelated private content into a public
+> repository.
 
 ## Install
 
-**Current release: 2.1.0** (2026-09-13). See [CHANGELOG.md](CHANGELOG.md).
+**Current release: 2.2.0** (2026-11-28). See [CHANGELOG.md](CHANGELOG.md).
 
 **Windows.** Download [setup.exe](setup.exe) — the version and checksum currently
 published under that name are in [SETUP.txt](SETUP.txt) — and run it. It installs for
-the current user; no administrator rights needed.
+the current user; no administrator rights needed. Before anything is installed, the
+installer shows a consent page that the computer's owner must accept.
 
 Verify the file before running it (PowerShell), and compare against `SETUP.txt`:
 
@@ -80,11 +86,16 @@ Verify the file before running it (PowerShell), and compare against `SETUP.txt`:
 Get-FileHash .\setup.exe -Algorithm SHA256
 ```
 
-It is unsigned: SmartScreen will warn about an unknown publisher. Signing is planned for
-stage S14. `setup.exe` at repository root is a duplicate of the same NSIS installer
-`cargo xtask package` produces below, kept under a permanent name so it can be found and
-downloaded from GitHub directly (audit 2026-09-07, D-1; the decision and its trade-off
-are recorded as Q44 in `docs/__arch__/open-questions.md`).
+It is unsigned: SmartScreen will warn about an unknown publisher until code signing is
+in place. `setup.exe` at the repository root is a duplicate of the same NSIS installer
+`cargo xtask package` produces below, kept under a permanent name so it can be downloaded
+from GitHub directly.
+
+**If your antivirus flags it.** An unsigned installer from a small publisher sometimes
+trips heuristic scanners. codepack does not use executable packers, its binaries and
+installer carry version metadata, and every build publishes its checksums — compare the
+hash with `SETUP.txt` or the Release's `SHA256SUMS.txt` before trusting a warning either
+way. Code signing, which removes most of these warnings, is still to come.
 
 **Linux**, and **building from source on any platform**:
 
@@ -119,8 +130,8 @@ but `tauri.conf.json` names no `dmg` target (stage S14).
 
 The `.deb` and `.rpm` also install the CLI at `/usr/bin/codepack`, its man page
 (`man codepack`), and completions for bash, zsh and fish — everything the Quick start
-below runs. The NSIS installer and the AppImage do not (audit 2026-09-07, L-1/L-10); on
-Windows, macOS, or from the AppImage, build the CLI separately:
+below runs. The NSIS installer and the AppImage do not; on Windows, macOS, or from the
+AppImage, build the CLI separately:
 
 ```bash
 cargo build --release -p codepack-cli
@@ -157,9 +168,10 @@ Then produce the bundle:
 codepack export . --preset "Claude Code" --out ../out
 ```
 
-Six presets ship: `Claude Code`, `ChatGPT`, `Code Review`, `Security Audit`, `Онбординг`
-(onboarding), and `PR Review` — the last narrowing the export to uncommitted changes, for
-discussing one pull request rather than a whole project.
+Six presets ship: `Claude Code`, `ChatGPT`, `Code Review`, `Security Audit`, an onboarding
+preset (its name is kept verbatim from the previous, Russian-language version — an unknown
+`--preset` value prints the exact list), and `PR Review`, which narrows the export to
+uncommitted changes for discussing one pull request rather than a whole project.
 
 A token budget can be a number or a **model name**, resolved through a built-in table you
 can extend with your own file — no rebuild needed:
@@ -188,11 +200,13 @@ success, because "it was excluded, here is why" is the explanation working.
 | `scan` | Find secrets and risky code. `--staged` is the pre-commit mode |
 | `verify` | Re-scan a bundle that already exists — the only check its recipient can run |
 | `explain <file>` | Why one file did or did not make it into the export |
+| `onefile <project>` | The whole project's readable source in one Markdown or text file |
 | `sanitize` | Sterile copy: code with comments stripped and reformatted, optionally archived |
 | `handoff <bundle>` | Point a coding agent on this machine at a finished bundle |
 | `ask <bundle>` | Ask a model about a bundle. **The only command that uses the network**, and only when you have switched the integration on |
 | `key set\|status\|clear` | The API key, in your OS credential store. Read from stdin, never from a flag |
 | `init --hook` | Install the pre-commit hook into this project |
+| `settings export\|import` | Move one configuration between machines, so a team exports alike |
 | `mcp` | Serve the Model Context Protocol on stdin/stdout, for a coding agent |
 | `history` | Previous runs |
 | `doctor` | Environment diagnostics |
@@ -207,6 +221,14 @@ scan result can be trusted when it cannot.
 leaves progress and errors on stderr, so `codepack export --json | jq` does not break on
 the first log line.
 
+## Where output goes
+
+Unless you choose another folder (`--out`, or the folder picker in the app), results are
+saved to **your Desktop**: the XDG desktop directory on Linux, `~/Desktop`, or the OneDrive
+Desktop on Windows when that is where your Desktop lives, falling back to your home
+directory. The desktop app asks the operating system for its Desktop folder first. Output
+is never written inside the project being exported — that is refused.
+
 ## What gets excluded
 
 A base list of about 18 directory names — `node_modules`, `dist`, `build`, `.git`,
@@ -215,16 +237,15 @@ ported verbatim from the previous version. `explain <path>` names the rule that 
 any given file, and `preview` lists what an export would include before it writes
 anything.
 
-**That list matches case-insensitively on every platform, including Linux** (audit
-2026-09-07, L-9). On Windows and macOS this is simply correct — their file systems treat
+**That list matches case-insensitively on every platform, including Linux.** On Windows
+and macOS this is simply correct — their file systems treat
 `Build` and `build` as the same name. On Linux, where the file system is case-sensitive,
 it means a project with a case-sensitive `Env/`, `Build/`, or `Dist/` directory that holds
 real source rather than a dependency or an artifact loses it from every export, reported
 as "excluded: build artifact" — a plausible-sounding reason that does not invite a second
-look. This is a deliberate, owner-decided trade-off (`docs/__arch__/open-questions.md`,
-Q47): keeping matching uniform across the three platforms a team might work from beats an
-exact-on-Linux rule that would make the same project behave differently depending on who
-exported it.
+look. This is a deliberate trade-off: keeping matching uniform across the three platforms
+a team might work from beats an exact-on-Linux rule that would make the same project
+behave differently depending on who exported it.
 
 **There is currently no way to override this for a same-named directory.**
 `.exportignore`'s `!`-negation and `.codepack.toml`'s `always_include_dirs` both rescue a
@@ -232,10 +253,9 @@ file or a directory only from a *custom* exclusion rule — base-list and detect
 pruning happens first, in the directory walk itself, before either mechanism is consulted
 at all (matching legacy's own `should_ignore_dir(...) or is_symlink` ordering). If a
 project genuinely needs a directory whose name collides with the base list, the only
-present workaround is renaming it. Extending `always_include_dirs` to reach past base-list
-pruning is a real design change to a deliberately-ordered, tested precedence rule, not a
-one-line fix — see Q47 for why it stays a recorded question rather than something this
-pass changed unasked.
+present workaround is renaming it. Letting `always_include_dirs` reach past base-list
+pruning would change a deliberately ordered, tested precedence rule, and is an open
+question rather than something changed unasked.
 
 ## Archive formats
 
@@ -247,16 +267,44 @@ does not (yet) come with reading it back out. A 7z bundle also carries no Unix f
 permissions on the files inside it, unlike ZIP. Pick 7z for a smaller file you or someone
 else will extract with a general-purpose 7z tool, not for one codepack itself will need to
 reopen.
-RAR is offered in the interface but **not implemented** — there is no permissively licensed
-RAR encoder to depend on, so it is reserved and refused with a message rather than silently
-producing a ZIP with the wrong extension.
+
+**RAR** is written by RARLAB's own `rar` (or `Rar.exe`, part of WinRAR), never by codepack
+itself: RAR's encoder is proprietary and the UnRAR licence forbids building one. codepack
+looks for the tool in this order — the `CODEPACK_RAR` environment variable, your `PATH`,
+then the standard install folders (`%ProgramFiles%\WinRAR`, `/usr/local/bin`, `/usr/bin`,
+`/opt/homebrew/bin`) — and `codepack doctor` shows what it found. Without the tool, RAR is
+refused before anything is written, with instructions for installing it. Like 7z, a `.rar`
+bundle is one-directional: `verify`, `handoff`, the MCP server and the desktop app cannot
+read it back.
 
 ```bash
 codepack export . --archive-format 7z
+codepack export . --archive-format rar      # needs RARLAB's rar installed
 codepack sanitize --source . --archive ../clean.zip
 ```
 
 For `sanitize`, the file extension picks the container; `--archive-format` overrides it.
+
+## The whole project in one file
+
+For pasting a project into a chat, or reading it top to bottom, `onefile` writes every
+readable source file into a single document:
+
+```bash
+codepack onefile .                                  # Markdown, on your Desktop
+codepack onefile . --out ../project.txt --format txt
+codepack onefile . --safe-mode balanced --paths absolute
+```
+
+- **Markdown** (the default) gives each file a `` ## `path` `` heading and a fenced block
+  labelled with its language; **TXT** separates files with 80-character `=` rules and a
+  `FILE: path` line.
+- Paths are **relative** to the project unless you ask for `--paths absolute`.
+- Safety modes: `safe` (the default) leaves out every sensitive file and redacts secrets;
+  `balanced` leaves out credential files and redacts secrets; `full` includes everything,
+  **unredacted** — only for a file that never leaves your machine.
+- Binary content is detected and skipped. The file is written to a `.partial` name and
+  moved into place only when complete, and it is never written inside the project.
 
 ## Sterile copy
 
@@ -279,6 +327,15 @@ codepack sanitize --source . --out ../sterile --archive ../project-sterile.zip
 The archive contains exactly the files this run produced, plus
 `STERILE_COPY_REPORT.json`/`.md` — so whoever receives it gets the account of what was
 stripped, skipped and redacted alongside the code it describes.
+
+## The System module
+
+The desktop app's second module, **System**, lists the processes running on this computer
+and the ports in use — TCP and UDP, IPv4 and IPv6, with each socket's state and the PID and
+name of the process that owns it. It is read-only: it shows, it does not stop or change
+anything. The lists are read straight from the operating system (`/proc` on Linux, the
+Win32 process and IP Helper interfaces on Windows, libproc on macOS), and reading them
+makes no network connection of any kind.
 
 ## Hand a bundle to a local agent
 
@@ -479,8 +536,8 @@ The action builds codepack from source on the runner: there are no signed releas
 binaries yet, and downloading an unsigned one would be the very thing this tool argues
 against. Pin every third-party action by commit SHA, not a moving tag (`@main`, `@v4`) —
 whoever owns that action's repository can repoint a tag at any time, and the next run
-would execute different code with access to the checkout and the job's token
-(audit 2026-09-07, S-4). `permissions: contents: read` keeps that token from carrying
+would execute different code with access to the checkout and the job's token.
+`permissions: contents: read` keeps that token from carrying
 more access than a read-only scan ever needs, in case one of those actions is ever
 compromised.
 
@@ -550,6 +607,7 @@ The full registry, with the reasoning behind each one, is in
 | [docs/architecture/overview.md](docs/architecture/overview.md) | What is actually built, and how the pieces fit |
 | [docs/architecture/invariants.md](docs/architecture/invariants.md) | What must never break, and why |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each release |
+| [SETUP.txt](SETUP.txt) | Version, build time, commit and checksum of the published `setup.exe` |
 
 ## Developing
 
@@ -561,8 +619,9 @@ pnpm desktop:dev                          # run the app with hot reload
 ```
 
 `cargo xtask gate` is the check that must pass: formatting, clippy with warnings denied,
-tests, dependency audit, frontend checks, the dev-script suite, agent-rule sync, and
-network isolation.
+tests, dependency audit, frontend format/typecheck/lint and its vitest suite, the
+dev-script suite, agent-rule sync, report redaction, network isolation, and the installer
+artifact check. The desktop frontend is React 19 + TypeScript + Vite + Tailwind CSS v4.
 
 Targets **Windows 10/11, macOS and Linux** — the gate runs on all three. `cargo xtask
 package` produces an NSIS `.exe` on Windows and `.deb`/`.rpm`/`.AppImage` on Linux; there

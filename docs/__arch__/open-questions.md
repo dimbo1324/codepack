@@ -653,7 +653,7 @@ only; ZIP and 7z still need nothing installed.
 ### Q55 — Single-file export
 **Decided** (2026-11-28). `codepack onefile <project> [--out FILE] [--format md|txt] [--paths
 relative|absolute] [--safe-mode full|balanced|safe]` writes the whole project's readable
-source into one file (`codepack_engine::single_file`): Markdown by default (`## \`path\``
+source into one file (`codepack_engine::single_file`): Markdown by default (`` ## `path` ``
 plus a language-labelled fenced block) or TXT (80-character `=` rules and `FILE: path`).
 Relative paths by default. `safe` (default) excludes all sensitive files and redacts
 secrets; `balanced` excludes credential files and redacts; `full` includes everything
