@@ -9,6 +9,7 @@ pub mod time;
 mod types;
 
 pub mod config;
+mod desktop;
 pub mod profiles;
 
 pub use allowlist::{ALLOWLIST_FILE_NAME, AllowEntry, Allowlist, AllowlistError};
@@ -17,6 +18,7 @@ pub use classify::{
     BINARY_EXTENSIONS, BINARY_SAMPLE_BYTES, TEXT_EXTENSIONS, TEXT_FILENAMES_WITHOUT_EXTENSION,
     looks_binary, should_consider_text_file,
 };
+pub use desktop::{desktop_dir, desktop_dir_under};
 pub use error::{CoreError, Result};
 pub use paths::{
     AppPaths, DestinationError, UnsafeRelativePath, canonicalize_existing, migrated_db_file,

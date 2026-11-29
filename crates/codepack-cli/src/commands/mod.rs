@@ -11,6 +11,7 @@ pub(crate) mod history;
 pub(crate) mod init;
 pub(crate) mod key;
 pub(crate) mod manpage;
+pub(crate) mod onefile;
 pub(crate) mod preview;
 pub(crate) mod sanitize;
 pub(crate) mod scan;

@@ -63,6 +63,7 @@ fn main() -> std::process::ExitCode {
         Command::History(args) => commands::history::run(&args, format),
         Command::Doctor(args) => commands::doctor::run(&args, format),
         Command::Sanitize(args) => commands::sanitize::run(&args, format),
+        Command::Onefile(args) => commands::onefile::run(&args, format),
         Command::Completions(args) => Ok(commands::completions::run(&args)),
         Command::Manpage => commands::manpage::run(),
         Command::Verify(args) => commands::verify::run(&args, format),

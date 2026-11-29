@@ -27,6 +27,7 @@
 mod analytics;
 mod budget;
 mod copy;
+mod decode;
 mod error;
 pub mod explain;
 mod git_report;
@@ -39,6 +40,7 @@ mod paths;
 mod plan;
 mod relpath;
 mod scan_cache;
+pub mod single_file;
 mod storage;
 mod structure;
 mod text_dump;

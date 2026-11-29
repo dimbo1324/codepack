@@ -45,7 +45,10 @@ pub enum EngineError {
         output_root: PathBuf,
     },
 
-    #[error("cannot create directory {path}: {source}")]
+    #[error("export was cancelled")]
+    Cancelled,
+
+    #[error("I/O error on {path}: {source}")]
     Io {
         path: PathBuf,
         #[source]
@@ -76,4 +79,27 @@ pub(crate) fn is_cancellation_error(err: &EngineError) -> bool {
             | EngineError::Diff(codepack_diff::DiffError::Cancelled)
             | EngineError::Security(codepack_security::SecurityError::Cancelled)
     )
+}
+
+/// Invariant I2 for every writer in this crate: the destination must not sit inside the
+/// project being read. An unresolvable path is reported as I/O, not as a violation.
+pub(crate) fn ensure_destination_outside(
+    source_root: &std::path::Path,
+    destination: &std::path::Path,
+) -> Result<()> {
+    codepack_core::validate_destination_outside(source_root, destination).map_err(|error| {
+        match error {
+            codepack_core::DestinationError::Inside {
+                source_root,
+                destination,
+            } => EngineError::OutputInsideSource {
+                source_root,
+                output_root: destination,
+            },
+            codepack_core::DestinationError::Resolve { path, source } => {
+                EngineError::Io { path, source }
+            }
+        }
+    })?;
+    Ok(())
 }

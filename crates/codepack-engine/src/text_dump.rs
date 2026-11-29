@@ -43,11 +43,13 @@
 //! inconsistency.
 
 use std::fs;
-use std::io::{BufWriter, Read};
+use std::io::BufWriter;
 use std::path::{Path, PathBuf};
 
 use codepack_core::{CancellationToken, TextDumpStats};
-use codepack_scanner::{BINARY_SAMPLE_BYTES, looks_binary, should_consider_text_file};
+use codepack_scanner::{looks_binary, should_consider_text_file};
+
+use crate::decode::{decode_best_effort, peek_sample};
 
 use crate::error::{EngineError, Result};
 use crate::layout::{file_banner_rule, section_rule};
@@ -65,43 +67,6 @@ fn format_thousands(value: u64) -> String {
         out.push(*byte as char);
     }
     out
-}
-
-/// See the module doc comment's "honest approximation" section.
-fn decode_best_effort(raw: &[u8]) -> (String, &'static str) {
-    if let Ok(text) = std::str::from_utf8(raw) {
-        return (text.to_string(), "utf-8");
-    }
-    if let Some(stripped) = raw.strip_prefix(&[0xEF, 0xBB, 0xBF])
-        && let Ok(text) = std::str::from_utf8(stripped)
-    {
-        return (text.to_string(), "utf-8-sig");
-    }
-
-    let (text, _, had_errors) = encoding_rs::WINDOWS_1251.decode(raw);
-    if !had_errors {
-        return (text.into_owned(), "cp1251");
-    }
-    let (text, _, had_errors) = encoding_rs::IBM866.decode(raw);
-    if !had_errors {
-        return (text.into_owned(), "cp866");
-    }
-    if raw.len().is_multiple_of(2) {
-        let decoder = if raw.starts_with(&[0xFF, 0xFE]) {
-            encoding_rs::UTF_16LE
-        } else if raw.starts_with(&[0xFE, 0xFF]) {
-            encoding_rs::UTF_16BE
-        } else {
-            encoding_rs::UTF_16LE
-        };
-        let (text, _, had_errors) = decoder.decode(raw);
-        if !had_errors {
-            return (text.into_owned(), "utf-16");
-        }
-    }
-
-    let text: String = raw.iter().map(|&byte| byte as char).collect();
-    (text, "latin-1(replace)")
 }
 
 /// Same backslash-joined display convention as [`crate::structure`]'s `rel_display`
@@ -146,17 +111,6 @@ fn collect_files(root: &Path) -> Vec<PathBuf> {
             .to_lowercase()
     });
     files
-}
-
-/// Reads only the first [`BINARY_SAMPLE_BYTES`] bytes — the same bound
-/// `codepack_security::scan_project` reads a size cap against, avoiding a full read of
-/// a large binary file just to classify it.
-fn peek_sample(path: &Path) -> std::io::Result<Vec<u8>> {
-    let mut file = fs::File::open(path)?;
-    let mut buffer = vec![0u8; BINARY_SAMPLE_BYTES];
-    let read = file.read(&mut buffer)?;
-    buffer.truncate(read);
-    Ok(buffer)
 }
 
 /// Audit 2026-09-07, Q-5: legacy's own `i18n.py` carries this heading in both
@@ -212,7 +166,7 @@ pub struct TextDumpOutcome {
 /// substitutions for a bundle full of them. `<REDACTED_SECRET>` stays uncounted, as it
 /// always has been: this figure is the one the history has recorded since S5 and
 /// widening it would silently change what a stored number means.
-fn count_redaction_markers(text: &str) -> u32 {
+pub(crate) fn count_redaction_markers(text: &str) -> u32 {
     let plain = text.matches("<REDACTED>").count();
     let labelled = text.matches("<REDACTED:").count();
     u32::try_from(plain + labelled).unwrap_or(u32::MAX)

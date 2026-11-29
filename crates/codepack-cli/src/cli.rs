@@ -44,6 +44,8 @@ pub(crate) enum Command {
     /// Strip comments (tree-sitter) and reformat with a `PATH` tool into a separate
     /// destination folder. A standalone action, not part of `export`'s pipeline.
     Sanitize(SanitizeArgs),
+    /// Write the whole project's readable source into one Markdown or text file.
+    Onefile(OnefileArgs),
     /// Print a shell completion script to stdout.
     Completions(CompletionsArgs),
     /// Print a roff man page to stdout.
@@ -457,6 +459,36 @@ pub(crate) struct SanitizeArgs {
     /// other command that reads a project.
     #[arg(long, value_enum)]
     pub safe_mode: Option<SafeMode>,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct OnefileArgs {
+    #[command(flatten)]
+    pub project: ProjectArgs,
+
+    /// File to write. Defaults to `<project>-source.<ext>` on the Desktop.
+    #[arg(long, value_name = "FILE")]
+    pub out: Option<PathBuf>,
+
+    /// Output format.
+    #[arg(long, value_enum, default_value_t = OnefileFormat::Md)]
+    pub format: OnefileFormat,
+
+    /// How each file's path is written.
+    #[arg(long, value_enum, default_value_t = OnefilePaths::Relative)]
+    pub paths: OnefilePaths,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub(crate) enum OnefileFormat {
+    Md,
+    Txt,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub(crate) enum OnefilePaths {
+    Relative,
+    Absolute,
 }
 
 #[derive(Debug, Args)]
