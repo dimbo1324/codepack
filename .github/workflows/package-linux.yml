@@ -51,9 +51,15 @@ jobs:
   # stays green. The Windows installer at least gets built by hand before a release; the
   # Linux packages were introduced on a Windows machine with no way to run them, so this
   # job is the only thing standing between "the config looks right" and "it works".
+  # `ubuntu-22.04`, not `ubuntu-latest` (Q59): the desktop binary links the build
+  # machine's glibc, and glibc only promises forward compatibility. 22.04 ships glibc
+  # 2.35, older than the oldest distro `install-and-run-linux` validates (Debian 12,
+  # 2.36), so what is built here starts on every image in that matrix; `ubuntu-latest`
+  # (24.04, glibc 2.39) did not. GitHub retires this runner image eventually; the
+  # replacement is an `ubuntu:22.04` container, not a newer runner.
   package-linux:
-    name: package (ubuntu-latest)
-    runs-on: ubuntu-latest
+    name: package (ubuntu-22.04)
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -124,11 +130,13 @@ jobs:
       # exists to avoid, so the native install step was removed from this job entirely
       # (nothing else here uses it).
       #
-      # Deliberately scoped to homedeck-cli, not the Tauri desktop binary: the
-      # GUI-under-Xvfb check further down is `continue-on-error` (soft, per its own
-      # comment), and cross-building the whole webview/GTK stack for an older base
-      # image is a meaningfully bigger, separately-risked change — see
-      # `docs/architecture/overview.md`'s Known Debt for that half.
+      # Scoped to homedeck-cli. The desktop binary gets the same guarantee a different
+      # way (Q59): the whole job runs on `ubuntu-22.04`, whose glibc is older than
+      # Debian 12's, and `install-and-run-linux` loads it on Debian 12 as a gating
+      # check. That also makes this container build redundant in principle — a native
+      # build here is already old enough — but it is kept until a CI round has proven
+      # the 22.04 baseline, and because it pins the CLI's toolchain independently of
+      # the runner image.
       # A persistent container plus one step per phase, not one long inline `bash -c`:
       # each step gets its own name in a failure annotation, which a single monolithic
       # step does not — a real difference verified the hard way (run #3 above failed
@@ -398,13 +406,42 @@ jobs:
           fi
           echo "headless export via the installed package produced: $result_path"
 
+      # Q59, the gating half: `homedeck-desktop` has no `--version` (it is a GUI that opens
+      # a window), so starting it cannot be a gate without a display. `ldd` runs the
+      # dynamic loader in trace mode, which is the very check that refused the CLI on
+      # Debian 12 (`version 'GLIBC_2.39' not found`): it resolves every library and every
+      # symbol version the binary needs, with no display, no GPU and no timing. A single
+      # `not found` line — a missing library or a too-new glibc symbol version — fails the
+      # job. Run on every image in the matrix, so the Debian 12 leg is the glibc baseline.
+      - name: The desktop binary loads (dynamic loader check)
+        shell: bash
+        run: |
+          set -uo pipefail
+          binary="$(command -v homedeck-desktop)"
+          if [ -z "$binary" ]; then
+            echo "::error title=install-and-run::homedeck-desktop is not on PATH after installing the package" >&2
+            exit 1
+          fi
+          loader_report="$(ldd "$binary" 2>&1)"
+          printf '%s
+' "$loader_report"
+          case "$loader_report" in
+            *"not found"*)
+              echo "::error title=install-and-run::homedeck-desktop does not load on ${{ matrix.image }} (see 'not found' above)" >&2
+              exit 1
+              ;;
+          esac
+
       # Rough on purpose (audit's own words): this tells "does not start at all" apart
       # from everything else, which is what caught L-5 (a failed tray aborting startup)
       # and is meant to surface L-7 (DMABUF under a software renderer) if it reproduces
       # here. `continue-on-error`: a runner's GPU/Xvfb interaction is exactly the kind
       # of environment-specific failure this step exists to observe, not something this
       # job can fix from here, and it must not block the export check above — which is
-      # the one this job actually exists to guarantee — from reporting green.
+      # the one this job actually exists to guarantee — from reporting green. It stays
+      # soft after Q59 on purpose: the loader check above is what gates "starts on this
+      # distro"; whether a window then survives five seconds under software rendering
+      # depends on the runner's GPU and Xvfb, not on the package.
       - name: GUI starts under Xvfb
         continue-on-error: true
         shell: bash
