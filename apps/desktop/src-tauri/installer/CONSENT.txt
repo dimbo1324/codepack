@@ -5,15 +5,23 @@ of this computer (or a person authorised by the owner) accepts it.
 
 What codepack is
   A desktop tool that turns a source-code folder into a clean, safe snapshot
-  (an archive, a single text/Markdown file, and reports) and shows which
-  processes are running and which network ports are in use on this computer.
+  (an archive, a single text/Markdown file, and reports). It also shows the
+  processes, network ports, disk usage, developer tools and startup entries of
+  this computer, and can slow down, pause or end a process when you ask it to.
 
 What it does on this computer
   * Reads only the folders you choose. Analysis happens locally; files are
     never uploaded.
   * Writes results only where you choose (your Desktop by default).
-  * The "System" module reads the list of running processes and open ports.
-    It is read-only: it never stops, changes or injects into any process.
+  * The "System" module reads running processes and open ports. Only when you
+    choose it and confirm, it can lower a process's priority, pause or resume
+    it, ask it to close, or end it (and its child processes). Ending a process
+    loses its unsaved data. System processes, other users' processes and
+    codepack itself are refused. It never injects code into any process.
+  * The "Disk", "Environment" and "Autostart" modules only read: folder sizes,
+    installed developer tools (run with their version option), environment
+    variables (secrets masked) and programs that start with the system. They
+    never delete or change anything.
   * Installs for the current user only, without administrator rights, into
     your user profile. It adds a Start menu shortcut and an uninstaller.
   * Does not run at startup, does not install services or drivers, does not
@@ -35,15 +43,25 @@ are authorised by the owner to install and use this software.
 Что такое codepack
   Настольная программа, которая превращает папку с исходным кодом в чистый и
   безопасный снимок (архив, один текстовый/Markdown-файл и отчёты) и
-  показывает, какие процессы запущены и какие сетевые порты заняты.
+  показывает процессы, сетевые порты, занятое место на диске, инструменты
+  разработчика и автозапуск этого компьютера, а по вашей команде может
+  замедлить, приостановить или завершить процесс.
 
 Что программа делает на этом компьютере
   * Читает только выбранные вами папки. Анализ выполняется локально, файлы
     никуда не отправляются.
   * Сохраняет результаты только туда, куда вы укажете (по умолчанию - на
     рабочий стол).
-  * Модуль «Система» читает список процессов и открытых портов. Только
-    чтение: программа не останавливает и не изменяет процессы.
+  * Модуль «Система» читает список процессов и открытых портов. Только по
+    вашей команде и после подтверждения он может понизить приоритет процесса,
+    приостановить или возобновить его, попросить закрыться или завершить (в том
+    числе вместе с дочерними). При завершении несохранённые данные теряются.
+    Системные процессы, процессы других пользователей и сам codepack трогать
+    нельзя. Код в чужие процессы не внедряется.
+  * Модули «Диск», «Окружение» и «Автозапуск» только читают: размеры папок,
+    установленные инструменты разработчика (запуская их с параметром версии),
+    переменные окружения (секреты скрыты) и программы, запускающиеся вместе с
+    системой. Ничего не удаляют и не изменяют.
   * Устанавливается только для текущего пользователя, без прав
     администратора. Добавляет ярлык в меню «Пуск» и деинсталлятор.
   * Не запускается автоматически, не устанавливает службы и драйверы, не
