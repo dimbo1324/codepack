@@ -87,7 +87,10 @@ impl SingleFileScope {
 /// `safety_mode` is one of the export safety modes: `full` (everything, unredacted),
 /// `balanced` (credential files excluded, secrets redacted) or `safe` (every sensitive
 /// file excluded, secrets redacted). Unknown values fall back to `safe`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// Deserializes from the front ends' request object; an absent field takes its default.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct SingleFileOptions {
     pub format: SingleFileFormat,
     pub path_style: PathStyle,

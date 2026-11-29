@@ -259,3 +259,39 @@ fn the_results_serialize_under_the_documented_names() {
         "\"txt\""
     );
 }
+
+/// The webview's request object, spelled as the front ends send it.
+#[test]
+fn the_options_deserialize_from_the_request_object() {
+    let request = serde_json::json!({
+        "format": "txt",
+        "path_style": "absolute",
+        "safety_mode": "balanced",
+        "include_tree": true,
+        "split_max_tokens": 5000,
+        "scope": "last_export",
+        "file_overrides": { "src/main.rs": false }
+    });
+
+    let options: SingleFileOptions = serde_json::from_value(request).unwrap();
+
+    assert_eq!(
+        options,
+        SingleFileOptions {
+            format: SingleFileFormat::Text,
+            path_style: PathStyle::Absolute,
+            safety_mode: "balanced".to_string(),
+            include_tree: true,
+            split_max_tokens: Some(5000),
+            scope: SingleFileScope::LastExport,
+            file_overrides: [("src/main.rs".to_string(), false)].into_iter().collect(),
+        }
+    );
+    let empty: SingleFileOptions =
+        serde_json::from_value(serde_json::json!({ "split_max_tokens": null })).unwrap();
+    assert_eq!(empty, SingleFileOptions::default());
+    assert!(
+        serde_json::from_value::<SingleFileOptions>(serde_json::json!({ "scope": "yesterday" }))
+            .is_err()
+    );
+}
