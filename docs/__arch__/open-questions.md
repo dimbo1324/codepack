@@ -488,6 +488,23 @@ move of the repository map. Q61: the licence is `MIT OR Apache-2.0`, copyright h
 `dimbo1324`. The lead builds the Windows installer for the owner's manual test; the
 working copy is cleaned only after that.
 
+### 2026-11-29 — The product is renamed `homedeck` (supersedes Q5)
+
+Owner instruction, 2026-11-29: «homedeck - да, хороший вариант. Переименуй везде в проекте
+homedeck, а сам репозиторий я потом перименую на гит-хаб». The product is growing into a
+modular set of tools for everyday work on a PC, which "codepack" no longer describes;
+`homedeck` reads as *home* (everything stays on the user's machine) and *deck* (the
+interface is a deck of modules of cards). Candidates considered: `homedeck`, `hearthkit`,
+`workhaven`; `hearth`, `deckhand`, `locus` were already taken on crates.io.
+
+Scope: crates, binaries, the desktop identifier, environment variables, project files,
+MCP names, scripts, CI, rule modules, assistant workspaces and current documentation.
+Kept on purpose: history (the decisions log, `CHANGELOG.md` entries of past releases, git
+history) and the legacy archive's file name, which name what existed then. A user's
+existing settings, history database and project files keep working: the old names are
+read as a fallback and the data directory is migrated. The GitHub repository is renamed
+by the owner afterwards; manifests already point at the new URL.
+
 ---
 
 ## Open questions
