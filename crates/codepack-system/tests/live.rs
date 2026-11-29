@@ -2,7 +2,9 @@
 
 use std::net::{TcpListener, UdpSocket};
 
-use codepack_system::{PortInfo, Protocol, list_ports, list_processes, snapshot};
+use codepack_system::{
+    PortInfo, Protocol, list_ports, list_processes, list_volumes, logical_cpus, snapshot,
+};
 
 fn own_entries(ports: &[PortInfo], protocol: Protocol, port: u16) -> Vec<&PortInfo> {
     ports
@@ -23,6 +25,58 @@ fn the_current_process_is_listed_with_a_name() {
     assert!(me.threads.is_some_and(|threads| threads >= 1));
     assert!(me.memory_bytes.is_some_and(|bytes| bytes > 0));
     assert!(me.exe_path.is_some());
+}
+
+#[test]
+fn the_snapshot_describes_the_machine() {
+    let snapshot = snapshot().unwrap();
+    assert!(snapshot.logical_cpus >= 1);
+    assert_eq!(snapshot.logical_cpus, logical_cpus());
+    let total = snapshot.total_memory_bytes.unwrap();
+    let available = snapshot.available_memory_bytes.unwrap();
+    assert!(
+        available > 0 && available <= total,
+        "{available} of {total}"
+    );
+    let json = serde_json::to_value(&snapshot).unwrap();
+    assert_eq!(json["logical_cpus"], snapshot.logical_cpus);
+    assert_eq!(json["total_memory_bytes"], total);
+    let process = &json["processes"][0];
+    for key in [
+        "started_at_ms",
+        "cpu_time_ms",
+        "disk_read_bytes",
+        "disk_written_bytes",
+        "protection",
+    ] {
+        assert!(process.get(key).is_some(), "{key} missing from {process}");
+    }
+}
+
+#[test]
+fn volumes_have_sizes_and_unique_sorted_mount_points() {
+    let volumes = list_volumes().unwrap();
+    assert!(!volumes.is_empty());
+    assert!(
+        volumes
+            .windows(2)
+            .all(|pair| pair[0].mount_point < pair[1].mount_point)
+    );
+    for volume in &volumes {
+        assert!(volume.total_bytes > 0, "{volume:?}");
+        assert!(volume.available_bytes <= volume.total_bytes, "{volume:?}");
+    }
+    #[cfg(windows)]
+    {
+        let system = format!("{}\\", std::env::var("SystemDrive").unwrap());
+        let volume = volumes
+            .iter()
+            .find(|volume| volume.mount_point.eq_ignore_ascii_case(&system))
+            .unwrap_or_else(|| panic!("{system} missing from {volumes:?}"));
+        assert!(volume.file_system.is_some());
+    }
+    #[cfg(unix)]
+    assert!(volumes.iter().any(|volume| volume.mount_point == "/"));
 }
 
 #[test]
