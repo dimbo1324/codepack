@@ -1,0 +1,142 @@
+name: package (macos)
+
+# The macOS `.dmg` leg of `release.yml` has never run, and a failure there would stop a
+# release at the last moment, on the tag, where it is most expensive to find out. This
+# workflow runs the same unsigned build earlier: on demand, and on a push to `main` that
+# touches something packaging depends on (the same paths `package-linux.yml` watches,
+# minus the Linux-only ones). Pull requests are left out on purpose — macOS runner minutes
+# cost several times Linux ones, and `main` plus `workflow_dispatch` is early enough.
+#
+# It holds no secrets: no signing, no notarisation. What it proves is that the bundle
+# builds, the disk image is a valid image, the `.app` inside it carries an executable of
+# the runner's architecture, and the checksum file matches. Signing is checked on the tag
+# by `release.yml` once the owner supplies the certificates (Q48).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/desktop/src-tauri/tauri.conf.json"
+      - "apps/desktop/src-tauri/icons/**"
+      - "crates/xtask/src/frontend.rs"
+      - "crates/xtask/src/packaging_assets.rs"
+      - "crates/xtask/src/installer.rs"
+      - ".github/workflows/package-macos.yml"
+      - "Cargo.lock"
+      - "Cargo.toml"
+      - "crates/*/Cargo.toml"
+      - "apps/desktop/src-tauri/Cargo.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package-macos:
+    name: package (macos-latest)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install pinned Rust toolchain
+        run: rustup show
+
+      # Its own cache prefix, and only `main` fills it, for the reason given in
+      # package-linux.yml: a release build of the whole desktop app must not evict the
+      # gate's debug cache.
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          prefix-key: "package-macos-release"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # Exactly the unsigned step of `release.yml`'s `build-macos`: no APPLE_* variable is
+      # defined, because Tauri notarises whenever they exist, even empty.
+      - name: cargo xtask package
+        run: cargo xtask package
+
+      - name: Verify the disk image and its checksum
+        run: |
+          set -euo pipefail
+          cd target/release/bundle/dmg
+          shopt -s nullglob
+          images=(*.dmg)
+          if [ "${#images[@]}" -eq 0 ]; then
+            echo "::error title=dmg::no .dmg was produced"
+            exit 1
+          fi
+          shasum -a 256 -c SHA256SUMS.txt
+          for image in "${images[@]}"; do
+            hdiutil verify "$image"
+          done
+
+      # `--version` is not an option here: `homedeck-desktop` is a GUI and opens a window,
+      # and the CLI is not part of the macOS bundle. So the `.app` inside the *mounted image* — not the one the bundler left
+      # in `bundle/macos`, which would prove nothing about what a user receives — is
+      # checked for what can go wrong without a display: the main executable exists, is
+      # a Mach-O, and contains the runner's architecture.
+      - name: Mount the disk image and inspect the app inside
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          images=(target/release/bundle/dmg/*.dmg)
+          mountpoint="$RUNNER_TEMP/homedeck-dmg"
+          mkdir -p "$mountpoint"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mountpoint" "${images[0]}"
+          trap 'hdiutil detach "$mountpoint" -force' EXIT
+
+          apps=("$mountpoint"/*.app)
+          if [ "${#apps[@]}" -ne 1 ]; then
+            echo "::error title=dmg::expected one .app in the disk image, found ${#apps[@]}"
+            ls -la "$mountpoint"
+            exit 1
+          fi
+          app="${apps[0]}"
+
+          executable="$app/Contents/MacOS/homedeck-desktop"
+          if [ ! -x "$executable" ]; then
+            echo "::error title=dmg::$executable is missing or not executable"
+            ls -la "$app/Contents/MacOS"
+            exit 1
+          fi
+          description="$(file "$executable")"
+          echo "$description"
+          case "$description" in
+            *Mach-O*) ;;
+            *)
+              echo "::error title=dmg::$executable is not a Mach-O executable"
+              exit 1
+              ;;
+          esac
+          architectures="$(lipo -archs "$executable")"
+          echo "architectures: $architectures"
+          machine="$(uname -m)"
+          case " $architectures " in
+            *" $machine "*) ;;
+            *)
+              echo "::error title=dmg::the app has no $machine slice (it has: $architectures)"
+              exit 1
+              ;;
+          esac
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: macos-dmg
+          path: |
+            target/release/bundle/dmg/*.dmg
+            target/release/bundle/dmg/SHA256SUMS.txt
+          if-no-files-found: error
