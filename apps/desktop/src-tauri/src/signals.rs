@@ -17,7 +17,7 @@ use crate::state::AppState;
 
 const REPEATED_SIGNAL_EXIT_CODE: i32 = 130;
 
-pub fn install<R: Runtime>(app: &AppHandle<R>) -> io::Result<()> {
+pub(crate) fn install<R: Runtime>(app: &AppHandle<R>) -> io::Result<()> {
     let handle = app.clone();
     let mut first = true;
     listen(move || {
