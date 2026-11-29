@@ -62,7 +62,10 @@ pub fn list_export_runs(
                LIMIT ?2";
 
     let mut statement = conn.prepare(sql)?;
-    let rows = statement.query_map(params![project_id, limit as i64], |row| {
+    // Saturating rather than `as`: a `usize` past `i64::MAX` would wrap negative, and a
+    // negative `LIMIT` is SQLite's spelling of "no limit" — the opposite of the intent.
+    let limit = i64::try_from(limit).unwrap_or(i64::MAX);
+    let rows = statement.query_map(params![project_id, limit], |row| {
         Ok(ExportRunRecord {
             id: row.get(0)?,
             project_id: row.get(1)?,
@@ -183,6 +186,18 @@ mod tests {
         let limited = list_export_runs(&conn, None, 2).unwrap();
         assert_eq!(limited.len(), 2);
         assert_eq!(limited[0].started_at, 30);
+    }
+
+    #[test]
+    fn a_limit_past_i64_max_still_lists_every_run() {
+        let (_dir, mut conn) = temp_db();
+        let project = find_or_create_project(&conn, "/tmp/a", "a", None).unwrap();
+        for started_at in [10, 20] {
+            record_export_run(&mut conn, run(project, started_at), &[], &[], &[], None).unwrap();
+        }
+
+        let all = list_export_runs(&conn, None, usize::MAX).unwrap();
+        assert_eq!(all.len(), 2);
     }
 
     #[test]
