@@ -260,6 +260,10 @@ codepack-system = { path = "crates/codepack-system" }
 # export plan decide what goes into a bundle; this one counts everything and plans
 # nothing. Adds no external dependency.
 codepack-disk = { path = "crates/codepack-disk" }
+# 2026-11-29 (desktop module "Environment"): developer tool versions, environment
+# variables masked through codepack-security, and PATH entries. Local only: it runs the
+# tools already installed. Adds no external dependency.
+codepack-environment = { path = "crates/codepack-environment" }
 # codepack-system, Windows only: Toolhelp32, the process query calls and IP Helper's
 # owner-PID TCP/UDP tables. Already in the graph through Tauri and others at this
 # version, so no new crate is downloaded; raw bindings, no runtime of its own.

@@ -763,6 +763,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "codepack-environment"
+version = "2.2.0"
+dependencies = [
+ "codepack-core",
+ "codepack-security",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "codepack-reports"
 version = "2.2.0"
 dependencies = [
