@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use codepack_core::CancellationToken;
 use sevenz_rust2::{ArchiveEntry as SevenZEntry, ArchiveWriter};
 
+use super::cancellable::{CancellableRead, copy_failure};
 use super::{member_name, open_member};
 use crate::error::{ArchiveError, Result};
 
@@ -36,11 +37,13 @@ pub(super) fn write(
         writer
             .push_archive_entry(
                 SevenZEntry::from_path(&absolute, member_name(relative)),
-                Some(BufReader::new(file)),
+                Some(BufReader::new(CancellableRead::new(file, cancel))),
             )
-            .map_err(|source| ArchiveError::SevenZip {
-                path: absolute,
-                source,
+            .map_err(|source| {
+                copy_failure(cancel, || ArchiveError::SevenZip {
+                    path: absolute,
+                    source,
+                })
             })?;
         file_count += 1;
     }

@@ -113,7 +113,7 @@ the API key crosses the IPC boundary inbound only.
 | Extracted-bundle cache (desktop) | Under `AppPaths::data_dir()`, swept at startup by age (14 days) and total size (1024 MB). |
 | Packaging | `cargo xtask package`. Windows: NSIS, per-user install without elevation, a consent page the computer's owner must accept before installing, version metadata, `setup.exe`/`SETUP.txt` duplicated at the repository root and checked by the gate. Linux: `.deb`/`.rpm` (also carrying `/usr/bin/codepack`, its man page and bash/zsh/fish completions, the CLI cross-built in `debian:12`) and `.AppImage`. No executable packers; checksums beside every bundle. Brand icons in light and dark variants under `assets/brand/`. |
 | Releases | `release.yml` publishes a GitHub Release on a `v*` tag and attests every file with `actions/attest-build-provenance`. |
-| CI | `ci.yml`: the gate on `ubuntu-latest`, `macos-latest` and `windows-latest` independently, with annotations naming each failing section and test; every action pinned by commit SHA, `persist-credentials: false`, `contents: read`. `package-linux.yml` (path-filtered) builds and installs the Linux packages. `perf-smoke-weekly.yml` runs the ignored 5k-vs-50k-file scaling test with a per-step breakdown, a 300 MiB scan test and the archive mid-file cancellation characterization. |
+| CI | `ci.yml`: the gate on `ubuntu-latest`, `macos-latest` and `windows-latest` independently, with annotations naming each failing section and test; every action pinned by commit SHA, `persist-credentials: false`, `contents: read`. `package-linux.yml` (path-filtered) builds and installs the Linux packages. `perf-smoke-weekly.yml` runs the ignored 5k-vs-50k-file scaling test with a per-step breakdown, a 300 MiB scan test and the archive mid-file cancellation test. |
 | Project config (`.codepack.toml`) | TOML at the project root, all fields optional, overriding global settings. |
 | GitHub Action (`action.yml`) | A composite action running `scan` and emitting SARIF; builds from source. |
 | Dev scripts (`dev_tools_scripts_runner.py`, `scripts/`) | The cross-platform door to routine jobs: quality gate, formatting, dev run, installer, doctor, hooks, clean, selftest. |
@@ -136,8 +136,9 @@ the API key crosses the IPC boundary inbound only.
 - On a line without a keyword, a provider signature and the entropy detector can both report.
 - A short word-like password is indistinguishable by shape from a host name outside a URL.
 - `codepack-reports` checks cancellation between reports, not inside each report.
-- Cancelling while one very large file is being packed waits for that file
-  (`crates/codepack-archive/tests/cancellation_mid_file.rs` characterizes it).
+- Cancelling while one very large file is being packed into the export's archive
+  (`build_final_archives`) waits for that file; the sterile copy's packer (`pack_files`)
+  is interruptible inside a file (`tests/cancellation_mid_file.rs`).
 - The `codepack-desktop` binary in the Linux packages is built on `ubuntu-latest` and
   likely needs a newer glibc than Debian 12 has; the CLI is cross-built and does not.
 - The desktop opens a fresh SQLite connection per history command rather than sharing one;

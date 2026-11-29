@@ -13,10 +13,8 @@ name: perf smoke (weekly)
 # `codepack-security`'s `large_file_scan` test writes a 300 MiB fixture to prove a huge
 # file is scanned up to the ceiling rather than read whole, and its own module doc
 # already said "run explicitly or in the weekly job" — this workflow is that job.
-# `codepack-archive`'s `cancellation_mid_file` test is a characterization test for
-# known debt (docs/architecture/overview.md): cancelling mid-copy of a single large
-# archive member does not interrupt it, since both writers only check cancellation
-# once per member.
+# `codepack-archive`'s `cancellation_mid_file` test proves that cancelling mid-copy of a
+# single large archive member interrupts it and leaves no archive behind.
 #
 # Not in the main gate: several extra minutes on every push is unacceptable, and
 # `12-domain-rules.md`'s own opt-in rule for heavy tests says so. A schedule, on a fixed
@@ -61,10 +59,8 @@ jobs:
           set -o pipefail
           cargo test -p codepack-security --release --test large_file_scan -- --ignored --nocapture 2>&1 | tee large-file-scan.log
 
-      # Mid-file cancellation: a characterization test, not a regression test — it is
-      # expected to keep passing until someone deliberately changes the known-debt
-      # behavior it documents, at which point it (and the Known Debt entry) get updated
-      # together, not silently broken by a red weekly run nobody investigates.
+      # Mid-file cancellation: a regression test for the cancellable reader the ZIP and
+      # 7z writers wrap each member in.
       - name: cargo test -p codepack-archive --release --test cancellation_mid_file -- --ignored --nocapture
         run: |
           set -o pipefail

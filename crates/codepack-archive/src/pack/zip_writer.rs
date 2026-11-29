@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use codepack_core::CancellationToken;
 
+use super::cancellable::{CancellableRead, copy_failure};
 use super::{member_name, open_member};
 use crate::error::{ArchiveError, Result};
 
@@ -37,7 +38,7 @@ pub(super) fn write(
             return Err(ArchiveError::Cancelled);
         }
         let absolute = root.join(relative);
-        let Some(mut source_file) = open_member(&absolute)? else {
+        let Some(source_file) = open_member(&absolute)? else {
             continue;
         };
 
@@ -53,10 +54,14 @@ pub(super) fn write(
                 path: absolute.clone(),
                 source,
             })?;
-        std::io::copy(&mut source_file, &mut writer).map_err(|source| ArchiveError::Write {
-            path: absolute,
-            source,
-        })?;
+        std::io::copy(&mut CancellableRead::new(source_file, cancel), &mut writer).map_err(
+            |source| {
+                copy_failure(cancel, || ArchiveError::Write {
+                    path: absolute,
+                    source,
+                })
+            },
+        )?;
         file_count += 1;
     }
 
