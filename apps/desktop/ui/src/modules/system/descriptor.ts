@@ -1,9 +1,11 @@
 import { Activity, Cable, Gauge, ListTree } from "lucide-react";
 
+import { lazySlide } from "../lazySlide";
 import type { ModuleDescriptor } from "../types";
-import { OverviewSlide } from "./OverviewSlide";
-import { PortsSlide } from "./PortsSlide";
-import { ProcessesSlide } from "./ProcessesSlide";
+
+const OverviewSlide = lazySlide(() => import("./OverviewSlide"), "OverviewSlide");
+const PortsSlide = lazySlide(() => import("./PortsSlide"), "PortsSlide");
+const ProcessesSlide = lazySlide(() => import("./ProcessesSlide"), "ProcessesSlide");
 
 export const systemModule: ModuleDescriptor = {
   id: "system",

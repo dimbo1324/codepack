@@ -1,10 +1,12 @@
 import { FileSearch, FolderTree, HardDrive, Recycle } from "lucide-react";
 
+import { lazySlide } from "../lazySlide";
 import type { ModuleDescriptor } from "../types";
-import { LargestSlide } from "./LargestSlide";
-import { ReclaimSlide } from "./ReclaimSlide";
-import { ScanSlide } from "./ScanSlide";
-import { VolumesSlide } from "./VolumesSlide";
+
+const LargestSlide = lazySlide(() => import("./LargestSlide"), "LargestSlide");
+const ReclaimSlide = lazySlide(() => import("./ReclaimSlide"), "ReclaimSlide");
+const ScanSlide = lazySlide(() => import("./ScanSlide"), "ScanSlide");
+const VolumesSlide = lazySlide(() => import("./VolumesSlide"), "VolumesSlide");
 
 export const diskModule: ModuleDescriptor = {
   id: "disk",

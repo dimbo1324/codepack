@@ -97,7 +97,7 @@ describe("system module", () => {
   it("filters ports to listening sockets and jumps from a port to its process", async () => {
     await renderApp({}, { activeModule: "system", slideByModule: { system: "ports" } });
     const slide = activeSlide("ports");
-    const count = within(slide).getByTestId("port-count");
+    const count = await within(slide).findByTestId("port-count");
     await waitFor(() => expect(count).toHaveTextContent("900 of 900"));
 
     await userEvent.click(within(slide).getByRole("switch", { name: "Listening only" }));
@@ -114,7 +114,7 @@ describe("system module", () => {
     await userEvent.click(link);
     expect(screen.getByTestId("dock-position")).toHaveTextContent("02");
     expect(
-      within(activeSlide("processes")).getByRole("button", { name: /Showing PID/ }),
+      await within(activeSlide("processes")).findByRole("button", { name: /Showing PID/ }),
     ).toBeInTheDocument();
   });
 

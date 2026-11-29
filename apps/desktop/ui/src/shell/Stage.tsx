@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/cn";
@@ -110,7 +110,9 @@ export function Stage({ module, activeIndex, lastStep, onStep }: StageProps) {
               <div className="min-h-0 flex-1 overflow-auto overscroll-contain [scrollbar-gutter:stable]">
                 <div className="mx-auto flex h-full max-w-[var(--layout-content-max)] flex-col px-6 py-5">
                   <SlideActiveContext.Provider value={isActive}>
-                    <slide.Component />
+                    <Suspense fallback={null}>
+                      <slide.Component />
+                    </Suspense>
                   </SlideActiveContext.Provider>
                 </div>
               </div>

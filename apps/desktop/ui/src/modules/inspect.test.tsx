@@ -52,7 +52,7 @@ describe("environment", () => {
     await userEvent.click(screen.getByRole("button", { name: /^02 · Variables/ }));
     expect(callsOf(mock, "environment_report")).toHaveLength(1);
     await userEvent.click(
-      within(slideElement("variables")).getByRole("button", { name: "Refresh" }),
+      await within(slideElement("variables")).findByRole("button", { name: "Refresh" }),
     );
     expect(callsOf(mock, "environment_report")).toHaveLength(2);
   });

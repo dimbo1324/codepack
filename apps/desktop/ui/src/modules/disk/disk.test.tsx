@@ -176,7 +176,7 @@ describe("report slides", () => {
     const { slide } = await open("largest");
     await act(() => scanFolder("C:\\work"));
     await finished();
-    const files = within(slide()).getAllByTestId("disk-file");
+    const files = await within(slide()).findAllByTestId("disk-file");
     expect(files).toHaveLength(5);
     expect(files[0]).toHaveTextContent("demo-recording.mp4");
     expect(files[0]).toHaveTextContent("4.00 GB");
@@ -187,7 +187,7 @@ describe("report slides", () => {
     await act(() => scanFolder("C:\\work"));
     await finished();
     expect(
-      within(slide()).getByRole("heading", { name: "Node.js dependencies (node_modules)" }),
+      await within(slide()).findByRole("heading", { name: "Node.js dependencies (node_modules)" }),
     ).toBeInTheDocument();
     expect(slide()).toHaveTextContent("4.00 GB in 114,325 files");
     expect(slide()).toHaveTextContent("15.12 GB");

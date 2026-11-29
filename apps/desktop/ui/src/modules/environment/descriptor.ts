@@ -1,9 +1,11 @@
 import { Route, SquareTerminal, Variable, Wrench } from "lucide-react";
 
+import { lazySlide } from "../lazySlide";
 import type { ModuleDescriptor } from "../types";
-import { PathSlide } from "./PathSlide";
-import { ToolsSlide } from "./ToolsSlide";
-import { VariablesSlide } from "./VariablesSlide";
+
+const PathSlide = lazySlide(() => import("./PathSlide"), "PathSlide");
+const ToolsSlide = lazySlide(() => import("./ToolsSlide"), "ToolsSlide");
+const VariablesSlide = lazySlide(() => import("./VariablesSlide"), "VariablesSlide");
 
 export const environmentModule: ModuleDescriptor = {
   id: "environment",

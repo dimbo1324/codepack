@@ -1,7 +1,9 @@
 import { List, Power } from "lucide-react";
 
+import { lazySlide } from "../lazySlide";
 import type { ModuleDescriptor } from "../types";
-import { AutostartSlide } from "./AutostartSlide";
+
+const AutostartSlide = lazySlide(() => import("./AutostartSlide"), "AutostartSlide");
 
 export const autostartModule: ModuleDescriptor = {
   id: "autostart",
