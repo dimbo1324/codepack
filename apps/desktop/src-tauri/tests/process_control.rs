@@ -14,16 +14,27 @@ use codepack_desktop::shutdown;
 use codepack_desktop::state::AppState;
 use codepack_engine::LogSink;
 use codepack_system::{ProcessAction, ProcessIdentity, is_running};
-use support::{Helpers, act_directly, entry, eventually, identity_of};
+use support::{ACTIONS, Helpers, act_directly, entry, eventually, identity_of};
 
-const ACTIONS: [ProcessAction; 6] = [
-    ProcessAction::LowerPriority,
-    ProcessAction::RestorePriority,
-    ProcessAction::Suspend,
-    ProcessAction::Resume,
-    ProcessAction::RequestClose,
-    ProcessAction::Kill,
-];
+/// Under root or an elevated administrator every action is refused, which is the correct
+/// behaviour there: asserts exactly that and returns `true`, so the test, which expects
+/// the actions to work, stops. Returns `false` at once otherwise.
+fn refused_because_elevated() -> bool {
+    if !codepack_system::is_elevated() {
+        return false;
+    }
+    let fixture = fixture(ResumePolicy::of_host());
+    let (_helpers, identity) = Helpers::detached("sleep");
+    for action in ACTIONS {
+        assert_eq!(
+            code(&fixture.control, identity, action),
+            "elevated",
+            "{action:?}"
+        );
+    }
+    assert!(is_running(identity), "a refused action must not act");
+    true
+}
 
 #[test]
 fn helper_process() {
@@ -73,6 +84,9 @@ fn code(control: &ProcessControl, identity: ProcessIdentity, action: ProcessActi
 
 #[test]
 fn closing_the_application_resumes_what_it_paused_and_pauses_nothing_more() {
+    if refused_because_elevated() {
+        return;
+    }
     let log = tempfile::tempdir().unwrap();
     let state = AppState {
         processes: Arc::new(control_logging_to(log.path(), ResumePolicy::of_host())),
@@ -119,6 +133,9 @@ fn closing_the_application_resumes_what_it_paused_and_pauses_nothing_more() {
 
 #[test]
 fn every_paused_process_is_resumed_on_exit() {
+    if refused_because_elevated() {
+        return;
+    }
     let fixture = fixture(ResumePolicy::of_host());
     let (mut first, first_identity) = Helpers::detached("tick");
     let (mut second, second_identity) = Helpers::detached("tick");
@@ -139,6 +156,9 @@ fn every_paused_process_is_resumed_on_exit() {
 
 #[test]
 fn a_protected_process_is_refused_and_left_alone() {
+    if refused_because_elevated() {
+        return;
+    }
     let fixture = fixture(ResumePolicy::of_host());
     // A direct child of this process is part of "codepack's own" family.
     let (_helpers, mut child) = Helpers::direct_child("sleep");
@@ -165,6 +185,9 @@ fn a_protected_process_is_refused_and_left_alone() {
 
 #[test]
 fn a_wrong_start_time_is_refused_as_a_changed_identity() {
+    if refused_because_elevated() {
+        return;
+    }
     let fixture = fixture(ResumePolicy::of_host());
     let (mut helpers, identity) = Helpers::detached("tick");
     let stale = ProcessIdentity {
@@ -187,6 +210,9 @@ fn a_wrong_start_time_is_refused_as_a_changed_identity() {
 
 #[test]
 fn a_second_pause_is_refused_and_one_resume_is_enough() {
+    if refused_because_elevated() {
+        return;
+    }
     let fixture = fixture(ResumePolicy::of_host());
     let (mut helpers, identity) = Helpers::detached("tick");
     let control = &fixture.control;
@@ -209,6 +235,9 @@ fn a_second_pause_is_refused_and_one_resume_is_enough() {
 
 #[test]
 fn simultaneous_pauses_add_exactly_one_suspension() {
+    if refused_because_elevated() {
+        return;
+    }
     let fixture = fixture(ResumePolicy::of_host());
     let (mut helpers, identity) = Helpers::detached("tick");
     let control = &fixture.control;
@@ -248,6 +277,9 @@ fn simultaneous_pauses_add_exactly_one_suspension() {
 
 #[test]
 fn under_the_strict_policy_somebody_elses_pause_is_not_undone() {
+    if refused_because_elevated() {
+        return;
+    }
     let fixture = fixture(ResumePolicy::OwnOnly);
     let (mut helpers, identity) = Helpers::detached("tick");
     act_directly(identity, ProcessAction::Suspend);
@@ -268,6 +300,9 @@ fn under_the_strict_policy_somebody_elses_pause_is_not_undone() {
 #[cfg(unix)]
 #[test]
 fn under_the_lenient_policy_a_stopped_process_can_be_continued() {
+    if refused_because_elevated() {
+        return;
+    }
     let fixture = fixture(ResumePolicy::Any);
     let (mut helpers, identity) = Helpers::detached("tick");
     act_directly(identity, ProcessAction::Suspend);
@@ -282,6 +317,9 @@ fn under_the_lenient_policy_a_stopped_process_can_be_continued() {
 
 #[test]
 fn priority_changes_are_noted_only_when_the_system_accepts_them() {
+    if refused_because_elevated() {
+        return;
+    }
     let fixture = fixture(ResumePolicy::of_host());
     let (_helpers, identity) = Helpers::detached("sleep");
     let control = &fixture.control;
@@ -311,6 +349,9 @@ fn priority_changes_are_noted_only_when_the_system_accepts_them() {
 
 #[test]
 fn killing_a_paused_process_forgets_it() {
+    if refused_because_elevated() {
+        return;
+    }
     let fixture = fixture(ResumePolicy::of_host());
     let (_helpers, identity) = Helpers::detached("sleep");
     let control = &fixture.control;
@@ -326,6 +367,9 @@ fn killing_a_paused_process_forgets_it() {
 
 #[test]
 fn a_paused_process_that_exits_by_other_means_is_forgotten() {
+    if refused_because_elevated() {
+        return;
+    }
     let fixture = fixture(ResumePolicy::of_host());
     let (_first, listed) = Helpers::detached("sleep");
     let (_second, at_exit) = Helpers::detached("sleep");
@@ -347,6 +391,9 @@ fn a_paused_process_that_exits_by_other_means_is_forgotten() {
 
 #[test]
 fn a_tree_is_ended_descendants_first() {
+    if refused_because_elevated() {
+        return;
+    }
     let fixture = fixture(ResumePolicy::of_host());
     let (mut helpers, root) = Helpers::detached("tree");
     let leaf = helpers.adopt_ready();
@@ -371,6 +418,9 @@ fn a_tree_is_ended_descendants_first() {
 
 #[test]
 fn a_target_that_cannot_be_ended_is_reported_and_does_not_stop_the_rest() {
+    if refused_because_elevated() {
+        return;
+    }
     let fixture = fixture(ResumePolicy::of_host());
     let (_first_helpers, first) = Helpers::detached("sleep");
     let (_child_helpers, mut child) = Helpers::direct_child("sleep");
@@ -415,6 +465,9 @@ fn journal_entries(journal: &Path) -> Vec<JournalEntry> {
 
 #[test]
 fn a_pause_left_by_a_run_that_never_cleaned_up_is_lifted_by_the_next_start() {
+    if refused_because_elevated() {
+        return;
+    }
     let log = tempfile::tempdir().unwrap();
     let journal = tempfile::tempdir().unwrap();
     let (mut helpers, identity) = Helpers::detached("tick");
@@ -451,6 +504,9 @@ fn a_pause_left_by_a_run_that_never_cleaned_up_is_lifted_by_the_next_start() {
 
 #[test]
 fn a_journal_entry_whose_pid_now_belongs_to_another_process_is_dropped_untouched() {
+    if refused_because_elevated() {
+        return;
+    }
     let log = tempfile::tempdir().unwrap();
     let journal = tempfile::tempdir().unwrap();
     let (mut helpers, identity) = Helpers::detached("tick");
@@ -474,6 +530,9 @@ fn a_journal_entry_whose_pid_now_belongs_to_another_process_is_dropped_untouched
 
 #[test]
 fn the_journal_is_emptied_when_the_application_resumes_what_it_paused() {
+    if refused_because_elevated() {
+        return;
+    }
     let log = tempfile::tempdir().unwrap();
     let journal = tempfile::tempdir().unwrap();
     let (mut helpers, identity) = Helpers::detached("tick");
@@ -489,6 +548,9 @@ fn the_journal_is_emptied_when_the_application_resumes_what_it_paused() {
 
 #[test]
 fn lowering_what_is_already_low_records_nothing_to_undo() {
+    if refused_because_elevated() {
+        return;
+    }
     let first = fixture(ResumePolicy::of_host());
     let (_helpers, identity) = Helpers::detached("sleep");
     first

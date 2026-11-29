@@ -10,16 +10,8 @@ use codepack_system::{
     verify_target,
 };
 use support::helper::{self, WORKER_BYTES, WORKER_SPIN};
-use support::{Helpers, entry, eventually, identity_of};
+use support::{ACTIONS, Helpers, entry, eventually, identity_of};
 
-const ACTIONS: [ProcessAction; 6] = [
-    ProcessAction::LowerPriority,
-    ProcessAction::RestorePriority,
-    ProcessAction::Suspend,
-    ProcessAction::Resume,
-    ProcessAction::RequestClose,
-    ProcessAction::Kill,
-];
 /// Many ticks long, so a helper that is merely slow is not mistaken for a stopped one.
 const SILENCE: Duration = Duration::from_millis(600);
 
@@ -54,6 +46,9 @@ fn wait_until_gone(identity: ProcessIdentity) {
 
 #[test]
 fn the_test_process_itself_is_refused() {
+    if support::refused_because_elevated() {
+        return;
+    }
     let me = entry(std::process::id()).unwrap();
     assert_eq!(me.protection, Some(Protection::Own));
     let identity = identity_of(&me);
@@ -66,6 +61,9 @@ fn the_test_process_itself_is_refused() {
 
 #[test]
 fn the_parent_of_the_test_process_is_refused() {
+    if support::refused_because_elevated() {
+        return;
+    }
     let me = entry(std::process::id()).unwrap();
     let parent = me
         .parent_pid
@@ -87,6 +85,9 @@ fn the_parent_of_the_test_process_is_refused() {
 
 #[test]
 fn reserved_pids_are_refused_whatever_start_time_is_claimed() {
+    if support::refused_because_elevated() {
+        return;
+    }
     let reserved: &[u32] = if cfg!(windows) { &[0, 4] } else { &[0, 1] };
     for &pid in reserved {
         let identity = ProcessIdentity {
@@ -105,6 +106,9 @@ fn reserved_pids_are_refused_whatever_start_time_is_claimed() {
 
 #[test]
 fn a_direct_child_counts_as_codepacks_own() {
+    if support::refused_because_elevated() {
+        return;
+    }
     let (_helpers, mut child) = Helpers::direct_child("sleep");
     let listed = entry(child.id()).unwrap();
     assert_eq!(listed.parent_pid, Some(std::process::id()));
@@ -126,6 +130,9 @@ fn a_direct_child_counts_as_codepacks_own() {
 
 #[test]
 fn a_wrong_start_time_is_a_different_process() {
+    if support::refused_because_elevated() {
+        return;
+    }
     let (_helpers, identity) = Helpers::detached("sleep");
     for started_at_ms in [identity.started_at_ms - 1, identity.started_at_ms + 1] {
         let stale = ProcessIdentity {
@@ -199,6 +206,9 @@ fn a_busy_process_shows_processor_use() {
 
 #[test]
 fn kill_ends_the_process_and_an_older_target_finds_nothing() {
+    if support::refused_because_elevated() {
+        return;
+    }
     let (_helpers, identity) = Helpers::detached("sleep");
     let first = verify_target(identity, ProcessAction::Kill).unwrap();
     let second = verify_target(identity, ProcessAction::Kill).unwrap();
@@ -212,6 +222,9 @@ fn kill_ends_the_process_and_an_older_target_finds_nothing() {
 
 #[test]
 fn suspend_stops_the_process_and_resume_continues_it() {
+    if support::refused_because_elevated() {
+        return;
+    }
     let (mut helpers, identity) = Helpers::detached("tick");
     helpers.wait_for("tick");
     perform(identity, ProcessAction::Suspend);
@@ -235,6 +248,9 @@ fn suspend_stops_the_process_and_resume_continues_it() {
 
 #[test]
 fn a_suspended_process_can_still_be_killed() {
+    if support::refused_because_elevated() {
+        return;
+    }
     let (mut helpers, identity) = Helpers::detached("tick");
     helpers.wait_for("tick");
     perform(identity, ProcessAction::Suspend);
@@ -245,6 +261,9 @@ fn a_suspended_process_can_still_be_killed() {
 #[cfg(windows)]
 #[test]
 fn priority_is_lowered_and_restored() {
+    if support::refused_because_elevated() {
+        return;
+    }
     use windows_sys::Win32::System::Threading::{
         BELOW_NORMAL_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS,
     };
@@ -266,6 +285,9 @@ fn priority_is_lowered_and_restored() {
 #[cfg(windows)]
 #[test]
 fn a_lowered_priority_is_restored_to_what_it_was_not_to_normal() {
+    if support::refused_because_elevated() {
+        return;
+    }
     use codepack_system::PriorityLevel;
     use windows_sys::Win32::System::Threading::{
         ABOVE_NORMAL_PRIORITY_CLASS, BELOW_NORMAL_PRIORITY_CLASS,
@@ -299,6 +321,9 @@ fn a_lowered_priority_is_restored_to_what_it_was_not_to_normal() {
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 #[test]
 fn priority_is_lowered_and_restoring_reports_honestly() {
+    if support::refused_because_elevated() {
+        return;
+    }
     let (_helpers, identity) = Helpers::detached("sleep");
     let values = || support::os::nice_values(identity.pid);
     let expected = values()[0].max(10);
@@ -326,6 +351,9 @@ fn priority_is_lowered_and_restoring_reports_honestly() {
 #[cfg(unix)]
 #[test]
 fn request_close_terminates_the_process() {
+    if support::refused_because_elevated() {
+        return;
+    }
     let (_helpers, identity) = Helpers::detached("sleep");
     perform(identity, ProcessAction::RequestClose);
     wait_until_gone(identity);
@@ -334,6 +362,9 @@ fn request_close_terminates_the_process() {
 #[cfg(windows)]
 #[test]
 fn request_close_closes_a_visible_window() {
+    if support::refused_because_elevated() {
+        return;
+    }
     let (mut helpers, identity) = Helpers::detached("window");
     perform(identity, ProcessAction::RequestClose);
     helpers.wait_for("closed");
@@ -343,6 +374,9 @@ fn request_close_closes_a_visible_window() {
 #[cfg(windows)]
 #[test]
 fn request_close_needs_a_visible_window() {
+    if support::refused_because_elevated() {
+        return;
+    }
     for role in ["sleep", "hidden-window"] {
         let (_helpers, identity) = Helpers::detached(role);
         let error = verify_target(identity, ProcessAction::RequestClose)
@@ -356,6 +390,9 @@ fn request_close_needs_a_visible_window() {
 
 #[test]
 fn a_tree_is_listed_leaves_first_and_can_be_killed_in_that_order() {
+    if support::refused_because_elevated() {
+        return;
+    }
     let (mut helpers, root) = Helpers::detached("tree");
     let mut spawned = std::collections::HashMap::new();
     for _ in 0..3 {

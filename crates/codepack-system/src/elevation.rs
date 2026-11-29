@@ -4,8 +4,10 @@
 
 use std::sync::OnceLock;
 
-/// Cannot change while the process runs, so it is asked once.
-pub(crate) fn is_elevated() -> bool {
+/// Whether this process runs as root or an elevated administrator, which makes every
+/// process action refuse with [`crate::ActionError::Elevated`]. Cannot change while the
+/// process runs, so it is asked once.
+pub fn is_elevated() -> bool {
     static ELEVATED: OnceLock<bool> = OnceLock::new();
     *ELEVATED.get_or_init(read)
 }

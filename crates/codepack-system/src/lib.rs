@@ -46,6 +46,7 @@ pub use action::{
     is_running, process_tree, verify_target,
 };
 pub use autostart::{AutostartEntry, list_autostart};
+pub use elevation::is_elevated;
 pub use model::{
     PortInfo, ProcessInfo, Protection, Protocol, SystemError, SystemSnapshot, VolumeInfo,
 };

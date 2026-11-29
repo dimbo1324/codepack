@@ -23,6 +23,14 @@ const LAUNCH_PREFIX: &str = "launch:";
 /// ...and after this long whatever happens.
 const LIFETIME: Duration = Duration::from_secs(60);
 const BEAT: Duration = Duration::from_millis(10);
+pub(crate) const ACTIONS: [ProcessAction; 6] = [
+    ProcessAction::LowerPriority,
+    ProcessAction::RestorePriority,
+    ProcessAction::Suspend,
+    ProcessAction::Resume,
+    ProcessAction::RequestClose,
+    ProcessAction::Kill,
+];
 /// Generous, so a loaded machine does not fail a test that is merely slow.
 pub(crate) const PATIENCE: Duration = Duration::from_secs(20);
 /// Many beats long, so a helper that is slow is not mistaken for a stopped one.

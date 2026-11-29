@@ -18,6 +18,14 @@ use codepack_system::{
 };
 use tempfile::TempDir;
 
+pub(crate) const ACTIONS: [ProcessAction; 6] = [
+    ProcessAction::LowerPriority,
+    ProcessAction::RestorePriority,
+    ProcessAction::Suspend,
+    ProcessAction::Resume,
+    ProcessAction::RequestClose,
+    ProcessAction::Kill,
+];
 /// Generous, so a loaded CI machine does not fail a test that is merely slow.
 pub(crate) const PATIENCE: Duration = Duration::from_secs(20);
 const POLL: Duration = Duration::from_millis(20);
@@ -28,6 +36,24 @@ pub(crate) fn eventually(what: &str, mut condition: impl FnMut() -> bool) {
         assert!(Instant::now() < deadline, "timed out waiting until {what}");
         thread::sleep(POLL);
     }
+}
+
+/// Under root or an elevated administrator every action is refused, which is the correct
+/// behaviour there: asserts exactly that and returns `true`, so the caller's test, which
+/// expects the actions to work, stops. Returns `false` at once otherwise.
+pub(crate) fn refused_because_elevated() -> bool {
+    if !codepack_system::is_elevated() {
+        return false;
+    }
+    let (_helpers, identity) = Helpers::detached("sleep");
+    for action in ACTIONS {
+        let refused = verify_target(identity, action).map(|_| ()).unwrap_err();
+        assert_eq!(refused.code(), "elevated", "{action:?}");
+    }
+    let tree = codepack_system::process_tree(identity).unwrap_err();
+    assert_eq!(tree.code(), "elevated");
+    assert!(is_running(identity), "a refused action must not act");
+    true
 }
 
 pub(crate) fn entry(pid: u32) -> Option<ProcessInfo> {
