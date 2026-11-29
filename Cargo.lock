@@ -705,6 +705,7 @@ dependencies = [
  "codepack-scanner",
  "codepack-security",
  "codepack-storage",
+ "codepack-system",
  "codepack-tokens",
  "notify",
  "serde",
