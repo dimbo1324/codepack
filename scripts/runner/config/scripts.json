@@ -53,14 +53,14 @@
     "category": "build",
     "aliases": ["installer", "package", "build"],
     "cadence_ref": "before_release",
-    "platforms": ["win32", "linux"],
+    "platforms": ["win32", "linux", "darwin"],
     "summary": {
       "en": "Produce this platform's installer for distribution.",
       "ru": "Собрать установщик под текущую платформу для распространения."
     },
     "description": {
-      "en": "Runs `cargo xtask package`, which builds the frontend, the release binary and the host platform's packages, then reports the artifacts it actually found on disk with their sizes. On Windows that is one NSIS .exe with installMode currentUser, so installing needs no administrator prompt; on Linux it is a .deb, an .rpm and an .AppImage, the last carrying its own WebKitGTK so it runs on any distribution. Nothing is signed yet: SmartScreen warns about an unknown publisher and the Linux packages carry no GPG signature, until stage S14. On a platform with no declared bundle target it refuses immediately rather than failing deep inside a ten-minute release build.",
-      "ru": "Запускает `cargo xtask package`: собирает фронтенд, release-бинарь и пакеты под текущую платформу, затем сообщает найденные на диске артефакты и их размеры. На Windows это один NSIS .exe с installMode currentUser, поэтому установка не требует прав администратора; на Linux — .deb, .rpm и .AppImage, причём последний несёт свой WebKitGTK и работает в любом дистрибутиве. Ничего пока не подписано: SmartScreen предупреждает о неизвестном издателе, а у пакетов Linux нет GPG-подписи — это этап S14. На платформе без объявленной цели сборки отказывается сразу, а не падает внутри десятиминутной release-сборки."
+      "en": "Runs `cargo xtask package`, which builds the frontend, the release binary and the host platform's packages, then reports the artifacts it actually found on disk with their sizes. On Windows that is one NSIS .exe with installMode currentUser, so installing needs no administrator prompt; on Linux it is a .deb, an .rpm and an .AppImage, the last carrying its own WebKitGTK so it runs on any distribution; on macOS it is a .dmg for the machine's own architecture. Nothing is signed yet: SmartScreen warns about an unknown publisher, Gatekeeper blocks a downloaded macOS copy, and the Linux packages carry no GPG signature, until stage S14. On a platform with no declared bundle target it refuses immediately rather than failing deep inside a ten-minute release build.",
+      "ru": "Запускает `cargo xtask package`: собирает фронтенд, release-бинарь и пакеты под текущую платформу, затем сообщает найденные на диске артефакты и их размеры. На Windows это один NSIS .exe с installMode currentUser, поэтому установка не требует прав администратора; на Linux — .deb, .rpm и .AppImage, причём последний несёт свой WebKitGTK и работает в любом дистрибутиве; на macOS — .dmg под архитектуру этой машины. Ничего пока не подписано: SmartScreen предупреждает о неизвестном издателе, Gatekeeper блокирует скачанную копию на macOS, а у пакетов Linux нет GPG-подписи — это этап S14. На платформе без объявленной цели сборки отказывается сразу, а не падает внутри десятиминутной release-сборки."
     },
     "examples": []
   },

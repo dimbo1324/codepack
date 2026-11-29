@@ -31,11 +31,18 @@
         "Needs the cargo-auditable subcommand on PATH (cargo install cargo-auditable): the CLI bundled at /usr/bin/codepack is built with it, embedding a dependency list `cargo audit bin` can read (audit 2026-09-07, S-10)."
       ],
       "_optional_note": "A format missing from the build is reported, not fatal: rpm bundling needs no extra tool, but a stripped-down container can still lack what one format wants, and two packages out of three is a usable result."
+    },
+    "darwin": {
+      "label": "macOS disk image",
+      "artifacts": [{ "dir": "target/release/bundle/dmg", "glob": "*.dmg" }],
+      "notes": [
+        "Built for this machine's own architecture, not as a universal binary.",
+        "Unsigned and not notarised unless Apple signing credentials are in the environment: Gatekeeper blocks a downloaded copy until its quarantine attribute is removed."
+      ]
     }
   },
 
-  "refusals": {
-    "darwin": "codepack does not bundle for macOS yet: tauri.conf.json lists nsis, deb, rpm and appimage as its bundle targets, and no dmg. The code and the tests run on macOS — only the installer is missing (stage S14)."
-  },
+  "_refusals_note": "A specific reason for a platform codepack cannot bundle for, keyed like 'platforms'. Empty while every platform with a known reason is supported; default_refusal covers the rest.",
+  "refusals": {},
   "default_refusal": "codepack has no installer for this platform. Bundle targets are declared in apps/desktop/src-tauri/tauri.conf.json."
 }

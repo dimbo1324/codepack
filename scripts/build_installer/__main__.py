@@ -1,7 +1,8 @@
 """Build the distributable installer for the host this runs on.
 
-Windows gets the NSIS ``.exe``; Linux gets ``.deb``, ``.rpm`` and ``.AppImage``. What
-each platform produces, and where, is data in ``config/build.json`` — the script only
+Windows gets the NSIS ``.exe``; Linux gets ``.deb``, ``.rpm`` and ``.AppImage``; macOS
+gets a ``.dmg``. What each platform produces, and where, is data in
+``config/build.json`` — the script only
 runs ``cargo xtask package`` and reports what it then finds on disk.
 
 On a platform codepack does not bundle for, it refuses immediately with the reason

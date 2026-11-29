@@ -39,7 +39,7 @@ Commands:
   deny                    cargo-deny: advisories, bans, licenses, sources
   sync-agents [--check]   Regenerate AGENTS.md from the .ai/ modules
   install-hooks           Install the formatting pre-commit hook
-  package                 Build the platform's installer(s) (NSIS on Windows; deb/rpm/AppImage on Linux)
+  package                 Build the platform's installer(s) (NSIS; deb/rpm/AppImage; app/dmg)
   golden                  Regenerate golden references by running legacy (needs Python)
   doctor                  Read-only environment diagnostics
 ";

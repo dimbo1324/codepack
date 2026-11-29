@@ -28,7 +28,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "deb", "rpm", "appimage"],
+    "targets": ["nsis", "deb", "rpm", "appimage", "app", "dmg"],
     "publisher": "codepack",
     "copyright": "Copyright (c) 2026 codepack",
     "category": "DeveloperTool",

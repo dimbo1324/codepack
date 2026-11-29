@@ -93,7 +93,8 @@ const GATE_STEPS: &[(&str, &[&str])] = &[
     ("vitest", &["--filter", "@codepack/ui", "test"]),
 ];
 
-/// Builds the Windows installer: frontend bundle, release binary, then the NSIS package.
+/// Builds the host platform's installers: frontend bundle, release binary, then whichever
+/// of `tauri.conf.json`'s bundle targets the host supports.
 ///
 /// Runs from `apps/desktop`, and that detail is the whole trick. The Tauri CLI locates a
 /// project by looking for `tauri.conf.json` in a *subfolder* of the working directory, and
@@ -122,19 +123,18 @@ pub(crate) fn package(root: &Path) -> Result<(), String> {
 
     let bundle_root = root.join("target/release/bundle");
     report_bundles(&bundle_root)?;
-    // Audit 2026-09-07, D-1: the owner's own request, a permanently-named duplicate of
-    // the Windows installer at the repository root. After `report_bundles`, which is
-    // where the artifacts this copies from are confirmed to exist.
+    // After `report_bundles`, which is where the artifacts this copies from are confirmed
+    // to exist.
     crate::installer::publish(root, &bundle_root)
 }
 
 /// Lists what the bundler actually produced, and checksums each format's directory.
 ///
-/// One directory per bundle format, named by the bundler: `nsis` on Windows, and `deb`,
-/// `rpm` and `appimage` on Linux. Naming `nsis` directly — which this did until
-/// 2026-09-06 — meant that on Linux the build would succeed and the command would then
-/// fail with "target/release/bundle/nsis is unreadable", reporting a missing installer
-/// for a build that had just produced three.
+/// One directory per bundle format, named by the bundler: `nsis` on Windows; `deb`, `rpm`
+/// and `appimage` on Linux; `macos` and `dmg` on macOS. Naming `nsis` directly — which
+/// this did until 2026-09-06 — meant that on Linux the build would succeed and the command
+/// would then fail with "target/release/bundle/nsis is unreadable", reporting a missing
+/// installer for a build that had just produced three.
 ///
 /// `SHA256SUMS.txt` stays *inside* each format's directory rather than as one file above
 /// them, because it holds bare names: `sha256sum -c` is run from the directory the file
@@ -155,13 +155,7 @@ fn report_bundles(bundle_root: &Path) -> Result<(), String> {
 
     let mut produced = 0usize;
     for format in &formats {
-        let mut artifacts: Vec<PathBuf> = std::fs::read_dir(format)
-            .map_err(|error| format!("cannot list {}: {error}", format.display()))?
-            .flatten()
-            .map(|entry| entry.path())
-            .filter(|path| path.is_file() && path.file_name() != Some(CHECKSUM_FILE.as_ref()))
-            .collect();
-        artifacts.sort();
+        let artifacts = artifacts_in(format)?;
         if artifacts.is_empty() {
             continue;
         }
@@ -194,6 +188,29 @@ fn report_bundles(bundle_root: &Path) -> Result<(), String> {
 
 const CHECKSUM_FILE: &str = "SHA256SUMS.txt";
 
+/// Format directories where the bundler leaves working files beside what is published,
+/// with the one extension that is. Beside a `.dmg` Tauri leaves its build script and the
+/// volume icon; checksumming those would make verification fail for anyone who downloaded
+/// only the published files.
+const PUBLISHED_EXTENSIONS: &[(&str, &str)] = &[("dmg", "dmg")];
+
+/// The publishable files directly inside one format directory, sorted.
+fn artifacts_in(format: &Path) -> Result<Vec<PathBuf>, String> {
+    let published = PUBLISHED_EXTENSIONS
+        .iter()
+        .find(|(directory, _)| format.file_name() == Some(directory.as_ref()))
+        .map(|(_, extension)| *extension);
+    let mut files: Vec<PathBuf> = std::fs::read_dir(format)
+        .map_err(|error| format!("cannot list {}: {error}", format.display()))?
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.is_file() && path.file_name() != Some(CHECKSUM_FILE.as_ref()))
+        .filter(|path| published.is_none_or(|wanted| path.extension() == Some(wanted.as_ref())))
+        .collect();
+    files.sort();
+    Ok(files)
+}
+
 /// Writes `SHA256SUMS.txt` beside the installers, in the format `sha256sum -c` reads:
 /// the hex digest, two spaces, the file name.
 ///
@@ -206,16 +223,8 @@ const CHECKSUM_FILE: &str = "SHA256SUMS.txt";
 /// the directory it sits in. Entries are sorted, so the same set of files always
 /// produces the same file.
 fn write_checksums(bundle: &Path) -> Result<PathBuf, String> {
-    let mut entries: Vec<PathBuf> = std::fs::read_dir(bundle)
-        .map_err(|error| format!("cannot list {}: {error}", bundle.display()))?
-        .flatten()
-        .map(|entry| entry.path())
-        .filter(|path| path.is_file() && path.file_name() != Some(CHECKSUM_FILE.as_ref()))
-        .collect();
-    entries.sort();
-
     let mut lines: Vec<String> = Vec::new();
-    for path in entries {
+    for path in artifacts_in(bundle)? {
         let bytes = std::fs::read(&path)
             .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
         let hex = sha256_hex(&bytes);
@@ -381,6 +390,40 @@ mod tests {
             let body = std::fs::read_to_string(&sums).unwrap();
             assert!(body.trim_end().ends_with(artifact), "{format}: {body:?}");
         }
+    }
+
+    /// The shape a macOS build leaves behind: the `.app` is a directory, and the `dmg`
+    /// directory holds the bundler's own script and icon beside the disk image.
+    #[test]
+    fn a_macos_build_checksums_the_disk_image_alone() {
+        let root = tempfile::tempdir().unwrap();
+        let app = root.path().join("macos/codepack.app");
+        std::fs::create_dir_all(&app).unwrap();
+        let support = root.path().join("share/create-dmg");
+        std::fs::create_dir_all(&support).unwrap();
+        let dmg = root.path().join("dmg");
+        std::fs::create_dir_all(&dmg).unwrap();
+        for name in ["codepack_2.0.0_aarch64.dmg", "bundle_dmg.sh", "icon.icns"] {
+            std::fs::write(dmg.join(name), name.as_bytes()).unwrap();
+        }
+
+        report_bundles(root.path()).expect("a disk image is a successful package run");
+
+        let body = std::fs::read_to_string(dmg.join(CHECKSUM_FILE)).unwrap();
+        assert_eq!(body.lines().count(), 1, "{body}");
+        assert!(body.ends_with("  codepack_2.0.0_aarch64.dmg\n"), "{body}");
+        assert!(!root.path().join("macos").join(CHECKSUM_FILE).exists());
+    }
+
+    #[test]
+    fn working_files_without_a_disk_image_are_not_a_package() {
+        let root = tempfile::tempdir().unwrap();
+        let dmg = root.path().join("dmg");
+        std::fs::create_dir_all(&dmg).unwrap();
+        std::fs::write(dmg.join("bundle_dmg.sh"), b"#!/bin/sh\n").unwrap();
+
+        let error = report_bundles(root.path()).unwrap_err();
+        assert!(error.contains("no artifact"), "{error}");
     }
 
     /// A bundler that reports success and writes nothing is the failure this must not
