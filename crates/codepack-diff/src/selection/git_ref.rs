@@ -14,7 +14,9 @@ use std::path::Path;
 
 use git2::{Delta, DiffFindOptions, DiffOptions as Git2DiffOptions, Repository, Tree};
 
-use super::git_common::{disabled_by_git_error, discover_repository, git_error_message};
+use super::git_common::{
+    disabled_by_git_error, discover_repository, first_changed_lines, git_error_message,
+};
 use super::{DiffFile, DiffSelection, FileStatus};
 use crate::normalize::to_backslash_path;
 
@@ -51,6 +53,7 @@ pub fn git_ref_selection(source_root: &Path, base_ref: &str, target_ref: &str) -
     };
 
     let mut diff_opts = Git2DiffOptions::new();
+    diff_opts.context_lines(0);
     let mut diff =
         match repo.diff_tree_to_tree(Some(&base_tree), Some(&head_tree), Some(&mut diff_opts)) {
             Ok(diff) => diff,
@@ -65,6 +68,7 @@ pub fn git_ref_selection(source_root: &Path, base_ref: &str, target_ref: &str) -
         return disabled_by_git_error(&git_error_message(&err));
     }
 
+    let first_lines = first_changed_lines(&diff);
     let mut files: Vec<DiffFile> = Vec::new();
     for delta in diff.deltas() {
         let new_path = delta.new_file().path().map(to_backslash_path);
@@ -76,12 +80,14 @@ pub fn git_ref_selection(source_root: &Path, base_ref: &str, target_ref: &str) -
                         relative_path: path,
                         status: FileStatus::Deleted,
                         old_path: None,
+                        first_changed_line: None,
                     });
                 }
             }
             Delta::Renamed => {
                 if let Some(path) = new_path {
                     files.push(DiffFile {
+                        first_changed_line: first_lines.get(&path).copied(),
                         relative_path: path,
                         status: FileStatus::Renamed,
                         old_path,
@@ -91,6 +97,7 @@ pub fn git_ref_selection(source_root: &Path, base_ref: &str, target_ref: &str) -
             Delta::Added => {
                 if let Some(path) = new_path {
                     files.push(DiffFile {
+                        first_changed_line: first_lines.get(&path).copied(),
                         relative_path: path,
                         status: FileStatus::Added,
                         old_path: None,
@@ -100,6 +107,7 @@ pub fn git_ref_selection(source_root: &Path, base_ref: &str, target_ref: &str) -
             _ => {
                 if let Some(path) = new_path.or(old_path) {
                     files.push(DiffFile {
+                        first_changed_line: first_lines.get(&path).copied(),
                         relative_path: path,
                         status: FileStatus::Modified,
                         old_path: None,
@@ -294,6 +302,63 @@ mod tests {
             .unwrap();
         assert_eq!(renamed.relative_path, "new имя.py");
         assert_eq!(renamed.old_path.as_deref(), Some("old имя.py"));
+    }
+
+    fn line_of(selection: &DiffSelection, path: &str) -> Option<u32> {
+        selection
+            .files
+            .iter()
+            .find(|item| item.relative_path == path)
+            .unwrap()
+            .first_changed_line
+    }
+
+    #[test]
+    fn records_the_first_changed_line_per_file() {
+        let (dir, repo) = init_repo();
+        let ten_lines: String = (1..=10).map(|n| format!("line {n}\n")).collect();
+        fs::write(dir.path().join("edited.txt"), &ten_lines).unwrap();
+        fs::write(dir.path().join("gone.txt"), "bye\n").unwrap();
+        fs::write(dir.path().join("blob.bin"), [0u8, 1, 2, 3]).unwrap();
+        fs::write(dir.path().join("old_name.txt"), &ten_lines).unwrap();
+        commit_all(&repo, "init");
+        let base = repo
+            .head()
+            .unwrap()
+            .peel_to_commit()
+            .unwrap()
+            .id()
+            .to_string();
+
+        fs::write(
+            dir.path().join("edited.txt"),
+            ten_lines.replace("line 6\n", "changed\n"),
+        )
+        .unwrap();
+        fs::write(dir.path().join("fresh.txt"), "a\nb\n").unwrap();
+        fs::remove_file(dir.path().join("gone.txt")).unwrap();
+        fs::write(dir.path().join("blob.bin"), [9u8, 1, 2, 3]).unwrap();
+        fs::remove_file(dir.path().join("old_name.txt")).unwrap();
+        fs::write(
+            dir.path().join("new_name.txt"),
+            ten_lines.replace("line 9\n", "edited\n"),
+        )
+        .unwrap();
+        commit_all(&repo, "changes");
+
+        let selection = git_ref_selection(dir.path(), &base, "");
+
+        assert_eq!(line_of(&selection, "edited.txt"), Some(6));
+        assert_eq!(line_of(&selection, "fresh.txt"), Some(1));
+        assert_eq!(line_of(&selection, "gone.txt"), None);
+        assert_eq!(line_of(&selection, "blob.bin"), None);
+        assert_eq!(line_of(&selection, "new_name.txt"), Some(9));
+        let renamed = selection
+            .files
+            .iter()
+            .find(|item| item.relative_path == "new_name.txt")
+            .unwrap();
+        assert_eq!(renamed.status, FileStatus::Renamed);
     }
 
     #[test]

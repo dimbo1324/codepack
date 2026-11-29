@@ -119,21 +119,25 @@ mod tests {
                 relative_path: "a.py".to_string(),
                 status: FileStatus::Added,
                 old_path: None,
+                first_changed_line: None,
             },
             DiffFile {
                 relative_path: "b.py".to_string(),
                 status: FileStatus::Modified,
                 old_path: None,
+                first_changed_line: None,
             },
             DiffFile {
                 relative_path: "new.py".to_string(),
                 status: FileStatus::Renamed,
                 old_path: Some("old.py".to_string()),
+                first_changed_line: None,
             },
             DiffFile {
                 relative_path: "gone.py".to_string(),
                 status: FileStatus::Deleted,
                 old_path: None,
+                first_changed_line: None,
             },
         ];
         let markdown = render_markdown(&selection_with(files, None));
@@ -167,6 +171,7 @@ mod tests {
                 relative_path: format!("file{i:04}.py"),
                 status: FileStatus::Added,
                 old_path: None,
+                first_changed_line: None,
             })
             .collect();
         let markdown = render_markdown(&selection_with(files, None));

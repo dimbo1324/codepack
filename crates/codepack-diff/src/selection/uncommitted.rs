@@ -9,9 +9,11 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use git2::{Status, StatusOptions};
+use git2::{DiffFindOptions, DiffOptions as Git2DiffOptions, Status, StatusOptions};
 
-use super::git_common::{disabled_by_git_error, discover_repository, git_error_message};
+use super::git_common::{
+    disabled_by_git_error, discover_repository, first_changed_lines, git_error_message,
+};
 use super::{DiffFile, DiffSelection, FileStatus};
 use crate::normalize::to_backslash_path;
 
@@ -33,6 +35,7 @@ pub fn uncommitted_selection(source_root: &Path) -> DiffSelection {
         Err(err) => return disabled_by_git_error(&git_error_message(&err)),
     };
 
+    let first_lines = tracked_first_lines(&repo);
     let mut files: Vec<DiffFile> = Vec::new();
     for entry in statuses.iter() {
         let status = entry.status();
@@ -50,6 +53,7 @@ pub fn uncommitted_selection(source_root: &Path) -> DiffSelection {
             };
             let old_path = delta.old_file().path().map(to_backslash_path);
             files.push(DiffFile {
+                first_changed_line: first_lines.get(&new_path).copied(),
                 relative_path: new_path,
                 status: FileStatus::Renamed,
                 old_path,
@@ -65,11 +69,13 @@ pub fn uncommitted_selection(source_root: &Path) -> DiffSelection {
                 relative_path,
                 status: FileStatus::Deleted,
                 old_path: None,
+                first_changed_line: None,
             });
             continue;
         }
         if status.contains(Status::WT_NEW) && !status.contains(Status::INDEX_NEW) {
             files.push(DiffFile {
+                first_changed_line: Some(1),
                 relative_path,
                 status: FileStatus::Added,
                 old_path: None,
@@ -77,6 +83,7 @@ pub fn uncommitted_selection(source_root: &Path) -> DiffSelection {
             continue;
         }
         files.push(DiffFile {
+            first_changed_line: first_lines.get(&relative_path).copied(),
             relative_path,
             status: FileStatus::Modified,
             old_path: None,
@@ -97,6 +104,26 @@ pub fn uncommitted_selection(source_root: &Path) -> DiffSelection {
         files,
         warning: None,
     }
+}
+
+/// First changed lines of tracked files, HEAD against the index-overlaid working tree.
+/// Untracked files are left out on purpose: diffing them would read every untracked
+/// file's content, which `repo.statuses` does not, so they are reported as starting at
+/// line 1. A failure to build the diff only drops the lines, never the selection.
+fn tracked_first_lines(repo: &git2::Repository) -> std::collections::HashMap<String, u32> {
+    let head_tree = repo.head().ok().and_then(|head| head.peel_to_tree().ok());
+    let mut options = Git2DiffOptions::new();
+    options.context_lines(0);
+    let Ok(mut diff) = repo.diff_tree_to_workdir_with_index(head_tree.as_ref(), Some(&mut options))
+    else {
+        return std::collections::HashMap::new();
+    };
+    let mut find_options = DiffFindOptions::new();
+    find_options.renames(true);
+    if diff.find_similar(Some(&mut find_options)).is_err() {
+        return std::collections::HashMap::new();
+    }
+    first_changed_lines(&diff)
 }
 
 #[cfg(test)]
@@ -221,6 +248,40 @@ mod tests {
         assert_eq!(deleted.len(), 1);
         assert_eq!(deleted[0].relative_path, "gone.py");
         assert!(!selection.paths.as_ref().unwrap().contains("gone.py"));
+    }
+
+    #[test]
+    fn records_the_first_changed_line_per_file() {
+        let (dir, repo) = init_repo();
+        let ten_lines: String = (1..=10).map(|n| format!("line {n}\n")).collect();
+        fs::write(dir.path().join("edited.txt"), &ten_lines).unwrap();
+        fs::write(dir.path().join("gone.txt"), "bye\n").unwrap();
+        fs::write(dir.path().join("blob.bin"), [0u8, 1, 2, 3]).unwrap();
+        commit_all(&repo, "init");
+
+        fs::write(
+            dir.path().join("edited.txt"),
+            ten_lines.replace("line 4\n", "changed\n"),
+        )
+        .unwrap();
+        fs::write(dir.path().join("fresh.txt"), "a\nb\n").unwrap();
+        fs::remove_file(dir.path().join("gone.txt")).unwrap();
+        fs::write(dir.path().join("blob.bin"), [9u8, 1, 2, 3]).unwrap();
+
+        let selection = uncommitted_selection(dir.path());
+        let line_of = |path: &str| {
+            selection
+                .files
+                .iter()
+                .find(|item| item.relative_path == path)
+                .unwrap()
+                .first_changed_line
+        };
+
+        assert_eq!(line_of("edited.txt"), Some(4));
+        assert_eq!(line_of("fresh.txt"), Some(1));
+        assert_eq!(line_of("gone.txt"), None);
+        assert_eq!(line_of("blob.bin"), None);
     }
 
     #[test]

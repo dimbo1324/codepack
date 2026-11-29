@@ -1,13 +1,11 @@
 //! `REVIEW_CHECKLIST.md` (BLUEPRINT §B.9, stage S12): a reviewer checklist plus a
 //! diff-focused, file-level change summary. No legacy equivalent.
 //!
-//! **File-level links only, not `file:line`.** BLUEPRINT §B.9 asks for
-//! `file:line`-anchored review mode; `codepack_diff::DiffFile` carries only
-//! `relative_path`/`status`/`old_path` — no hunk or line-number data exists anywhere
-//! in `codepack-diff` (confirmed by inspection during S12 planning). Adding that is a
-//! new capability in a different crate (`git2` patch/hunk extraction), not a gap this
-//! report can close on its own; recorded as an explicit open question rather than
-//! silently narrowed.
+//! **`file:line` anchors where the diff knows them.** A changed file renders as
+//! `path:line`, the first changed line on its new side, when `codepack_diff` supplied
+//! one (the git-backed modes: `git_ref`, `uncommitted`). Deleted and binary files, and
+//! the `last_export` mode (a snapshot comparison with no line data), render as a bare
+//! `path`.
 //!
 //! Degrades honestly when no diff is active (`DiffSelection::is_limited() == false`,
 //! e.g. the default `all` mode): the checklist still prints — it is useful for a full
@@ -72,15 +70,18 @@ fn write_review_checklist(ctx: &ReportContext<'_>, output_file: &Path) -> Result
                     (FileStatus::Renamed, Some(old)) => format!("renamed from `{old}`"),
                     _ => String::new(),
                 };
+                let location = match file.first_changed_line {
+                    Some(line) => format!("{}:{line}", file.relative_path),
+                    None => file.relative_path.clone(),
+                };
                 out.push_str(&format!(
-                    "| `{}` | {} | {notes} |\n",
-                    file.relative_path,
+                    "| `{location}` | {} | {notes} |\n",
                     file.status.as_str()
                 ));
             }
             out.push_str(
-                "\n_File-level only: line-level anchors are not yet available (open \
-                 question, `codepack-diff` carries no hunk data)._\n",
+                "\n_A `path:line` names the first changed line; files without a line \
+                 (deleted, binary, or not git-backed) are file-level only._\n",
             );
         }
         Some(selection) if selection.is_limited() => {
@@ -143,11 +144,19 @@ mod tests {
                     relative_path: "src\\app.py".to_string(),
                     status: FileStatus::Modified,
                     old_path: None,
+                    first_changed_line: Some(12),
                 },
                 DiffFile {
                     relative_path: "src\\new_name.py".to_string(),
                     status: FileStatus::Renamed,
                     old_path: Some("src\\old_name.py".to_string()),
+                    first_changed_line: Some(7),
+                },
+                DiffFile {
+                    relative_path: "src\\gone.py".to_string(),
+                    status: FileStatus::Deleted,
+                    old_path: None,
+                    first_changed_line: None,
                 },
             ],
             warning: None,
@@ -162,9 +171,11 @@ mod tests {
         write_review_checklist(&ctx, &output_file).unwrap();
         let content = std::fs::read_to_string(&output_file).unwrap();
 
-        assert!(content.contains("2 file(s) changed"));
-        assert!(content.contains("`src\\app.py` | modified"));
+        assert!(content.contains("3 file(s) changed"));
+        assert!(content.contains("`src\\app.py:12` | modified"));
         assert!(content.contains("renamed from `src\\old_name.py`"));
-        assert!(content.contains("line-level anchors are not yet available"));
+        assert!(content.contains("`src\\new_name.py:7` | renamed"));
+        assert!(content.contains("`src\\gone.py` | deleted"));
+        assert!(content.contains("first changed line; files without a line"));
     }
 }

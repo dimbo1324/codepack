@@ -25,6 +25,7 @@ pub fn diff_against_snapshot(current: &Snapshot, previous: Option<&Snapshot>) ->
                 relative_path: rel.clone(),
                 status: FileStatus::Added,
                 old_path: None,
+                first_changed_line: None,
             })
             .collect();
         let paths: HashSet<String> = current.files.keys().cloned().collect();
@@ -44,11 +45,13 @@ pub fn diff_against_snapshot(current: &Snapshot, previous: Option<&Snapshot>) ->
                 relative_path: rel.clone(),
                 status: FileStatus::Added,
                 old_path: None,
+                first_changed_line: None,
             }),
             Some(old) if old.sha256 != meta.sha256 => changed.push(DiffFile {
                 relative_path: rel.clone(),
                 status: FileStatus::Modified,
                 old_path: None,
+                first_changed_line: None,
             }),
             _ => {}
         }
@@ -59,6 +62,7 @@ pub fn diff_against_snapshot(current: &Snapshot, previous: Option<&Snapshot>) ->
                 relative_path: rel.clone(),
                 status: FileStatus::Deleted,
                 old_path: None,
+                first_changed_line: None,
             });
         }
     }

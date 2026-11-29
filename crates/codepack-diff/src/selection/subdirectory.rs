@@ -30,6 +30,7 @@ pub fn scope_to_directory(mut selection: DiffSelection, directory: &Path) -> Dif
             Some(DiffFile {
                 relative_path: rebase(&file.relative_path)?,
                 old_path: file.old_path.as_deref().and_then(rebase),
+                first_changed_line: file.first_changed_line,
                 status: file.status,
             })
         })

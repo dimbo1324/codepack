@@ -47,6 +47,7 @@ pub struct DiffFile {
     pub relative_path: String,
     pub status: FileStatus,
     pub old_path: Option<String>,
+    pub first_changed_line: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
