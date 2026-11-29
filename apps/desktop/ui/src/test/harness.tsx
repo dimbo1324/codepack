@@ -49,6 +49,17 @@ export function installMock(options: MockOptions = {}): MockTransport {
   return mock;
 }
 
+/** The mounted card of one slide of the module on screen. */
+export function slideElement(id: string): HTMLElement {
+  const slide = document.querySelector<HTMLElement>(`section[data-slide-id="${id}"]`);
+  if (!slide) throw new Error(`slide ${id} is not mounted`);
+  return slide;
+}
+
+export function callsOf(mock: MockTransport, ...commands: string[]) {
+  return mock.calls.filter((call) => commands.includes(call.command));
+}
+
 export interface RenderedApp {
   mock: MockTransport;
 }
