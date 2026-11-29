@@ -148,7 +148,7 @@ Process control in the desktop application:
 Pack:
 
 - The `last_export` scope in the desktop app sees only exports recorded under the app's
-  own spelling of the project path (`\?\C:\...` on Windows), not runs recorded by the CLI.
+  own spelling of the project path (`\\?\C:\...` on Windows), not runs recorded by the CLI.
 - `copy_single_file` redacts secrets even in `full` mode; the file export in `full` mode
   does not.
 - Autostart command redaction partly lives in the desktop shell
