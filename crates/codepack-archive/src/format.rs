@@ -5,14 +5,10 @@
 //! the split-set contract (invariant I5) is a ZIP contract and stays one unless a user
 //! explicitly asks for something else.
 //!
-//! `rar` is deliberately present but not implemented. RAR's compression algorithm is
-//! proprietary and there is no permissively-licensed encoder to depend on, so shipping
-//! it would mean either a licence problem or shelling out to a binary the user is not
-//! guaranteed to have. Listing it and refusing it with a reason is more honest than
-//! omitting it and leaving the user to wonder — and than silently writing a ZIP with a
-//! `.rar` name, which is what a "graceful fallback" would amount to.
+//! `rar` is written through an installed RAR tool (see [`crate::rar`]); without one it
+//! is refused with instructions rather than silently replaced by another container.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::error::{ArchiveError, Result};
 
@@ -21,7 +17,7 @@ pub enum ArchiveFormat {
     #[default]
     Zip,
     SevenZip,
-    /// Declared, reserved, and refused at the point of use. See the module docs.
+    /// Written by an installed RAR tool; see [`crate::rar`].
     Rar,
 }
 
@@ -70,21 +66,15 @@ impl ArchiveFormat {
         self.as_str()
     }
 
-    /// Whether this format can actually be written. `false` only for [`Self::Rar`].
-    #[must_use]
-    pub fn is_implemented(self) -> bool {
-        !matches!(self, Self::Rar)
-    }
-
-    /// The check every writer runs before touching the filesystem, so an unimplemented
-    /// format fails before a partial file exists rather than after.
-    pub fn ensure_implemented(self) -> Result<()> {
-        if self.is_implemented() {
-            Ok(())
-        } else {
-            Err(ArchiveError::FormatNotImplemented {
-                format: self.as_str(),
-            })
+    /// The check every writer runs before touching the filesystem. Returns the RAR
+    /// tool for [`Self::Rar`], `None` for the built-in containers.
+    pub fn ensure_available(self) -> Result<Option<PathBuf>> {
+        match self {
+            Self::Zip | Self::SevenZip => Ok(None),
+            Self::Rar => crate::rar::RarAvailability::detect()
+                .tool
+                .map(Some)
+                .ok_or(ArchiveError::RarToolMissing),
         }
     }
 
@@ -96,12 +86,12 @@ impl ArchiveFormat {
     /// rejected here — the caller's own ZIP-reading attempt is still the right way to
     /// find out whether an extensionless or oddly-named file is actually a bundle.
     pub fn ensure_reopenable(path: &Path) -> Result<()> {
-        if Self::from_path(path) == Some(Self::SevenZip) {
-            Err(ArchiveError::CannotReopenSevenZip {
+        match Self::from_path(path) {
+            Some(format @ (Self::SevenZip | Self::Rar)) => Err(ArchiveError::CannotReopen {
                 path: path.to_path_buf(),
-            })
-        } else {
-            Ok(())
+                format: format.as_str(),
+            }),
+            _ => Ok(()),
         }
     }
 }
@@ -161,23 +151,15 @@ mod tests {
     }
 
     #[test]
-    fn rar_is_listed_but_refused_with_a_reason() {
-        assert!(!ArchiveFormat::Rar.is_implemented());
-        let error = ArchiveFormat::Rar.ensure_implemented().unwrap_err();
-        let message = error.to_string();
-        assert!(message.contains("rar"), "{message}");
-        assert!(
-            message.contains("zip") && message.contains("7z"),
-            "the message must name what the user *can* pick: {message}"
-        );
+    fn the_built_in_formats_need_no_tool() {
+        assert_eq!(ArchiveFormat::Zip.ensure_available().unwrap(), None);
+        assert_eq!(ArchiveFormat::SevenZip.ensure_available().unwrap(), None);
     }
 
     #[test]
-    fn the_two_working_formats_are_implemented() {
-        assert!(ArchiveFormat::Zip.is_implemented());
-        assert!(ArchiveFormat::SevenZip.is_implemented());
-        ArchiveFormat::Zip.ensure_implemented().unwrap();
-        ArchiveFormat::SevenZip.ensure_implemented().unwrap();
+    fn a_rar_bundle_is_rejected_by_name_before_extraction() {
+        let error = ArchiveFormat::ensure_reopenable(Path::new("bundle.rar")).unwrap_err();
+        assert!(error.to_string().contains("rar"), "{error}");
     }
 
     #[test]
@@ -205,22 +187,14 @@ mod tests {
         ArchiveFormat::ensure_reopenable(Path::new("bundle.bin")).unwrap();
     }
 
-    /// The two lists in `codepack-core` must agree with this type, or the UI would
-    /// offer a format the archiver rejects, or hide one it supports.
+    /// The core's list must agree with this type, or the UI would offer a format the
+    /// archiver cannot parse, or hide one it supports.
     #[test]
-    fn the_core_valid_sets_match_this_type() {
-        use codepack_core::config::{ARCHIVE_FORMATS, IMPLEMENTED_ARCHIVE_FORMATS};
+    fn the_core_valid_set_matches_this_type() {
+        use codepack_core::config::ARCHIVE_FORMATS;
 
         for name in ARCHIVE_FORMATS {
             assert_eq!(ArchiveFormat::from_config_value(name).as_str(), *name);
-        }
-        for name in ARCHIVE_FORMATS {
-            let format = ArchiveFormat::from_config_value(name);
-            assert_eq!(
-                format.is_implemented(),
-                IMPLEMENTED_ARCHIVE_FORMATS.contains(name),
-                "{name} disagrees between the valid-set list and the archiver"
-            );
         }
     }
 }

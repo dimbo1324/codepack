@@ -26,6 +26,7 @@ mod format;
 mod options;
 mod pack;
 mod plan;
+mod rar;
 mod report;
 mod restore;
 mod unix_mode;
@@ -37,6 +38,7 @@ pub use format::ArchiveFormat;
 pub use options::ArchiveOptions;
 pub use pack::{PackResult, pack_files};
 pub use plan::{ArchivePartPlan, ArchivePlan, plan_archive, predicted_result_for_plan};
+pub use rar::{RAR_PATH_ENV, RarAvailability, locate_rar_tool};
 pub use report::write_archive_plan_report;
 pub use restore::{
     ExtractLimits, extract_zip_safely, extract_zip_with_limits, list_zip_entries,

@@ -20,10 +20,6 @@ pub const DEFAULT_DIFF_EXPORT_MODE: &str = "all";
 pub const ARCHIVE_FORMATS: &[&str] = &["zip", "7z", "rar"];
 pub const DEFAULT_ARCHIVE_FORMAT: &str = "zip";
 
-/// The subset of [`ARCHIVE_FORMATS`] that actually works today. Kept separate rather
-/// than filtered at each call site so "listed" and "usable" can never drift apart.
-pub const IMPLEMENTED_ARCHIVE_FORMATS: &[&str] = &["zip", "7z"];
-
 /// Local coding agents a bundle can be handed to (stage S13's offline path).
 ///
 /// The ids live here, not in `codepack-ai`, because `Config` has to normalize the

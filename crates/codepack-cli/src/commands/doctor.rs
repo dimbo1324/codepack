@@ -27,6 +27,8 @@ pub(crate) struct DoctorReport {
     /// Stated explicitly rather than implied: this is the product's central promise,
     /// and someone auditing the tool should be able to read it from its own output.
     pub network_access: &'static str,
+    /// The RAR tool `--archive-format rar` would use, or `None` when RAR is unavailable.
+    pub rar_tool: Option<String>,
     /// Present only when `--collect-logs` was passed (audit 2026-09-07, G-1). An added
     /// field, not a changed one: a `--json` consumer that has never heard of it reads
     /// exactly what it read before.
@@ -142,6 +144,9 @@ fn build(args: &DoctorArgs) -> Result<DoctorReport> {
             model_limits_file_exists: model_limits_file.is_file(),
             model_limits_file: model_limits_file.display().to_string(),
         },
+        rar_tool: codepack_archive::RarAvailability::detect()
+            .tool
+            .map(|path| path.display().to_string()),
         presets: ai_presets()
             .iter()
             .map(|preset| PresetInfo {
@@ -246,6 +251,13 @@ fn print_human(report: &DoctorReport) {
         report.version, report.json_schema_version
     ));
     output::line(format!("Network:  {}", report.network_access));
+    output::line(format!(
+        "RAR:      {}",
+        report
+            .rar_tool
+            .as_deref()
+            .unwrap_or("not available (install WinRAR or rar, or set CODEPACK_RAR)")
+    ));
     output::line("");
 
     output::line("Paths:");

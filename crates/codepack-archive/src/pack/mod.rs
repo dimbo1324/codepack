@@ -65,7 +65,7 @@ pub fn pack_files(
 ) -> Result<PackResult> {
     // Before the parent directory is created, so asking for an unimplemented format
     // leaves the filesystem exactly as it was.
-    format.ensure_implemented()?;
+    let rar_tool = format.ensure_available()?;
 
     if let Some(parent) = archive_path.parent()
         && !parent.as_os_str().is_empty()
@@ -77,12 +77,13 @@ pub fn pack_files(
     }
 
     let staging = staging_path(archive_path);
-    let outcome = match format {
-        ArchiveFormat::Zip => zip_writer::write(root, relative_files, &staging, cancel),
-        ArchiveFormat::SevenZip => sevenz::write(root, relative_files, &staging, cancel),
-        // Rejected above; repeated here so adding a variant cannot silently fall
-        // through to a writer that is wrong for it.
-        ArchiveFormat::Rar => Err(ArchiveError::FormatNotImplemented { format: "rar" }),
+    let outcome = match (format, rar_tool) {
+        (ArchiveFormat::Zip, _) => zip_writer::write(root, relative_files, &staging, cancel),
+        (ArchiveFormat::SevenZip, _) => sevenz::write(root, relative_files, &staging, cancel),
+        (ArchiveFormat::Rar, Some(tool)) => {
+            write_rar(&tool, root, relative_files, &staging, cancel)
+        }
+        (ArchiveFormat::Rar, None) => Err(ArchiveError::RarToolMissing),
     };
 
     match outcome {
@@ -112,6 +113,35 @@ pub fn pack_files(
             Err(error)
         }
     }
+}
+
+/// Members are checked the same way the built-in writers check them: a missing file is
+/// an error and a symlink is skipped (invariant I7).
+fn write_rar(
+    tool: &Path,
+    root: &Path,
+    relative_files: &[PathBuf],
+    staging: &Path,
+    cancel: &CancellationToken,
+) -> Result<usize> {
+    let _ = std::fs::remove_file(staging);
+    let mut members = Vec::with_capacity(relative_files.len());
+    for relative in relative_files {
+        let absolute = root.join(relative);
+        if open_member(&absolute)?.is_some() {
+            members.push((absolute, relative.clone()));
+        }
+    }
+    if members.is_empty() {
+        return Err(ArchiveError::Write {
+            path: staging.to_path_buf(),
+            source: std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "there are no files to put into the RAR archive",
+            ),
+        });
+    }
+    crate::rar::write_rar(tool, staging, &members, cancel)
 }
 
 /// A sibling of the destination rather than a system temp file, so the final move is a

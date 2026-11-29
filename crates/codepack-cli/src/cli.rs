@@ -274,7 +274,7 @@ pub(crate) struct ProjectArgs {
     pub budget: Option<crate::settings::BudgetSpec>,
 
     /// Container the bundle is written as. `zip` is the default and what every earlier
-    /// release produced; `rar` is reserved and not implemented yet.
+    /// release produced; `rar` needs an installed RAR tool (WinRAR's `Rar.exe` or `rar`).
     ///
     /// Shared with the other project commands rather than being `export`-only so
     /// `preview` can report which container an export would produce — the same
@@ -526,9 +526,7 @@ impl SafeMode {
     }
 }
 
-/// Mirrors `codepack_core::config::valid_sets::ARCHIVE_FORMATS`. `Rar` is offered
-/// deliberately: the choice exists, it is reserved, and asking for it gets a message
-/// saying so rather than "unexpected value", which would read like a typo.
+/// Mirrors `codepack_core::config::valid_sets::ARCHIVE_FORMATS`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub(crate) enum ArchiveFormat {
     /// The default. What every earlier release produced.
@@ -537,7 +535,8 @@ pub(crate) enum ArchiveFormat {
     /// and the desktop app cannot read a 7z bundle back (owner decision 2026-09-07).
     #[value(name = "7z")]
     SevenZip,
-    /// Reserved — not implemented yet.
+    /// Written by an installed RAR tool (WinRAR's `Rar.exe`, or `rar` on Linux/macOS).
+    /// Refused with instructions when none is installed.
     Rar,
 }
 

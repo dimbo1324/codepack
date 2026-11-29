@@ -1124,37 +1124,65 @@ fn an_explicit_archive_format_beats_the_file_extension() {
 }
 
 #[test]
-fn rar_is_offered_but_refused_with_a_message_that_names_the_alternatives() {
-    // Offered on purpose: `--archive-format rar` must not read like a typo. It is a
-    // real choice that is not implemented yet, and the message has to say so.
+fn rar_without_a_rar_tool_is_refused_with_instructions() {
     let sandbox = Sandbox::new();
     let archive = sandbox.out().join("sterile.rar");
+    let missing_tool = sandbox.out().join("no-rar-here");
 
+    let output = sandbox
+        .command(&[
+            "sanitize",
+            "--source",
+            &sandbox.project().display().to_string(),
+            "--archive",
+            &archive.display().to_string(),
+            "--archive-format",
+            "rar",
+        ])
+        .env("CODEPACK_RAR", &missing_tool)
+        .output()
+        .unwrap();
+
+    assert_eq!(
+        code(&output),
+        1,
+        "a missing tool is a failure, not a usage error"
+    );
+    let message = stderr(&output);
+    assert!(message.contains("RARLAB"), "{message}");
+    assert!(message.contains("CODEPACK_RAR"), "{message}");
+    assert!(
+        !archive.exists(),
+        "nothing may be written for a refused format"
+    );
+}
+
+#[test]
+fn rar_is_written_through_an_installed_rar_tool() {
+    let sandbox = Sandbox::new();
+    let archive = sandbox.out().join("sterile.rar");
     let output = sandbox.run(&[
+        "--json",
         "sanitize",
         "--source",
         &sandbox.project().display().to_string(),
         "--archive",
         &archive.display().to_string(),
-        "--archive-format",
-        "rar",
     ]);
-
+    if code(&output) != 0 && stderr(&output).contains("RARLAB") {
+        eprintln!("skipping: no RAR tool installed on this machine");
+        return;
+    }
     assert_eq!(
         code(&output),
-        1,
-        "a reserved format is a failure, not a usage error"
+        0,
+        "stderr:
+{}",
+        stderr(&output)
     );
-    let message = stderr(&output);
-    assert!(message.contains("not implemented"), "{message}");
-    assert!(
-        message.contains("zip") && message.contains("7z"),
-        "{message}"
-    );
-    assert!(
-        !archive.exists(),
-        "nothing may be written for a refused format"
-    );
+    assert_eq!(json(&output)["archive"]["format"], "rar");
+    let bytes = std::fs::read(&archive).unwrap();
+    assert!(bytes.starts_with(b"Rar!"), "not a RAR archive");
 }
 
 #[test]

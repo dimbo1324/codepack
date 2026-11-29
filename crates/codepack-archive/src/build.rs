@@ -39,19 +39,44 @@ fn write_archive(
     format: ArchiveFormat,
     cancel: &CancellationToken,
 ) -> Result<u32> {
-    format.ensure_implemented()?;
+    let rar_tool = format.ensure_available()?;
     if let Some(parent) = archive_path.parent() {
         std::fs::create_dir_all(parent).map_err(|source| ArchiveError::Write {
             path: parent.to_path_buf(),
             source,
         })?;
     }
-    match format {
-        ArchiveFormat::SevenZip => write_seven_zip(archive_path, entries, cancel),
-        // `Rar` is rejected by `ensure_implemented` above; ZIP is both the default and
-        // the fallback so a future variant cannot silently produce nothing.
+    match (format, rar_tool) {
+        (ArchiveFormat::SevenZip, _) => write_seven_zip(archive_path, entries, cancel),
+        (ArchiveFormat::Rar, Some(tool)) => write_rar_archive(&tool, archive_path, entries, cancel),
         _ => write_zip(archive_path, entries, cancel),
     }
+}
+
+/// `rar a` appends to an existing archive, so a leftover file from an earlier run is
+/// removed first; ZIP and 7z truncate on create and need no such step.
+fn write_rar_archive(
+    tool: &Path,
+    archive_path: &Path,
+    entries: &[ArchiveEntry],
+    cancel: &CancellationToken,
+) -> Result<u32> {
+    match std::fs::remove_file(archive_path) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(source) => {
+            return Err(ArchiveError::Write {
+                path: archive_path.to_path_buf(),
+                source,
+            });
+        }
+    }
+    let members: Vec<(std::path::PathBuf, std::path::PathBuf)> = entries
+        .iter()
+        .map(|entry| (entry.path.clone(), entry.arcname.clone()))
+        .collect();
+    let written = crate::rar::write_rar(tool, archive_path, &members, cancel)?;
+    Ok(u32::try_from(written).unwrap_or(u32::MAX))
 }
 
 fn write_seven_zip(

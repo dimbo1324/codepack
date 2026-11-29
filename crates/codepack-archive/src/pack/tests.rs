@@ -125,26 +125,29 @@ fn zip_is_what_you_get_when_you_do_not_choose() {
 }
 
 #[test]
-fn rar_is_refused_before_anything_touches_the_filesystem() {
+fn rar_is_written_when_a_rar_tool_is_installed() {
+    let Some(_) = crate::RarAvailability::detect().tool else {
+        eprintln!("skipping: no RAR tool installed on this machine");
+        return;
+    };
     let source = tree();
     let out = tempfile::tempdir().unwrap();
     let archive = out.path().join("nested/bundle.rar");
 
-    let error = pack_files(
+    let result = pack_files(
         source.path(),
         &members(),
         &archive,
         ArchiveFormat::Rar,
         &CancellationToken::new(),
     )
-    .unwrap_err();
+    .unwrap();
 
-    assert!(matches!(error, ArchiveError::FormatNotImplemented { .. }));
-    assert!(!archive.exists());
-    assert!(
-        !archive.parent().unwrap().exists(),
-        "a refused format must not even create the destination directory"
-    );
+    assert_eq!(result.format, ArchiveFormat::Rar);
+    assert_eq!(result.file_count, members().len());
+    let bytes = std::fs::read(&archive).unwrap();
+    assert!(bytes.starts_with(b"Rar!"), "not a RAR signature");
+    assert!(!archive.with_file_name("bundle.rar.partial").exists());
 }
 
 #[test]

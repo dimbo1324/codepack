@@ -21,9 +21,10 @@ zip.workspace = true
 # The sterile copy's `.7z` output; see the workspace manifest for why 7z needs its own
 # writer rather than reusing `zip`.
 sevenz-rust2.workspace = true
+# RAR output: the member list file and the tool's captured stderr are short-lived files.
+tempfile.workspace = true
 
 [dev-dependencies]
-tempfile.workspace = true
 
 [lints]
 workspace = true
