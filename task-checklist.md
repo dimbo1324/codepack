@@ -8,7 +8,10 @@ three new modules (Disk, Environment, Autostart), macOS bundle, real-window E2E 
 **Branch:** `feat/modules-2.3`
 
 Owner instruction, 2026-11-29: «приступай к реализации всего этого, что ты мне предложил».
-No publish authorisation yet: nothing is pushed to `main` in this task without one.
+Owner instruction, 2026-11-29, later the same task (publish authorisation): at the very
+end merge everything into `main` and push; no new release; delete every local and remote
+branch except `main`; clean the project of build output and other artifacts, as freshly
+cloned; delete all binaries (the owner builds the Windows executables themselves).
 
 Held back, needing the owner: auto-update (breaks invariant I1 and needs a signing key),
 code signing (needs a purchased certificate; only secret-gated CI hooks here).
@@ -39,4 +42,8 @@ code signing (needs a purchased certificate; only secret-gated CI hooks here).
 
 ## Completion
 
+- [ ] Tracked binaries removed; the gate accepts a repository without an installer
+- [ ] Fast-forward merge into `main`, push, CI green; no tag, no release
+- [ ] Local and remote branches other than `main` deleted
+- [ ] Working copy cleaned to a fresh-clone state
 - [ ] Final report
