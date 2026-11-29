@@ -263,7 +263,7 @@ fn write_restore_files(
         ),
     };
 
-    let manifest_path = output_dir.join("ARCHIVE_SET_MANIFEST.json");
+    let manifest_path = output_dir.join(crate::ARCHIVE_SET_MANIFEST_FILE_NAME);
     let manifest_json = serde_json::to_string_pretty(&manifest)?;
     std::fs::write(&manifest_path, manifest_json).map_err(|source| ArchiveError::Write {
         path: manifest_path.clone(),
