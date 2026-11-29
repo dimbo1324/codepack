@@ -5,6 +5,7 @@ mod all;
 mod git_common;
 mod git_ref;
 mod last_export;
+mod subdirectory;
 mod uncommitted;
 
 use std::collections::HashSet;
@@ -15,6 +16,7 @@ use codepack_core::CancellationToken;
 pub use all::all_selection;
 pub use git_ref::git_ref_selection;
 pub use last_export::diff_against_snapshot;
+pub use subdirectory::scope_to_directory;
 pub use uncommitted::uncommitted_selection;
 
 use crate::error::Result;

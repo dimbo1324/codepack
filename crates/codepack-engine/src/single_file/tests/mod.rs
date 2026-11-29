@@ -5,6 +5,20 @@ use codepack_core::CancellationToken;
 use codepack_core::config::Config;
 
 use super::*;
+use crate::error::{EngineError, Result};
+
+mod planning;
+mod scope;
+mod split;
+
+fn names(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
 
 fn project() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
@@ -18,16 +32,25 @@ fn project() -> tempfile::TempDir {
     dir
 }
 
-fn run(root: &Path, out: &Path, options: &SingleFileOptions) -> SingleFileOutcome {
-    export_single_file(
-        root,
-        out,
-        &Config::default(),
+fn export(
+    root: &Path,
+    out: &Path,
+    options: &SingleFileOptions,
+    on_progress: &dyn Fn(usize, usize),
+    cancel: &CancellationToken,
+) -> Result<SingleFileOutcome> {
+    let config = Config::default();
+    let job = SingleFileJob {
+        source_root: root,
+        config: &config,
         options,
-        &|_, _| {},
-        &CancellationToken::new(),
-    )
-    .unwrap()
+        previous_snapshot: None,
+    };
+    export_single_file(&job, out, on_progress, cancel)
+}
+
+fn run(root: &Path, out: &Path, options: &SingleFileOptions) -> SingleFileOutcome {
+    export(root, out, options, &|_, _| {}, &CancellationToken::new()).unwrap()
 }
 
 #[test]
@@ -68,6 +91,7 @@ fn absolute_paths_name_the_real_location() {
         format: SingleFileFormat::Text,
         path_style: PathStyle::Absolute,
         safety_mode: "full".to_string(),
+        ..SingleFileOptions::default()
     };
     run(source.path(), &out, &options);
     let text = fs::read_to_string(&out).unwrap();
@@ -127,10 +151,9 @@ fn binary_content_is_skipped_and_counted() {
 fn writing_inside_the_source_is_refused() {
     let source = project();
     let out = source.path().join("dump.md");
-    let error = export_single_file(
+    let error = export(
         source.path(),
         &out,
-        &Config::default(),
         &SingleFileOptions::default(),
         &|_, _| {},
         &CancellationToken::new(),
@@ -151,10 +174,9 @@ fn cancellation_leaves_no_partial_and_keeps_an_earlier_file() {
     fs::write(&out, "earlier").unwrap();
     let cancel = CancellationToken::new();
     let cancel_on_progress = cancel.clone();
-    let error = export_single_file(
+    let error = export(
         source.path(),
         &out,
-        &Config::default(),
         &SingleFileOptions::default(),
         &move |_, _| cancel_on_progress.cancel(),
         &cancel,
@@ -162,7 +184,7 @@ fn cancellation_leaves_no_partial_and_keeps_an_earlier_file() {
     .unwrap_err();
     assert!(matches!(error, EngineError::Cancelled), "{error:?}");
     assert_eq!(fs::read_to_string(&out).unwrap(), "earlier");
-    assert!(!partial_path(&out).exists());
+    assert_eq!(names(dest.path()), ["dump.md"]);
 }
 
 #[test]
@@ -171,10 +193,9 @@ fn progress_reaches_the_total() {
     let dest = tempfile::tempdir().unwrap();
     let out = dest.path().join("dump.md");
     let last = std::sync::Mutex::new((0, 0));
-    export_single_file(
+    export(
         source.path(),
         &out,
-        &Config::default(),
         &SingleFileOptions::default(),
         &|done, total| *last.lock().unwrap() = (done, total),
         &CancellationToken::new(),

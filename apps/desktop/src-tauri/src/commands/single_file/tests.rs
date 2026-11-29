@@ -24,6 +24,7 @@ fn options(format: &str, path_style: &str, safety_mode: &str) -> SingleFileOptio
         format: SingleFileFormat::from_value(format),
         path_style: PathStyle::from_value(path_style),
         safety_mode: safety_mode.to_string(),
+        ..SingleFileOptions::default()
     }
 }
 

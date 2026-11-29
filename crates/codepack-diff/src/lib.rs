@@ -36,6 +36,6 @@ pub use options::DiffOptions;
 pub use report::write_diff_report;
 pub use selection::{
     DiffFile, DiffSelection, FileStatus, all_selection, diff_against_snapshot, git_ref_selection,
-    resolve_diff_selection, uncommitted_selection,
+    resolve_diff_selection, scope_to_directory, uncommitted_selection,
 };
 pub use snapshot::{Snapshot, SnapshotFile, count_loc_if_countable, hash_file, snapshot_project};

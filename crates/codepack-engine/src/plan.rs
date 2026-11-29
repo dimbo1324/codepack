@@ -174,7 +174,7 @@ pub fn plan_export(
 /// `incremental_selection` branch (see the module doc comment). `file_overrides` keys
 /// are normalized to backslash-joined form here, matching
 /// [`codepack_diff::DiffSelection::paths`]'s own join convention.
-fn combined_selected_paths(
+pub(crate) fn combined_selected_paths(
     diff_selection: &DiffSelection,
     file_overrides: &HashMap<String, bool>,
 ) -> Option<HashSet<String>> {

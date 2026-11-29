@@ -6,7 +6,8 @@ use std::path::PathBuf;
 
 use codepack_core::CancellationToken;
 use codepack_engine::single_file::{
-    PathStyle, SingleFileFormat, SingleFileOptions, default_file_name, export_single_file,
+    PathStyle, SingleFileFormat, SingleFileJob, SingleFileOptions, default_file_name,
+    export_single_file,
 };
 use serde::Serialize;
 
@@ -43,6 +44,7 @@ pub(crate) fn run(args: &OnefileArgs, format: Format) -> Result<Outcome> {
             OnefilePaths::Absolute => PathStyle::Absolute,
         },
         safety_mode: context.config.normalized_safe_export_mode().to_string(),
+        ..SingleFileOptions::default()
     };
     let output_path = args.out.clone().unwrap_or_else(|| {
         codepack_core::desktop_dir()
@@ -50,14 +52,13 @@ pub(crate) fn run(args: &OnefileArgs, format: Format) -> Result<Outcome> {
             .join(default_file_name(&context.root, single_format))
     });
 
-    let outcome = export_single_file(
-        &context.root,
-        &output_path,
-        &context.config,
-        &options,
-        &|_, _| {},
-        &CancellationToken::new(),
-    )?;
+    let job = SingleFileJob {
+        source_root: &context.root,
+        config: &context.config,
+        options: &options,
+        previous_snapshot: None,
+    };
+    let outcome = export_single_file(&job, &output_path, &|_, _| {}, &CancellationToken::new())?;
 
     let report = OnefileReport {
         output: outcome.output_path.display().to_string(),

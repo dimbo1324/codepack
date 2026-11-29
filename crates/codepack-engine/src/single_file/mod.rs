@@ -1,265 +1,244 @@
-//! Single-file export: the whole project's readable source written into one Markdown
-//! or plain-text file, each file introduced by its path.
+//! Single-file export: the project's readable source written into one Markdown or
+//! plain-text file, each file introduced by its path — or into several, when a token
+//! limit asks for a split.
 //!
 //! File selection is the export plan's ([`crate::plan_export`]), so ignore rules,
 //! `.exportignore`, stack-specific build directories and the chosen safety mode decide
 //! exactly what the archive export would have included. Binary content is detected by
 //! sniffing rather than by extension, so a text file with an unusual extension is kept.
 //!
-//! The output is written to a `.partial` sibling and renamed into place only when it is
-//! complete, so a cancelled or failed run never leaves a truncated file under the real
-//! name, and never replaces an earlier good one.
+//! Planning, writing and rendering to a string share one rendering pass ([`compose`]).
+//! Output is staged beside its destination and renamed into place only when all of it
+//! is complete, so a cancelled or failed run never leaves a truncated file or half a
+//! set of parts under the real names, and never replaces an earlier good export.
 
+mod compose;
+mod options;
+mod parts;
+mod read;
 mod render;
+mod report;
+mod select;
 #[cfg(test)]
 mod tests;
+mod tree;
 
-use std::collections::HashMap;
-use std::fs;
-use std::io::{BufWriter, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use codepack_core::config::Config;
-use codepack_core::{CancellationToken, classify::ABSOLUTE_MAX_TEXT_FILE_READ_BYTES};
-use codepack_scanner::looks_binary;
-use codepack_security::Redactor;
+use codepack_core::CancellationToken;
 
-use crate::decode::{decode_best_effort, peek_sample};
 use crate::error::{EngineError, Result, ensure_destination_outside};
-use crate::relpath::to_relative_path;
-use crate::text_dump::count_redaction_markers;
 
+pub use options::{PathStyle, SingleFileFormat, SingleFileJob, SingleFileOptions, SingleFileScope};
 pub use render::{FileBlock, language_for};
+pub use report::{SingleFileOutcome, SingleFilePlan, SingleFilePlanFile, SingleFileText};
 
-/// Container the project is written into. Markdown is the default.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum SingleFileFormat {
-    #[default]
-    Markdown,
-    Text,
-}
+use compose::{Discard, Sink, compose};
+use select::select;
 
-impl SingleFileFormat {
-    /// Anything other than `txt`/`text` is Markdown, matching how `Config` normalises.
-    #[must_use]
-    pub fn from_value(value: &str) -> Self {
-        match value.trim().to_ascii_lowercase().as_str() {
-            "txt" | "text" => Self::Text,
-            _ => Self::Markdown,
-        }
-    }
+/// The largest document [`render_single_file_to_string`] is meant to be asked for when
+/// the text goes to the clipboard; beyond it, applications that paste it stall.
+pub const CLIPBOARD_MAX_BYTES: u64 = 8 * 1024 * 1024;
 
-    #[must_use]
-    pub fn extension(self) -> &'static str {
-        match self {
-            Self::Markdown => "md",
-            Self::Text => "txt",
-        }
-    }
-}
-
-/// How each file's location is written. Relative is the default: it is portable and
-/// does not disclose the local directory layout.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum PathStyle {
-    #[default]
-    Relative,
-    Absolute,
-}
-
-impl PathStyle {
-    #[must_use]
-    pub fn from_value(value: &str) -> Self {
-        if value.trim().eq_ignore_ascii_case("absolute") {
-            Self::Absolute
-        } else {
-            Self::Relative
-        }
-    }
-}
-
-/// `safety_mode` is one of the export safety modes: `full` (everything, unredacted),
-/// `balanced` (credential files excluded, secrets redacted) or `safe` (every sensitive
-/// file excluded, secrets redacted). Unknown values fall back to `safe`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SingleFileOptions {
-    pub format: SingleFileFormat,
-    pub path_style: PathStyle,
-    pub safety_mode: String,
-}
-
-impl Default for SingleFileOptions {
-    fn default() -> Self {
-        Self {
-            format: SingleFileFormat::default(),
-            path_style: PathStyle::default(),
-            safety_mode: codepack_core::config::DEFAULT_SAFE_EXPORT_MODE.to_string(),
-        }
-    }
-}
-
-/// Counts are per file. Bytes are the finished file's size on disk (invariant I4).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct SingleFileOutcome {
-    pub output_path: PathBuf,
-    pub files_written: usize,
-    pub skipped_binary: usize,
-    pub skipped_too_large: usize,
-    pub skipped_unreadable: usize,
-    pub excluded_by_plan: usize,
-    pub redacted_substitutions: u32,
-    pub output_bytes: u64,
-}
+const STRING_SPLIT_WARNING: &str =
+    "splitting applies to files only; the text was rendered as one document";
 
 /// Default file name for a project: `<project>-source.<ext>`.
 #[must_use]
 pub fn default_file_name(source_root: &Path, format: SingleFileFormat) -> String {
-    let project = source_root
+    format!(
+        "{}-source.{}",
+        project_name(source_root),
+        format.extension()
+    )
+}
+
+fn project_name(source_root: &Path) -> String {
+    source_root
         .file_name()
         .map(|name| crate::sanitize_name(&name.to_string_lossy()))
         .filter(|name| !name.is_empty())
-        .unwrap_or_else(|| "project".to_string());
-    format!("{project}-source.{}", format.extension())
+        .unwrap_or_else(|| "project".to_string())
 }
 
-/// Writes the project into `output_path`. `on_progress(done, total)` is called after
-/// every file; it must not block.
+fn validate(job: &SingleFileJob<'_>) -> Result<()> {
+    if job.options.split_max_tokens == Some(0) {
+        return Err(EngineError::ZeroSplitLimit);
+    }
+    Ok(())
+}
+
+/// Says what [`export_single_file`] would write, without writing anything. It reads and
+/// renders every file, so its byte and token figures are the output's own.
+pub fn plan_single_file(
+    job: &SingleFileJob<'_>,
+    cancel: &CancellationToken,
+) -> Result<SingleFilePlan> {
+    validate(job)?;
+    let selection = select(job, cancel)?;
+    let mut files = Vec::with_capacity(selection.files.len());
+    let composition = compose(
+        job,
+        &selection,
+        &mut Discard,
+        &mut |written| {
+            files.push(SingleFilePlanFile {
+                relative_path: written.relative_path.to_string(),
+                size_bytes: written.size_bytes,
+                tokens: codepack_tokens::estimate_tokens_fallback(written.block_bytes),
+            });
+        },
+        &|_, _| {},
+        cancel,
+    )?;
+    let mut warnings = selection.warnings;
+    let estimated_tokens = composition.estimated_tokens();
+    warnings.extend(composition.warnings);
+    Ok(SingleFilePlan {
+        files,
+        total_bytes: composition.total_bytes,
+        estimated_tokens,
+        parts: composition.parts,
+        skipped_binary: composition.skipped_binary,
+        skipped_too_large: composition.skipped_too_large,
+        skipped_unreadable: composition.skipped_unreadable,
+        excluded_by_plan: selection.excluded_by_plan,
+        excluded_by_scope: selection.excluded_by_scope,
+        redacted_substitutions: composition.redacted_substitutions,
+        warnings,
+    })
+}
+
+/// Writes the project to `output_path`, or to `<stem>.part<N>.<ext>` files beside it
+/// when the split limit calls for more than one. `on_progress(done, total)` is called
+/// after every file; it must not block.
 pub fn export_single_file(
-    source_root: &Path,
+    job: &SingleFileJob<'_>,
     output_path: &Path,
-    config: &Config,
-    options: &SingleFileOptions,
     on_progress: &dyn Fn(usize, usize),
     cancel: &CancellationToken,
 ) -> Result<SingleFileOutcome> {
-    ensure_destination_outside(source_root, output_path)?;
+    validate(job)?;
+    ensure_destination_outside(job.source_root, output_path)?;
+    let selection = select(job, cancel)?;
 
-    let mut plan_config = config.clone();
-    plan_config.safe_export_mode = options.safety_mode.clone();
-    let safety_mode = plan_config.normalized_safe_export_mode().to_string();
-    let plan = crate::plan_export(source_root, &plan_config, &HashMap::new(), None, cancel)?;
-    let mut files = plan.export_plan.included_files;
-    files.sort_by_key(|item| item.relative_path.to_lowercase());
-
-    let redactor = (safety_mode != "full").then(|| Redactor::new(config.redaction_labels));
-    let size_limit = config
-        .effective_max_text_file_bytes()
-        .unwrap_or(ABSOLUTE_MAX_TEXT_FILE_READ_BYTES)
-        .min(ABSOLUTE_MAX_TEXT_FILE_READ_BYTES);
-
-    let partial = partial_path(output_path);
-    if let Some(parent) = output_path.parent()
-        && !parent.as_os_str().is_empty()
-    {
-        fs::create_dir_all(parent).map_err(|source| io_error(parent, source))?;
+    let mut files = parts::PartFiles::new(output_path)?;
+    let composition = compose(
+        job,
+        &selection,
+        &mut files,
+        &mut |_| {},
+        on_progress,
+        cancel,
+    )?;
+    if cancel.is_cancelled() {
+        return Err(EngineError::Cancelled);
     }
-    let handle = fs::File::create(&partial).map_err(|source| io_error(&partial, source))?;
-    let mut out = BufWriter::new(handle);
+    let output_paths = files.commit()?;
 
-    let mut outcome = SingleFileOutcome {
-        output_path: output_path.to_path_buf(),
-        excluded_by_plan: plan.export_plan.excluded_files.len(),
-        ..SingleFileOutcome::default()
-    };
-    let total = files.len();
-    let result = (|| -> Result<()> {
-        for (index, item) in files.iter().enumerate() {
-            if cancel.is_cancelled() {
-                return Err(EngineError::Cancelled);
-            }
-            let relative = to_relative_path(&item.relative_path);
-            let absolute = source_root.join(&relative);
-            match read_text(&absolute, item.size, size_limit) {
-                ReadOutcome::Text(text) => {
-                    let content = match &redactor {
-                        Some(redactor) => {
-                            let redacted = redactor.redact_secrets(&text);
-                            outcome.redacted_substitutions += count_redaction_markers(&redacted);
-                            redacted
-                        }
-                        None => text,
-                    };
-                    let shown = match options.path_style {
-                        PathStyle::Relative => display_relative(&relative),
-                        PathStyle::Absolute => absolute.display().to_string(),
-                    };
-                    let block = FileBlock {
-                        path: &shown,
-                        extension_source: &relative,
-                        content: &content,
-                    };
-                    let rendered = render::render_block(options.format, &block, index == 0);
-                    out.write_all(rendered.as_bytes())
-                        .map_err(|source| io_error(&partial, source))?;
-                    outcome.files_written += 1;
-                }
-                ReadOutcome::Binary => outcome.skipped_binary += 1,
-                ReadOutcome::TooLarge => outcome.skipped_too_large += 1,
-                ReadOutcome::Unreadable => outcome.skipped_unreadable += 1,
-            }
-            on_progress(index + 1, total);
+    let estimated_tokens = composition.estimated_tokens();
+    let mut warnings = selection.warnings;
+    warnings.extend(composition.warnings);
+    let leftovers = parts::leftovers(output_path, output_paths.len());
+    if !leftovers.is_empty() {
+        let names: Vec<String> = leftovers
+            .iter()
+            .filter_map(|path| path.file_name())
+            .map(|name| name.to_string_lossy().into_owned())
+            .collect();
+        warnings.push(format!(
+            "files from an earlier export remain beside this one: {}",
+            names.join(", ")
+        ));
+    }
+    Ok(SingleFileOutcome {
+        output_path: output_paths
+            .first()
+            .cloned()
+            .unwrap_or_else(|| output_path.to_path_buf()),
+        output_paths,
+        files_written: composition.files_written,
+        skipped_binary: composition.skipped_binary,
+        skipped_too_large: composition.skipped_too_large,
+        skipped_unreadable: composition.skipped_unreadable,
+        excluded_by_plan: selection.excluded_by_plan,
+        excluded_by_scope: selection.excluded_by_scope,
+        redacted_substitutions: composition.redacted_substitutions,
+        output_bytes: composition.total_bytes,
+        estimated_tokens,
+        warnings,
+    })
+}
+
+/// A document held in memory, refused as soon as it would pass `max_bytes`.
+struct Bounded {
+    text: String,
+    max_bytes: u64,
+}
+
+impl Sink for Bounded {
+    fn start_part(&mut self) -> Result<()> {
+        Ok(())
+    }
+
+    fn write(&mut self, text: &str) -> Result<()> {
+        if (self.text.len() as u64).saturating_add(text.len() as u64) > self.max_bytes {
+            return Err(EngineError::SingleFileTooLarge {
+                limit: self.max_bytes,
+            });
         }
-        out.flush().map_err(|source| io_error(&partial, source))
-    })();
-
-    drop(out);
-    if let Err(error) = result {
-        let _ = fs::remove_file(&partial);
-        return Err(error);
-    }
-    fs::rename(&partial, output_path).map_err(|source| {
-        let _ = fs::remove_file(&partial);
-        io_error(output_path, source)
-    })?;
-    outcome.output_bytes = fs::metadata(output_path)
-        .map(|meta| meta.len())
-        .unwrap_or(0);
-    Ok(outcome)
-}
-
-enum ReadOutcome {
-    Text(String),
-    Binary,
-    TooLarge,
-    Unreadable,
-}
-
-fn read_text(path: &Path, planned_size: u64, size_limit: u64) -> ReadOutcome {
-    if planned_size > size_limit {
-        return ReadOutcome::TooLarge;
-    }
-    match peek_sample(path) {
-        Ok(sample) if looks_binary(&sample) => return ReadOutcome::Binary,
-        Ok(_) => {}
-        Err(_) => return ReadOutcome::Unreadable,
-    }
-    match fs::read(path) {
-        Ok(raw) if raw.len() as u64 > size_limit => ReadOutcome::TooLarge,
-        Ok(raw) => ReadOutcome::Text(decode_best_effort(&raw).0),
-        Err(_) => ReadOutcome::Unreadable,
+        self.text.push_str(text);
+        Ok(())
     }
 }
 
-fn display_relative(relative: &Path) -> String {
-    relative
-        .components()
-        .map(|component| component.as_os_str().to_string_lossy().into_owned())
-        .collect::<Vec<_>>()
-        .join("/")
-}
+/// Renders the document as one string of at most `max_bytes` (for the clipboard,
+/// [`CLIPBOARD_MAX_BYTES`]). A split limit does not apply.
+pub fn render_single_file_to_string(
+    job: &SingleFileJob<'_>,
+    max_bytes: u64,
+    cancel: &CancellationToken,
+) -> Result<SingleFileText> {
+    validate(job)?;
+    let whole = SingleFileOptions {
+        split_max_tokens: None,
+        ..job.options.clone()
+    };
+    let job_without_split = SingleFileJob {
+        options: &whole,
+        ..*job
+    };
+    let selection = select(&job_without_split, cancel)?;
+    let mut sink = Bounded {
+        text: String::new(),
+        max_bytes,
+    };
+    let composition = compose(
+        &job_without_split,
+        &selection,
+        &mut sink,
+        &mut |_| {},
+        &|_, _| {},
+        cancel,
+    )?;
 
-fn partial_path(output_path: &Path) -> PathBuf {
-    let mut name = output_path
-        .file_name()
-        .map(|name| name.to_os_string())
-        .unwrap_or_default();
-    name.push(".partial");
-    output_path.with_file_name(name)
-}
-
-fn io_error(path: &Path, source: std::io::Error) -> EngineError {
-    EngineError::Io {
-        path: path.to_path_buf(),
-        source,
+    let estimated_tokens = composition.estimated_tokens();
+    let mut warnings = selection.warnings;
+    warnings.extend(composition.warnings);
+    if job.options.split_max_tokens.is_some() {
+        warnings.push(STRING_SPLIT_WARNING.to_string());
     }
+    Ok(SingleFileText {
+        bytes: composition.total_bytes,
+        text: sink.text,
+        estimated_tokens,
+        files_written: composition.files_written,
+        skipped_binary: composition.skipped_binary,
+        skipped_too_large: composition.skipped_too_large,
+        skipped_unreadable: composition.skipped_unreadable,
+        excluded_by_plan: selection.excluded_by_plan,
+        excluded_by_scope: selection.excluded_by_scope,
+        redacted_substitutions: composition.redacted_substitutions,
+        warnings,
+    })
 }

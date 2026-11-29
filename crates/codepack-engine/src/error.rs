@@ -45,6 +45,15 @@ pub enum EngineError {
         output_root: PathBuf,
     },
 
+    #[error(
+        "the single-file document is larger than {limit} bytes; save it to a file instead, \
+         or narrow what it holds"
+    )]
+    SingleFileTooLarge { limit: u64 },
+
+    #[error("the split limit must be at least one token")]
+    ZeroSplitLimit,
+
     #[error("there is no export run #{run_id} in the history")]
     RunNotFound { run_id: i64 },
 

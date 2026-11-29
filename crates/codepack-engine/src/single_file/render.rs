@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use super::SingleFileFormat;
+use super::options::SingleFileFormat;
 
 /// Width of the TXT separator rule.
 const TEXT_RULE_WIDTH: usize = 80;
@@ -76,7 +76,7 @@ pub(super) fn render_block(format: SingleFileFormat, block: &FileBlock<'_>, firs
     let separator = if first { "" } else { "\n" };
     match format {
         SingleFileFormat::Markdown => {
-            let fence = "`".repeat(longest_backtick_run(block.content).max(MIN_FENCE_LEN - 1) + 1);
+            let fence = fence_for(block.content);
             let language = language_for(block.extension_source);
             format!(
                 "{separator}## {}\n\n{fence}{language}\n{body}{fence}\n",
@@ -84,10 +84,21 @@ pub(super) fn render_block(format: SingleFileFormat, block: &FileBlock<'_>, firs
             )
         }
         SingleFileFormat::Text => {
-            let rule = "=".repeat(TEXT_RULE_WIDTH);
-            format!("{separator}{rule}\nFILE: {}\n{rule}\n{body}", block.path)
+            let banner = text_banner(&format!("FILE: {}", block.path));
+            format!("{separator}{banner}{body}")
         }
     }
+}
+
+/// A Markdown fence no backtick run inside `content` can close.
+pub(super) fn fence_for(content: &str) -> String {
+    "`".repeat(longest_backtick_run(content).max(MIN_FENCE_LEN - 1) + 1)
+}
+
+/// The TXT heading: a title between two rules.
+pub(super) fn text_banner(title: &str) -> String {
+    let rule = "=".repeat(TEXT_RULE_WIDTH);
+    format!("{rule}\n{title}\n{rule}\n")
 }
 
 fn ensure_trailing_newline(text: &str) -> String {

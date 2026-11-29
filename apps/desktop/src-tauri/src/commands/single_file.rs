@@ -17,7 +17,8 @@ use codepack_core::config::Config;
 use codepack_core::{CancellationToken, LogEvent, LogLevel, ProgressEvent};
 use codepack_engine::EngineError;
 use codepack_engine::single_file::{
-    PathStyle, SingleFileFormat, SingleFileOptions, default_file_name, export_single_file,
+    PathStyle, SingleFileFormat, SingleFileJob, SingleFileOptions, default_file_name,
+    export_single_file,
 };
 use tauri::{AppHandle, Emitter, State};
 
@@ -69,6 +70,7 @@ pub fn start_single_file_export(
         format: SingleFileFormat::from_value(&format),
         path_style: PathStyle::from_value(&path_style),
         safety_mode,
+        ..SingleFileOptions::default()
     };
 
     let (run_id, cancel) = state.runs.start();
@@ -206,7 +208,14 @@ pub fn run_single_file(
         redacted_substitutions: 0,
         output_bytes: 0,
     };
-    match export_single_file(root, output, config, options, &on_progress, cancel) {
+    let job = SingleFileJob {
+        source_root: root,
+        config,
+        options,
+        // The command offers no scope yet, so no baseline is needed.
+        previous_snapshot: None,
+    };
+    match export_single_file(&job, output, &on_progress, cancel) {
         Ok(outcome) => {
             finished.ok = true;
             finished.output_path = Some(outcome.output_path.display().to_string());
