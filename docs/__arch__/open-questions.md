@@ -510,580 +510,169 @@ by the owner afterwards; manifests already point at the new URL.
 ## Open questions
 
 Status values: **open**, **partly decided**, **deferred**. "Owner" decides every question
-unless stated otherwise. Each entry ends with a **Recommendation**, **How** (where in the
-code and what to do) and a rough **Effort** for one focused session.
-
-### Suggested order
-
-1. **Q61** (licence) — first: without one the public code may not legally be used, and Q48
-   depends on it.
-2. **Q22** (rule budget) — before `HANDOFF.md` §5 item 3 updates the rule modules, or the
-   gate fails on `sync-agents --check`.
-3. **Q62, Q63** (process-control safety) — before any release that ships the System
-   actions.
-4. Small code changes: **Q17, Q20, Q30, Q31, Q43, Q65, Q66, Q67**, and **Q2**'s model list.
-5. CI and delivery: **Q59, Q48** (GPG part), **Q60** (one real Linux check), **Q33**
-   (screenshots).
-6. Close by decision, no code: **Q1, Q3, Q4, Q12, Q14, Q19, Q24, Q26, Q27, Q28, Q29, Q34,
-   Q35, Q36, Q38, Q45, Q47, Q49, Q51, Q58, Q64** — one owner answer can close them
-   together, each with the recommendation below as its decision.
-
-When the list is empty: bump the version (2.3.0), write the `CHANGELOG.md` section, tag
-`v2.3.0` so `release.yml` publishes builds matching `main` (owner decision), and delete
-`HANDOFF.md`. Otherwise a user who downloads a release gets 2.2.0 while `main` describes
-2.3.
-
-### Q1 — Auto-update (S14)?
-**Open** (2026-07-22; held 2026-11-29). Nothing in the product checks for updates.
-
-**Recommendation: close — no auto-update.** An updater contradicts I1 (only
-`codepack-ai-api` reaches the network, and only on an explicit user action) and needs its
-own signing key to be safe. For a free tool released a few times a year, the Releases page
-is enough.
-
-**How:** no code. A README "Updating" paragraph: download the new installer or package
-from Releases and install it over the old one; settings and history are kept. Note "no
-auto-update, by decision" in the ROADMAP S14 status.
-**Effort:** under an hour.
-
-### Q2 — Which models and providers in S13?
-**Partly decided** (2026-07-27). Anthropic only, behind `AiProvider`; the built-in list is
-`claude-opus-5` / `claude-sonnet-5` / `claude-haiku-4-5` and the model field is a free
-string, so a later model works without a rebuild. Open: other providers; no complete live
-exchange has been made (needs the owner's key).
-
-**Recommendation: close as "Anthropic only"; refresh the list; make one live exchange.**
-Every extra provider is another request format, key slot and test to maintain, and local
-models are already served by S13's offline handoff to an agent on the machine.
-
-**How:** in `crates/codepack-ai-api/src/providers/anthropic.rs` replace the built-in list
-with the current models `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`
-(search the tree for `claude-opus-5` to update tests and any interface default). Then, with
-the owner's key: `codepack key set`, `codepack ask <bundle> "<question>"`; record the result
-in the ROADMAP S13 status and drop the "no live exchange" debt from
-`docs/architecture/overview.md`.
-**Effort:** one hour plus the owner's key.
-
-### Q3 — Publish the core crates as libraries?
-**Deferred** (2026-07-25). Not while the API moves.
-
-**Recommendation: close — not published.** The application and the CLI are the product;
-a published API would have to be kept stable for nobody in particular. The `cargo publish`
-deny in `.claude/settings.json` stays.
-**Effort:** none.
-
-### Q4 — A paid / pro version?
-**Deferred** (2026-07-25). Raised at S12, not decided.
-
-**Recommendation: close — no.** codepack is free and open source; no tiers, no licence
-keys, no feature marked paid. The licence itself is Q61.
-**Effort:** none.
-
-### Q12 — Localize every artifact (§B.6)?
-**Open** (2026-07-25). Pilot on `01_summary.txt` and the text-dump header (Q50); the rest
-of the catalogue is English.
-
-**Recommendation: close — artifacts stay English, the interface is localized.** Artifacts
-are read mostly by AI assistants and developers; translating some thirty reports doubles
-the strings to maintain and the golden checks. The pilot stays as it is.
-
-**How:** a one-line note in BLUEPRINT §B.6 (product intent, so by owner agreement).
-**Effort:** 15 minutes.
-
-### Q14 — First-Fit Decreasing for archive splitting (§E.4)?
-**Deferred** (2026-07-25). Only matters for projects over 500 MB.
-
-**Recommendation: close — keep First-Fit-by-group.** It is legacy parity with a
-deterministic member order; the difference shows only on bundles split into volumes. If
-ever wanted: sort the entries inside each group by size, descending, in
-`crates/codepack-archive/src/plan.rs`, and accept a golden divergence.
-**Effort:** none.
-
-### Q17 — Apply "one finding per line" fully?
-**Open** (2026-07-25). On a line without a keyword, a provider signature and entropy can
-both report the same file and line (e.g. `AWS_ACCESS_KEY_ID=…`). No golden fixture has
-this, so parity does not fail.
-
-**Recommendation: implement.** The duplicate inflates the counts in the summary and adds
-noise to SARIF.
-
-**How:** in `codepack-security`'s per-line aggregation, after signatures and entropy have
-run on a line, drop an entropy finding whose span overlaps a provider-signature finding on
-the same line — the signature is more specific and keeps its severity. Add a corpus case
-with that line; precision and recall may not drop (I9). The format is unchanged, so no
-`schema_version` bump.
-**Effort:** 2–3 hours.
-
-### Q19 — Render the Mermaid graph and export diagrams to SVG/PNG (§B.9)?
-**Open** (2026-07-25). Would need a vendored JavaScript library inline in the HTML.
-
-**Recommendation: close — no vendored Mermaid.** The reports already emit ` ```mermaid `
-blocks, which GitHub, GitLab, VS Code and most Markdown viewers render natively. Rendering
-them in the offline dashboard means bundling and auditing about 3 MB of JavaScript under a
-no-remote-source CSP. Diagram export is out of scope.
-
-**How:** a note in BLUEPRINT §B.9 (owner agreement).
-**Effort:** 15 minutes.
-
-### Q20 — `file:line` links in `REVIEW_CHECKLIST.md` (§B.9)?
-**Open** (2026-07-25). `codepack_diff::DiffFile` holds `relative_path`, `status` and
-`old_path` only — no line or hunk numbers.
-
-**Recommendation: implement a light version** — one link per changed file, to its first
-changed hunk. Clickable `path:line` in VS Code and most terminals is what makes a review
-checklist usable.
-
-**How:** in `crates/codepack-diff/src/selection/`, when building the selection, run
-`git2::Diff::foreach` with a hunk callback and keep the first hunk's `new_start` in a new
-field `first_changed_line: Option<u32>` (an internal type, not a contract). The checklist
-writer in `codepack-reports` renders `` `path:line` `` when it is present. Markdown reports
-are compared by presence only, so golden references do not move. Tests over a repository
-created through `git2`. Closing it as "won't do" is also acceptable.
-**Effort:** half a day.
-
-### Q22 — The `AGENTS.md` size budget
-**Open** (2026-07-26). 30,648 bytes against a 30 KiB (30,720-byte) limit on 2026-11-29 —
-72 bytes of headroom. `HANDOFF.md` §5 item 3 must add the new crates and the
-process-control rules to modules 10 and 12, which will overflow and fail the gate. Codex
-reads at most 32 KiB, so the limit is not raised. The owner's approval of the first tier
-demotion was recorded in a transcript, not in a live message.
-
-**Recommendation: demote the repository map.** Split the crate list out of
-`.ai/project/10-project-map.md` into a new extended-tier module
-(`16-repository-map.md`, marked `<!-- tier: extended -->`): it is lookup material that
-grows with every crate, while the guardrails and the language and documentation policies
-stay always loaded. That frees about 1.5–2 KiB. Moving content out of the compiled entry
-point needs the owner's yes (`08-rules-evolution.md`); that yes also confirms the earlier
-demotion of `15-command-reference.md`.
-
-**How:** create the module, move the section, leave a one-line pointer in module 10, add
-`@.ai/project/16-repository-map.md` to `CLAUDE.md`, write an `.ai/CHANGELOG.md` entry, run
-`cargo xtask sync-agents`, and commit all of it together.
-**Effort:** one hour.
-
-### Q24 — Sterile copy: Batch 2 languages and technical risks
-**Open** (2026-07-28). Done since: a destination or archive inside the source is refused
-(`SanitizeError::DestinationInsideSource`, `ArchiveInsideSource`); a file that fails is
-reported as `FileOutcome::Error`; Batch 1 grammars and Kotlin are pinned with their
-reasons in the root `Cargo.toml`, which is the version matrix. Still open: Dart/Flutter,
-Swift, Assembly and Groovy grammars.
-
-**Recommendation: close — no Batch 2 grammars.** They are third-party, some at 0.x, and as
-Kotlin showed may not build against `tree-sitter` 0.26. Files in those languages are
-already copied unstripped and named in the report as not covered, which is honest. Add a
-language later only for a real need.
-
-**How:** one check before closing — a syntactically invalid file must reach the copy
-byte-identical; add a test if none covers it.
-**Effort:** one hour.
-
-### Q26 — `.codepack-allow` scope and `schema_version`
-**Open** (2026-09-06). The allow-list filters accepted findings below both front ends, and
-every filtered finding is counted and named. Open: whether pre-filtered artifacts need a
-`schema_version` bump.
-
-**Recommendation: close — no bump.** The artifacts' structure is unchanged; I5 governs the
-format, not which findings a team accepted.
-**Effort:** none.
-
-### Q27 — `verify` splits findings into "content" and "generated by codepack"
-**Open** (2026-07-29). The verdict counts only content findings. Open: whether to drop
-"Secret" from report headings instead.
-
-**Recommendation: close — keep the split, keep the headings.** Renaming moves golden
-references and gains nothing the split has not already fixed.
-**Effort:** none.
-
-### Q28 — `--budget <model>` fuzzy matching depends on the table's contents
-**Open** (2026-07-29). A second "Claude" entry turns `--budget claude` into an ambiguity
-error.
-
-**Recommendation: close as accepted.** The error names the candidates
-(`an_ambiguous_model_names_the_candidates_instead_of_guessing`), nothing is chosen
-silently, and the exact name always works. A slug is worth adding only if someone
-complains.
-**Effort:** none.
-
-### Q29 — `explain` builds a full export plan to answer about one file
-**Open** (2026-07-29). One walk per question.
-
-**Recommendation: close as accepted.** A walk takes seconds even on large trees, and an
-agent over MCP asks per path anyway. If it ever matters: `explain <project> <path>...`
-building the plan once, with a JSON array.
-**Effort:** none.
-
-### Q30 — Sterile copy as one archive
-**Partly decided** (2026-07-29). `codepack sanitize --archive <file>` and a file picker
-exist. Open: a compression-level setting (also Q32's leftover); a warning before the CLI
-overwrites an existing archive — the packer writes a staging file and renames it over the
-target, and no existence check was found on the CLI path.
-
-**Recommendation: refuse to overwrite; no compression setting.** A silent overwrite can
-destroy a previous archive; a level setting means a config field, a flag, an interface
-control and tests for a few percent. Level 6 stays (`build.rs`, `pack/zip_writer.rs`).
-
-**How:** before packing, if the archive path exists, return a new `SanitizeError` naming
-the file, unless `--force` is given. The desktop's save dialog already asks the OS
-question. One CLI test for each branch.
-**Effort:** 1–2 hours.
-
-### Q31 — Cancelling 7z packing is checked between files, not within one
-**Open** (2026-07-29). A single huge file looks like a hang; ZIP behaves the same
-(`crates/codepack-archive/tests/cancellation_mid_file.rs` characterizes it).
-
-**Recommendation: implement a cancellable reader.**
-
-**How:** in `codepack-archive/src/pack/`, wrap each source `File` in a small
-`CancellableRead<R>` whose `read` checks the `CancellationToken` (an atomic, so cheap) and
-returns `io::Error::other(…)` once cancelled — not `ErrorKind::Interrupted`, which
-`io::copy` retries. Map that error to the existing cancelled outcome and delete the
-staging file. Both the ZIP and the 7z writers read from a `Read`; for RAR, check that a
-cancel kills the child process. Turn the characterization test into an assertion.
-**Effort:** 2–4 hours.
+unless stated otherwise. A question stays here only while it is genuinely undecided or
+unfinished; once it lands it moves to *Closed questions* with one line saying how.
 
 ### Q33 — Interface screenshots for `README.md`
-**Open** (2026-07-30). Abandoned once because screen capture on Windows grabs whatever is
-on top.
-
-**Recommendation: the owner captures them from the browser build.** Outside Tauri the
-interface runs on its built-in mocks for every command (`apps/desktop/ui/src/api/mock/`),
-so a plain browser window shows realistic data and nothing private.
-
-**How:** run the Vite dev server, open it in a browser, capture three or four screens
-(Pack, System, Disk, the result card) with the browser's own "capture screenshot" or
-`Win+Shift+S` on that window, save them as PNG under `docs/images/` (each under 300 KB),
-and replace the README's "Screenshots" paragraph with them.
-**Effort:** 30 minutes, the owner's hands.
-
-### Q34 — Redaction labels in scanner artifacts
-**Open** (2026-08-06). Labels reach the text dump and git reports, not
-`06_security_scan.json`/SARIF or the insight reports.
-
-**Recommendation: close as accepted.** Labels are off by default, and the scan JSON and
-SARIF are I5 contracts — labels there need a schema bump for little benefit. Say in the
-README where labels apply.
-**Effort:** 15 minutes.
-
-### Q35 — The installed hook lets a commit through when `codepack` is missing
-**Open** (2026-08-06). It warns on stderr and exits 0.
-
-**Recommendation: close — keep warn-and-pass.** A colleague without the tool is not
-blocked; the hard check is the scan in CI (`action.yml`). If a strict mode is ever wanted:
-the generated hook (`crates/codepack-cli/src/commands/init.rs`) exits 1 when
-`CODEPACK_HOOK_STRICT=1` is set.
-**Effort:** none.
-
-### Q36 — `scan --history` defaults to 500 commits
-**Open** (2026-08-06). The limit is reported; `--max-commits 0` removes it.
-
-**Recommendation: close — keep 500.** A full walk of a large history can take minutes on
-every run, and the truncation is visible.
-**Effort:** none.
-
-### Q38 — MCP protocol version fixed at `2025-06-18`
-**Open** (2026-08-06). `PROTOCOL_VERSION` in `crates/codepack-cli/src/mcp/protocol.rs`.
-
-**Recommendation: close — keep it fixed.** Current clients accept it. If one refuses
-later: keep a list of supported versions there and answer with the client's requested
-version when it is in the list, as the protocol's negotiation intends.
-**Effort:** none.
-
-### Q43 — Fully closing the copy-time TOCTOU window
-**Open** (2026-09-06). `copy_project` refuses symlinks (`symlink_metadata` before open, a
-descriptor check after); a microsecond window remains. The question was whether a
-`libc`-level dependency is worth it.
-
-**Recommendation: implement — the dependency cost is gone.** `libc` and `windows-sys` are
-already workspace dependencies (through `codepack-system`), so nothing new enters
-`Cargo.lock`, and no `unsafe` is needed.
-
-**How:** in `crates/codepack-engine/src/copy.rs::copy_regular_file`, open the source with
-`std::os::unix::fs::OpenOptionsExt::custom_flags(libc::O_NOFOLLOW)` (a link fails with
-`ELOOP`), and on Windows with `std::os::windows::fs::OpenOptionsExt::custom_flags(
-FILE_FLAG_OPEN_REPARSE_POINT)` followed by a check on the open handle's metadata that it is
-not a reparse point. Keep the `symlink_metadata` pre-check, rewrite the doc comment that
-cites Q43, add `libc` (unix) and `windows-sys` (with `Win32_Storage_FileSystem`) to the
-engine's target dependencies, and test with a link swapped in (the `#[cfg(unix)]`
-helpers exist).
-**Effort:** 2–3 hours.
-
-### Q45 — Paths as strings in `PlannedFile.relative_path` lose files on Linux/macOS
-**Open** (2026-09-07). Non-UTF-8 names and a literal `\` in a name are excluded with a
-clear reason.
-
-**Recommendation: close as accepted.** Such names are very rare, and the proper fix changes
-the I5 contract of every plan and manifest artifact. The visible exclusion is the honest
-behaviour.
-**Effort:** none.
-
-### Q47 — The base ignore list matches case-insensitively on Linux too
-**Partly decided** (2026-09-07): uniform matching is kept and documented. One open point: whether `always_include_dirs` should reach
-past base-list pruning.
-
-**Recommendation: close — no.** The base list (`.git`, `node_modules`, build output)
-protects every export; letting a project setting override it widens what can leave. It is
-documented. If ever needed, the walker would consult `always_include_dirs` before pruning.
-**Effort:** none.
+**Open** (2026-07-30). Accepted recommendation: capture the screens from the interface
+running on its built-in mocks in a browser, save them under `docs/images/`, link them from
+the README. In progress (2026-11-29).
 
 ### Q48 — Signing and a release channel
-**Partly decided** (2026-09-07). Done: `release.yml` publishes GitHub Releases on `v*` tags
-with `actions/attest-build-provenance`, and runs signing steps only when the secrets exist
-— Windows `WINDOWS_CERTIFICATE`, `WINDOWS_CERTIFICATE_PASSWORD` (optional variable
-`WINDOWS_TIMESTAMP_URL`); macOS `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`,
-`APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`. Open: whether to
-obtain any key or certificate. The macOS leg has never run.
-
-**Recommendation: sign the checksums with GPG; buy no certificate.**
-
-- **All platforms — implement.** Sign `SHA256SUMS.txt` with a detached
-  `SHA256SUMS.txt.asc` in `release.yml`, from secrets `GPG_PRIVATE_KEY` and
-  `GPG_PASSPHRASE`; publish the public key and the verify commands in the README. Free; the
-  owner creates the key (`gpg --full-generate-key`, ed25519). One signature over the
-  checksum file covers every artifact.
-- **Windows — no paid certificate.** The README explains SmartScreen ("More info → Run
-  anyway") and verification with `SHA256SUMS.txt` and `gh attestation verify`. Optional
-  later: SignPath Foundation signs open-source projects for free — it needs an OSI licence
-  (Q61), an application, and its own GitHub action rather than the `.pfx` path.
-- **macOS — no Apple Developer Program** (paid yearly) unless the owner wants it. The README
-  says how to open an unsigned app (right-click → Open, or `xattr -dr
-  com.apple.quarantine /Applications/codepack.app`). The `.dmg` leg is checked once by
-  `HANDOFF.md` §5 item 2.
-
-**Effort:** GPG 1–2 hours; README 30 minutes.
-
-### Q49 — Linux log directory form
-**Open** (2026-09-07). Linux has no `logs` subdirectory while Windows and macOS do.
-
-**Recommendation: close — accept the asymmetry.** It is the exact form BLUEPRINT §D.4
-fixes, under a test (`crates/codepack-core/src/paths/`).
-**Effort:** none.
-
-### Q51 — Parallelize the copy step (audit P-4/Q-7)?
-**Open** (2026-09-08). To be decided from the weekly performance numbers.
-
-**Recommendation: decide from the last run, then most likely close.** Open the latest
-`perf-smoke-weekly.yml` run and read the per-step breakdown of the 50k-file case. If the
-copy is under about a third of the total, close as "won't do". Otherwise parallelize the
-copy loop in `codepack-engine` with `rayon` over the planned files: directories created
-first, cancellation checked per file, results kept in plan order.
-**Effort:** 15 minutes to decide; about a day if parallelized.
-
-### Q58 — Desktop SQLite connection sharing (audit 2026-09-07, P-3 parts 2–3)
-**Open** (2026-09-08). One connection per history command (`commands/mod.rs`), not one
-shared connection; no two-process WAL contention test.
-
-**Recommendation: close as accepted.** A per-command connection with WAL and
-`busy_timeout` is correct, and opening SQLite costs milliseconds; sharing one needs lock
-scoping for no visible gain. The contention test is dropped with it.
-**Effort:** none.
+**Partly decided** (2026-09-07). Accepted recommendation: GPG-sign `SHA256SUMS.txt` when
+the secrets exist; no paid Windows certificate or Apple Developer Program. In progress
+(2026-11-29).
 
 ### Q59 — The desktop binary's glibc requirement on Linux (audit 2026-09-07)
-**Open** (2026-09-08). `codepack-cli` is built in `debian:12`; `codepack-desktop` is built
-on `ubuntu-latest` (glibc 2.39) and likely fails to start on Debian 12 (glibc 2.36). The
-GUI check is `continue-on-error`, so nothing gates it.
-
-**Recommendation: implement — build the desktop on Ubuntu 22.04.** Its glibc (2.35) is
-older than Debian 12's, and it ships `libwebkit2gtk-4.1-dev`, which Tauri 2 needs. The
-AppImage gets more portable too.
-
-**How:** in `package-linux.yml` and `release.yml`, change the Linux packaging job's
-`runs-on: ubuntu-latest` to `ubuntu-22.04`, check that its system-package list resolves
-there, and make the `debian:12` start check of `codepack-desktop` gating (drop
-`continue-on-error`). When GitHub retires that runner, build inside an `ubuntu:22.04`
-container instead.
-**Effort:** 1–3 hours including a CI round.
-
-### Q60 — WebKitGTK DMABUF workaround and Linux fonts (audit 2026-09-07, L-7/L-8)
-**Open** (2026-09-08). The blank-window workaround (`WEBKIT_DISABLE_DMABUF_RENDERER=1`) is
-documented, not applied in code; Linux fonts and the watcher under the inotify limit were
-never checked in a live Linux app.
-
-**Recommendation: one real check, then close without code.** Setting the variable at run
-time needs `std::env::set_var`, which is `unsafe` under edition 2024 and forbidden outside
-`codepack-system`; a re-executing wrapper is complexity for a minority of machines.
-
-**How:** one session in an Ubuntu 24.04 virtual machine with the AppImage or `.deb`: the
-window renders, fonts look right, watch mode reacts to an edit. If the blank window is
-common there, set the variable in the packaged `.desktop` file's `Exec` line
-(`env WEBKIT_DISABLE_DMABUF_RENDERER=1 codepack-desktop`) instead of in code.
-**Effort:** about an hour, the owner's hands.
-
-### Q61 — The project has no licence
-**Open** (2026-11-29). There is no `LICENSE` file and no `license` field in any manifest.
-The repository is public, but without a licence nobody may legally use, change or
-redistribute the code — the opposite of the owner's intent.
-
-**Recommendation: `MIT OR Apache-2.0`**, the Rust ecosystem's convention: compatible with
-every dependency `deny.toml` admits (the MPL-2.0 exceptions are file-level copyleft and do
-not bind codepack's own code), and an OSI licence, which Q48's free signing option needs.
-If the owner wants improvements to stay open, `GPL-3.0-or-later` is the alternative — the
-permissive dependencies are compatible with it.
-
-**How:** add `LICENSE-MIT` and `LICENSE-APACHE` at the root (copyright line with the
-owner's chosen name), `license = "MIT OR Apache-2.0"` in `[workspace.package]` with
-`license.workspace = true` in each crate, `"license"` in the `package.json` files, a README
-"License" section, and the licence in the Linux package metadata. The installer's
-`licenseFile` stays the consent page. Run `cargo deny check` (`[licenses.private]`
-already ignores unpublished crates).
-**Effort:** one hour. Do it first.
-
-### Q62 — Processes left suspended, and process-control bookkeeping
-**Open** (2026-11-29, `HANDOFF.md` §7). Suspended processes are resumed on window close,
-tray Quit and normal exit — but not after a crash, a forced kill, a logoff, or `SIGTERM`/
-`SIGINT` on Unix; on Windows a restarted codepack then refuses to resume them. Also: a
-failed suspend whose rollback fails is not recorded; "lower priority" on an already low
-process undoes to normal; on Windows "resume" removes one suspension from every thread,
-including one codepack did not add.
-
-**Recommendation: implement before the next release** — the one item here that can leave a
-user's machine in a bad state.
-
-**How:**
-1. A journal `suspended.json` in `AppPaths::data_dir()` — entries of pid, process start
-   time, name, and the UTC moment — written atomically (`.partial` + rename) on every
-   suspend, resume and failed rollback.
-2. At startup, for each entry whose process still exists with the same start time, offer
-   "N processes were left suspended — Resume all" (or resume directly), always through
-   `VerifiedTarget`, so a reused PID is never touched; drop stale entries.
-3. Unix signals: run the existing exit path on `SIGTERM`/`SIGINT`/`SIGHUP` via
-   `signal-hook` (MIT/Apache-2.0, maintained, no `unsafe` in codepack's code) — or rely on
-   the journal alone and skip the dependency.
-4. Store the original priority on "lower" and restore exactly that.
-5. Say in the consent text and README that a Windows resume is per thread.
-
-Tests: the journal round trip, a stale entry skipped (different start time), and a resume
-after restart against a throwaway process (the harness from `cd44124`).
-**Effort:** about a day.
-
-### Q63 — Which processes are protected
-**Open** (2026-11-29). `crates/codepack-system/src/protection.rs` protects reserved PIDs and
-lists of critical names (Windows includes `explorer.exe`, `dwm.exe`, `csrss.exe`; Linux
-`systemd`, `dbus-*`, `Xorg`, `gnome-shell`, `kwin*`; macOS `launchd`, `kernel_task`,
-`WindowServer`, `loginwindow`). Still actionable: other desktop-session processes — macOS
-`Finder`, `Dock`, `SystemUIServer`; Linux `plasmashell`, `Xwayland`, `pipewire`,
-`wireplumber`, `pulseaudio`, `gdm`/`sddm`/`lightdm`, `systemd-logind`. When codepack runs
-as root or administrator, most system daemons become actionable.
-
-**Recommendation: extend the lists, and disable actions when elevated.** Killing a session
-process logs the user out or blanks the screen; an elevated codepack should not be a
-process killer for the whole machine.
-
-**How:** add the names above to the per-OS lists (the existing per-name tests cover them
-automatically). When the process is elevated (`geteuid() == 0` on Unix — already read in
-`linux/host.rs` and `macos/processes.rs`; an elevated token on Windows), refuse every
-action with the reason "codepack is running as administrator; process actions are off",
-leaving the lists readable. A test with an injected "elevated" flag.
-**Effort:** 2–4 hours.
-
-### Q64 — The clipboard copy is redacted even in `full` mode
-**Open** (2026-11-29). `copy_single_file` always redacts; the single-file export written to
-a file in `full` mode does not.
-
-**Recommendation: close — keep the asymmetry and say so.** Clipboard content leaves
-codepack's control (clipboard history, cloud clipboard sync, any application reading it),
-so always redacting it is the safe side.
-
-**How:** the copy button's tooltip in both interface languages and one README sentence:
-"The clipboard copy is always redacted."
-**Effort:** 30 minutes.
-
-### Q65 — "Since the last export" misses runs recorded by the CLI
-**Open** (2026-11-29). The desktop records and looks up history under `\\?\C:\...` on
-Windows, the CLI under `C:\...`, so the desktop's `last_export` scope does not see CLI
-runs. This breaks the 2026-08-06 rule that paths are never compared as strings.
-
-**Recommendation: implement — one history key for both front ends.**
-
-**How:** a pure function in `codepack-core` that turns a canonical path into its history key
-(on Windows strip `\\?\`, and turn `\\?\UNC\` into `\\`; elsewhere unchanged), used
-wherever a project path is recorded or looked up, in both front ends. For rows already
-written, the lookup accepts both spellings — no migration needed. Tests on path strings,
-so they run on every platform.
-**Effort:** 2–3 hours.
-
-### Q66 — Autostart command redaction lives in the desktop shell
-**Open** (2026-11-29). `apps/desktop/src-tauri/src/commands/autostart/redact.rs` redacts
-autostart command lines; redaction logic belongs in `codepack-security`, the single
-redaction path, where the CLI could reuse it.
-
-**Recommendation: move it.**
-
-**How:** a `codepack-security` function (built on `redact::find_redaction_spans` where it
-fits) with the existing tests moved beside it; the desktop command calls it. The
-report-redaction gate is unaffected.
-**Effort:** 1–2 hours.
-
-### Q67 — Unverified points left by the post-2.2.0 work
-**Open** (2026-11-29, `HANDOFF.md` §7).
-
-1. **`.7z` made by 7-Zip itself is untested** (only codepack's own), and a folder entry
-   inside a solid block may be refused → add small fixtures made by 7-Zip (Windows) and
-   p7zip (Linux) to `codepack-archive`'s test data; fix what they expose.
-2. **The 7z memory cap reads `sevenz-rust2`'s `Debug` output** → use a public API if the
-   crate has one; otherwise add a test that fails loudly when that output changes, so an
-   upgrade cannot silently disable a decompression-bomb guard. Priority: security.
-3. **The `codepack-reports` timing flake**
-   (`writes_txt_json_and_sarif_matching_codepack_security_own_writers`: two timestamps in
-   different seconds) → build both sides from one injected timestamp, or normalize that
-   field before comparing. Never retry it to green.
-4. **Disk:** Maven `target` is not classified as reclaimable → classify `target` beside a
-   `pom.xml`. A link chosen as the scan root is refused → accept, say so in the interface.
-5. **The frontend bundle is above 500 kB** → `React.lazy` per module so Vite splits the
-   chunks; for an app loaded from disk, raising `build.chunkSizeWarningLimit` is also fine.
-6. **Network traffic per process** needs administrator rights → accept; the interface shows
-   connection counts.
-
-**Recommendation:** do 1, 2 and 3 (correctness, security, honest tests); 4 and 5 are
-optional; close 6 as accepted.
-**Effort:** about a day for 1–3.
+**Open** (2026-09-08). Accepted recommendation: build the Linux packages on Ubuntu 22.04
+and make the Debian 12 start check gating. In progress (2026-11-29).
 
 ---
 
 ## Closed questions
 
-One line per question; the full reasoning is in the decisions log above and in this file's
-git history.
+One line per question; the full reasoning is in the decisions log above, in this file's
+git history and in the commits named. Crate names are today's (`homedeck-*`; before
+2026-11-29 they were `codepack-*`).
 
-- **Q5** — Name `codepack`: decided, final (2026-07-25).
-- **Q6** — `.codepack.toml`: decided (2026-07-25); TOML, all fields optional, an unknown key
-  is an error; lives in `codepack-core::config::project`.
-- **Q7** — Classification deduplicated into `codepack-core::classify`: done (2026-07-25).
-- **Q8** — Legacy profiles file ported to `codepack-core::profiles`: done (2026-07-25).
+- **Q1** — Auto-update: **closed 2026-11-29, won't do** (owner accepted the
+  recommendation). It contradicts I1 and needs its own signing key; the README's
+  "Updating" section says to install a new release over the old one (`1843f86`).
+- **Q2** — Providers and models: **closed 2026-11-29** — Anthropic only, behind
+  `AiProvider`; the built-in list is `claude-opus-5-5`, `claude-sonnet-5-5`,
+  `claude-haiku-5-5`, each with a 1M-token context, the model field still a free string
+  (`9679757`, `5e865e2`). Local models stay served by the offline handoff. A live
+  `homedeck ask` with a real key is an owner step, not an open question.
+- **Q3** — Publish the core crates: **closed 2026-11-29, no**; the `cargo publish` deny
+  stays.
+- **Q4** — A paid version: **closed 2026-11-29, no** — free and open source, `MIT OR
+  Apache-2.0` (Q61).
+- **Q5** — The name: decided 2026-07-25 as `codepack`; **superseded 2026-11-29** — the
+  product is `homedeck` (decision of that date).
+- **Q6** — `.homedeck.toml` (formerly `.codepack.toml`, still read): decided 2026-07-25;
+  TOML, all fields optional, an unknown key is an error; `homedeck-core::config::project`.
+- **Q7** — Classification deduplicated into `homedeck-core::classify`: done (2026-07-25).
+- **Q8** — Legacy profiles file ported to `homedeck-core::profiles`: done (2026-07-25).
 - **Q9** — `base..target` diff: done (2026-07-25).
 - **Q10** — Retention: `Config::history_keep_last_n`, default 50: done (2026-07-25).
 - **Q11** — Model limits from a file: done (2026-07-25).
+- **Q12** — Localize every artifact: **closed 2026-11-29** — artifacts stay English, the
+  interface is localized; the text-dump header and `01_summary.txt` follow the language.
+  BLUEPRINT §B.6 notes it (`6f63d20`).
 - **Q13** — Cancellation inside each report's loop: not needed, accepted deviation
   (2026-07-25).
+- **Q14** — First-Fit Decreasing for splitting: **closed 2026-11-29, won't do** —
+  First-Fit-by-group is legacy parity with a deterministic member order.
 - **Q15** — AWS secret by context: done (2026-07-25).
 - **Q16** — I3 leak with a separator inside the secret: done (2026-07-25).
+- **Q17** — One finding per line: **closed 2026-11-29, already held** —
+  `collect_secret_hits` returns at most one hit per line, entropy last; the open text was
+  stale. A regression test and a corpus line pin it (`3a3dfe2`).
 - **Q18** — Short passwords inside URLs: found by position, done (2026-07-27).
+- **Q19** — Rendering Mermaid: **closed 2026-11-29, won't do** — the reports keep fenced
+  ` ```mermaid ` blocks, which Markdown viewers render; no vendored renderer. BLUEPRINT
+  §B.9 notes it (`6f63d20`).
+- **Q20** — `file:line` in `REVIEW_CHECKLIST.md`: **done 2026-11-29** — each changed file
+  links its first changed line, from `git2` hunks with zero context; `None` for deleted,
+  binary and snapshot-only files (`a699e81`).
 - **Q21** — Gate failing on Unix: fixed (2026-09-06).
+- **Q22** — The `AGENTS.md` budget: **done 2026-11-29** — the repository map moved to the
+  extended-tier `16-repository-map.md`; 29,319 of 30,720 bytes; the limit was not raised
+  (`5ad1d79`). The owner's answer also confirmed the earlier demotion of module 15.
 - **Q23** — Root-relative ignore entries: done (2026-07-26).
+- **Q24** — Sterile copy, Batch 2 languages: **closed 2026-11-29** — no Batch 2 grammars;
+  files in those languages are copied unstripped and named as not covered. The checks it
+  asked for exist: a destination or archive inside the source is refused, and an
+  unparsable file reaches the copy byte-identical (redaction aside) as `FileOutcome::Error`
+  (`8c8b4ec`). The pinned grammar versions in the root `Cargo.toml` are the matrix.
 - **Q25** — `scan --fail-on <severity>`: done (2026-08-06).
-- **Q32** — Archive format is a choice, ZIP by default: decided (2026-07-30); the
-  compression-level leftover is folded into Q30.
+- **Q26** — `.homedeck-allow` and `schema_version`: **closed 2026-11-29, no bump** — the
+  structure is unchanged; filtered findings are counted and named.
+- **Q27** — `verify`'s content / generated split: **closed 2026-11-29** — kept; report
+  headings unchanged (renaming them would move golden references for nothing).
+- **Q28** — `--budget` fuzzy matching: **closed 2026-11-29, accepted** — an ambiguity names
+  the candidates; the exact name always works.
+- **Q29** — `explain` builds a full plan: **closed 2026-11-29, accepted** — one walk per
+  question.
+- **Q30** — Sterile copy as one archive: **done 2026-11-29** — `sanitize --archive` refuses
+  an existing file unless `--force` (the desktop's save dialog already asks); the
+  compression level stays fixed at 6 (`158541c`). Q32's leftover with it.
+- **Q31** — Cancelling inside one file: **done 2026-11-29** — a cancellable reader checks
+  the token on every read, for the sterile copy's packer and the export's ZIP and 7z
+  writers; a partial archive is removed; RAR kills its child process (`600b359`,
+  `0fdb63d`).
+- **Q32** — Archive format is a choice, ZIP by default: decided (2026-07-30).
+- **Q34** — Labels in scanner artifacts: **closed 2026-11-29, accepted** — labels reach the
+  text dump and git reports only; the README says so (`1843f86`).
+- **Q35** — The hook passes when the binary is missing: **closed 2026-11-29, kept** — it
+  warns and passes; the hard check is the scan in CI.
+- **Q36** — `scan --history` 500 commits: **closed 2026-11-29, kept** — the truncation is
+  reported; `--max-commits 0` walks everything.
 - **Q37** — MCP cancellation: **done 2026-09-05** (`169316a`). A tool call runs on a worker
   thread while the loop keeps reading; `notifications/cancelled` naming that request trips
   its token; MCP resources serve the bundle the export produced. The 2026-11-28
   condensation left it marked open by mistake.
+- **Q38** — MCP protocol version `2025-06-18`: **closed 2026-11-29, kept** — revisit only
+  if a client refuses it.
 - **Q39** — Redacting copied file content: decided no (2026-09-06).
 - **Q40** — Absolute paths in artifacts: off by default, done (2026-09-06).
-- **Q41** — The API half of `codepack-ai`: superseded; `codepack-ai-api` is an ordinary
+- **Q41** — The API half of `homedeck-ai`: superseded; `homedeck-ai-api` is an ordinary
   workspace member (2026-09-12).
 - **Q42** — Settings import/export: done (2026-09-06).
+- **Q43** — The copy-time link window: **done 2026-11-29** — the file is opened with
+  `O_NOFOLLOW` on Unix and `FILE_FLAG_OPEN_REPARSE_POINT` plus a handle check on Windows,
+  with no `unsafe` and no new crate; a swapped *parent* directory is still resolved by the
+  OS, as the code says (`101122c`).
 - **Q44** — Installer duplicated at the repository root: **superseded 2026-11-29** — no
   binaries in the repository.
+- **Q45** — Paths as strings: **closed 2026-11-29, accepted** — non-UTF-8 names and a literal
+  `\` are excluded with a visible reason.
 - **Q46** — 7z write-only: **superseded 2026-11-29** — 7z and RAR bundles are readable.
+- **Q47** — Base ignore list on Linux: decided 2026-09-07; its open point **closed
+  2026-11-29, no** — `always_include_dirs` does not reach past base-list pruning.
+- **Q49** — Linux log directory form: **closed 2026-11-29, accepted** — BLUEPRINT §D.4's
+  exact form, under a test.
 - **Q50** — Russian header in `03_text_dump.txt`: done (2026-09-07).
+- **Q51** — Parallel copy: **closed 2026-11-29, won't do** — weekly run 46237387786,
+  2026-11-29T07:22:17Z: at 50,000 files the copy takes 2.467 s of 9.632 s (25.6%) and
+  scales linearly (11.1× for 10× the files).
 - **Q52** — Documentation in English: decided (2026-11-28).
-- **Q53** — `unsafe` in `codepack-system`: decided (2026-11-28); its scope beyond
-  read-only lists was widened on 2026-11-29.
+- **Q53** — `unsafe` in `homedeck-system`: decided (2026-11-28); its scope beyond
+  read-only lists was widened on 2026-11-29 (process actions, the elevation check).
 - **Q54** — RAR through RARLAB's tool: decided (2026-11-28); the read-back limit was lifted
-  on 2026-11-29.
+  on 2026-11-29. `HOMEDECK_RAR` first, `CODEPACK_RAR` still honoured.
 - **Q55** — Single-file export: decided (2026-11-28), extended 2026-11-29.
 - **Q56** — Desktop as the default save location: decided (2026-11-28).
 - **Q57** — Module system and React frontend: decided (2026-11-28); five modules and
   process control since 2026-11-29.
+- **Q58** — Desktop SQLite connection sharing: **closed 2026-11-29, accepted** — one
+  connection per command with WAL and `busy_timeout`.
+- **Q60** — DMABUF workaround and Linux fonts: **closed 2026-11-29, no code** — the
+  workaround is documented in the README; setting it at run time would need `unsafe`. One
+  check in a Linux VM (window, fonts, watch mode) is an owner step after release.
+- **Q61** — Licence: **done 2026-11-29** — `MIT OR Apache-2.0`, holder `dimbo1324`;
+  `LICENSE-MIT`, `LICENSE-APACHE`, every manifest, the README (`3f032a2`).
+- **Q62** — Processes left suspended: **done 2026-11-29** — `suspended.json` journal written
+  atomically after every suspend/resume/failed rollback; resumed at start through a
+  verified target, reused PIDs skipped; `SIGTERM`/`SIGINT`/`SIGHUP` run the exit path;
+  lowering a priority records and restores the original (`1a9e50c`, `d0bc0e7`,
+  `c598afa`, `d92b690`).
+- **Q63** — Protected processes: **done 2026-11-29** — desktop-session processes added per
+  OS; every process action is refused while homedeck runs elevated, checked in the single
+  action gate (`a7927b7`, `d3e7f09`).
+- **Q64** — Clipboard redacted in `full` mode: **closed 2026-11-29, kept** — the copy button
+  says so in both languages, and the README (`62ab42f`, `1843f86`).
+- **Q65** — History key: **done 2026-11-29** — `homedeck_core::history_key` strips `\\?\`;
+  lookups accept every spelling, so old rows stay found (`05b340d`).
+- **Q66** — Autostart redaction: **done 2026-11-29** — moved into
+  `homedeck_security::command_line`, behaviour and tests unchanged (`bffe865`).
+- **Q67** — Unverified points of the post-2.2.0 work: **done 2026-11-29** — real 7-Zip 25.01
+  fixtures read correctly (`9d84718`); the 7z dictionary cap fails closed and is pinned
+  against changed renderings (`e1219cf`); the reports flake is gone (`2a2ae5a`); a Maven
+  `target` is reclaimable (`16f4648`); modules other than Pack load lazily, the entry
+  chunk fell from 563 kB to 389 kB (`d706b4f`). A link chosen as the disk-scan root stays
+  refused, and per-process network traffic stays unavailable without administrator
+  rights — both accepted.
 
 ---
 
