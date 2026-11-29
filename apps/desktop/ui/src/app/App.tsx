@@ -15,7 +15,7 @@ import { useWindowZoom } from "./useWindowZoom";
 
 export function App() {
   const t = useT();
-  const theme = useAppearance();
+  useAppearance();
   const consentVersion = usePreferences((state) => state.consentVersion);
   const [status, setStatus] = useState<BootResult | null>(null);
 
@@ -32,7 +32,7 @@ export function App() {
   useBackendEvents(ready && !gated);
   useWindowZoom(ready);
 
-  if (gated) return <ConsentGate theme={theme} />;
+  if (gated) return <ConsentGate />;
 
   if (status && !status.ok) {
     return (
@@ -58,7 +58,7 @@ export function App() {
 
   return (
     <>
-      <Workspace resolvedTheme={theme} />
+      <Workspace />
       <Toasts />
     </>
   );

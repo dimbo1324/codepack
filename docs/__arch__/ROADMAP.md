@@ -467,7 +467,7 @@ warnings; checksums published.
   publishes a GitHub Release on `v*` tags with `actions/attest-build-provenance` (Q48 step 1).
 - **Antivirus hygiene** (2026-11-28): no executable packers, version metadata in the
   binaries and installer, checksums published, code signing recommended.
-- **Icons** (2026-11-28): new light and dark brand variants under `assets/brand/`.
+- **Icons** (2026-11-28): brand variants under `assets/brand/`; since 2026-11-29 only the dark one remains and every surface uses it.
 
 - **macOS and signing** (2026-11-29): a `.dmg` leg in `release.yml` and a manual
   `package-macos.yml` check; Windows Authenticode and macOS signing/notarisation steps run

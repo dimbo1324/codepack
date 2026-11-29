@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CONSENT_VERSION, needsConsent } from "./consent";
 import { filterFindings, groupByFile } from "./findings";
 import { parseStep, stepState } from "./pipeline";
-import { logoFor, nextTheme, resolveTheme } from "./theme";
+import { BRAND_LOGO, nextTheme, resolveTheme } from "./theme";
 import { scrollToIndex, visibleRange } from "./virtual";
 import { formatWatchSummary } from "./watchSummary";
 import { clampZoom, stepZoom, zoomShortcut, ZOOM_MAX, ZOOM_MIN } from "./zoomMath";
@@ -34,9 +34,8 @@ describe("theme", () => {
     expect(resolveTheme("light", true)).toBe("light");
   });
 
-  it("picks the logo drawn for each background", () => {
-    expect(logoFor("dark")).toBe("/brand/logo-dark.png");
-    expect(logoFor("light")).toBe("/brand/logo-light.png");
+  it("uses the dark logo everywhere", () => {
+    expect(BRAND_LOGO).toBe("/brand/logo-dark.png");
   });
 
   it("cycles light → dark → system → light", () => {

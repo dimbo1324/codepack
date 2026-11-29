@@ -7,8 +7,7 @@ import type { TranslationKey } from "@/i18n/translate";
 import { LANGUAGES } from "@/i18n/translate";
 import { useT } from "@/i18n/useT";
 import { CONSENT_VERSION } from "@/lib/consent";
-import type { ResolvedTheme } from "@/lib/theme";
-import { logoFor } from "@/lib/theme";
+import { BRAND_LOGO } from "@/lib/theme";
 import { usePreferences } from "@/store/preferences";
 
 const POINTS: { icon: LucideIcon; key: TranslationKey }[] = [
@@ -22,7 +21,7 @@ const POINTS: { icon: LucideIcon; key: TranslationKey }[] = [
 
 /** Shown before any workspace is usable, on first launch and whenever `CONSENT_VERSION`
  * moves past what was accepted. */
-export function ConsentGate({ theme }: { theme: ResolvedTheme }) {
+export function ConsentGate() {
   const t = useT();
   const language = usePreferences((state) => state.language);
   const setLanguage = usePreferences((state) => state.setLanguage);
@@ -43,7 +42,7 @@ export function ConsentGate({ theme }: { theme: ResolvedTheme }) {
         className="pop-in w-full max-w-xl rounded-[var(--radius-lg)] border border-line bg-surface-1 shadow-[var(--shadow)]"
       >
         <header className="flex items-center gap-3 border-b border-line px-6 py-4">
-          <img src={logoFor(theme)} alt="" className="size-10 rounded-[var(--radius-md)]" />
+          <img src={BRAND_LOGO} alt="" className="size-10 rounded-[var(--radius-md)]" />
           <div className="min-w-0 flex-1">
             <h1
               id="consent-title"

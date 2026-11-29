@@ -12,10 +12,8 @@ export function resolveTheme(
   return preference;
 }
 
-/** Each theme shows the logo drawn for its own background. */
-export function logoFor(theme: ResolvedTheme): string {
-  return theme === "dark" ? "/brand/logo-dark.png" : "/brand/logo-light.png";
-}
+/** One logo for every theme: the dark variant, on purpose (owner decision 2026-11-29). */
+export const BRAND_LOGO = "/brand/logo-dark.png";
 
 export function nextTheme(preference: ThemePreference): ThemePreference {
   const index = THEME_ORDER.indexOf(preference);

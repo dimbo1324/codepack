@@ -4,8 +4,7 @@ import type { ThemePreference } from "@/api/types";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/cn";
 import { baseName } from "@/lib/paths";
-import type { ResolvedTheme } from "@/lib/theme";
-import { logoFor } from "@/lib/theme";
+import { BRAND_LOGO } from "@/lib/theme";
 import type { ModuleDescriptor } from "@/modules/types";
 import { chooseLanguage, chooseTheme } from "@/store/appearance";
 import { useArchiveRun } from "@/store/pack/archiveRun";
@@ -16,7 +15,6 @@ import { useShell } from "@/store/shell";
 interface TopBarProps {
   modules: ReadonlyArray<ModuleDescriptor>;
   activeIndex: number;
-  resolvedTheme: ResolvedTheme;
   onModule(index: number): void;
 }
 
@@ -26,7 +24,7 @@ const THEME_ICONS: { value: ThemePreference; icon: typeof Sun }[] = [
   { value: "system", icon: Monitor },
 ];
 
-export function TopBar({ modules, activeIndex, resolvedTheme, onModule }: TopBarProps) {
+export function TopBar({ modules, activeIndex, onModule }: TopBarProps) {
   const t = useT();
   const theme = usePreferences((state) => state.theme);
   const language = usePreferences((state) => state.language);
@@ -39,7 +37,7 @@ export function TopBar({ modules, activeIndex, resolvedTheme, onModule }: TopBar
     <header className="relative z-30 flex h-[var(--layout-topbar)] shrink-0 items-center gap-4 border-b border-line bg-surface-1/80 px-3 backdrop-blur">
       <div className="flex shrink-0 items-center gap-2">
         <img
-          src={logoFor(resolvedTheme)}
+          src={BRAND_LOGO}
           alt=""
           data-testid="brand-logo"
           className="size-7 rounded-[var(--radius-sm)]"

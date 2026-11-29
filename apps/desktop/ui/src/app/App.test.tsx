@@ -111,13 +111,13 @@ describe("modules", () => {
 });
 
 describe("appearance", () => {
-  it("swaps the logo and data-theme with the theme toggle", async () => {
+  it("keeps the dark logo and swaps data-theme with the theme toggle", async () => {
     await renderApp({}, { theme: "dark" });
     expect(screen.getByTestId("brand-logo")).toHaveAttribute("src", "/brand/logo-dark.png");
     expect(document.documentElement.dataset.theme).toBe("dark");
 
     await userEvent.click(screen.getByRole("radio", { name: "Light" }));
-    expect(screen.getByTestId("brand-logo")).toHaveAttribute("src", "/brand/logo-light.png");
+    expect(screen.getByTestId("brand-logo")).toHaveAttribute("src", "/brand/logo-dark.png");
     expect(document.documentElement.dataset.theme).toBe("light");
     expect(usePreferences.getState().theme).toBe("light");
   });

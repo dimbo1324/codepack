@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useT } from "@/i18n/useT";
 import { MODULES } from "@/modules/registry";
 import { resolveActive, slideIdAt } from "@/modules/resolve";
-import type { ResolvedTheme } from "@/lib/theme";
 import { ProcessActionsHost } from "@/modules/system/ProcessActionsHost";
 import { usePreferences } from "@/store/preferences";
 import { useShell } from "@/store/shell";
@@ -15,7 +14,7 @@ import { MapOverlay } from "./MapOverlay";
 import { Stage } from "./Stage";
 import { TopBar } from "./TopBar";
 
-export function Workspace({ resolvedTheme }: { resolvedTheme: ResolvedTheme }) {
+export function Workspace() {
   const t = useT();
   const activeModule = usePreferences((state) => state.activeModule);
   const slideByModule = usePreferences((state) => state.slideByModule);
@@ -95,14 +94,7 @@ export function Workspace({ resolvedTheme }: { resolvedTheme: ResolvedTheme }) {
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_45%_at_50%_-10%,var(--bg-glow),transparent_70%)]"
       />
-      {!focused && (
-        <TopBar
-          modules={MODULES}
-          activeIndex={moduleIndex}
-          resolvedTheme={resolvedTheme}
-          onModule={goToModule}
-        />
-      )}
+      {!focused && <TopBar modules={MODULES} activeIndex={moduleIndex} onModule={goToModule} />}
       <Stage
         key={module.id}
         module={module}
