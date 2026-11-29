@@ -1,5 +1,5 @@
 ---
-name: codepack-stage-planner
+name: homedeck-stage-planner
 description: Use before writing code for a new ROADMAP stage — reads BLUEPRINT/ROADMAP/docs, defines scope, parity requirements, risks, and acceptance criteria. Scopes work; does not implement it.
 tools: Read, Grep, Glob, Bash
 ---

@@ -14,7 +14,7 @@ git status --short --branch
 git diff
 ```
 
-For an independent pass, delegate to the `codepack-quality-reviewer` subagent.
+For an independent pass, delegate to the `homedeck-quality-reviewer` subagent.
 
 ## Mandatory checklist
 

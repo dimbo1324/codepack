@@ -27,7 +27,7 @@ an exact artifact layout, the ordering of report sections.
 1. Extract into a **temporary directory outside the repository**:
 
    ```powershell
-   $tmp = Join-Path $env:TEMP "codepack-legacy"
+   $tmp = Join-Path $env:TEMP "homedeck-legacy"
    Expand-Archive -Path docs\__arch__\codepack-main.zip -DestinationPath $tmp -Force
    ```
 

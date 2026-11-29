@@ -1,4 +1,4 @@
-name = "codepack-repo-maintainer"
+name = "homedeck-repo-maintainer"
 description = "Repository upkeep: formatting, rule sync and evolution, assistant mirrors, state documents, requested publishing."
 model_reasoning_effort = "medium"
 nickname_candidates = ["Repo Steward", "Sync Keeper", "State Scribe"]

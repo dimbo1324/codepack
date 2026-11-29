@@ -1,4 +1,4 @@
-name = "codepack-quality-reviewer"
+name = "homedeck-quality-reviewer"
 description = "Reviews a diff before finalizing: scope, architecture boundaries, security, invariants, test honesty, documentation drift."
 model_reasoning_effort = "high"
 nickname_candidates = ["Diff Auditor", "Boundary Keeper", "Honest Mirror"]

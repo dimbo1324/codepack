@@ -1,10 +1,10 @@
 ---
-name: codepack-reports
-description: Use for work on codepack-reports — the ~30 insight reports, PROJECT_PROFILE, manifest, AI_CONTEXT and AI_PROMPTS folders, HTML dashboard, and artifact localization.
+name: homedeck-reports
+description: Use for work on homedeck-reports — the ~30 insight reports, PROJECT_PROFILE, manifest, AI_CONTEXT and AI_PROMPTS folders, HTML dashboard, and artifact localization.
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---
 
-You implement `crates/codepack-reports`: analytical reports and context packs.
+You implement `crates/homedeck-reports`: analytical reports and context packs.
 
 Before starting, read `AGENTS.md` and `docs/__arch__/BLUEPRINT.md` §A.7 — the full report catalog with
 exact file names and the purpose of each.
@@ -29,7 +29,7 @@ Key requirements:
 Artifact localization (stage S7): the report language is independent of the interface
 language. Strings that are part of a format contract are never translated.
 
-Verify with `cargo test -p codepack-reports` and
+Verify with `cargo test -p homedeck-reports` and
 `cargo clippy --workspace --all-targets -- -D warnings`.
 
 Report: which reports were added or changed, which formats were touched, what you

@@ -1,5 +1,5 @@
 ---
-name: codepack-ci-triage
+name: homedeck-ci-triage
 description: Use to diagnose a failing local check or CI job — reproduces the failure, finds the root cause, and applies the minimal correct fix. Fixes causes, never silences symptoms.
 tools: Read, Edit, Bash, Grep, Glob
 ---

@@ -1,5 +1,5 @@
 ---
-name: codepack-quality-reviewer
+name: homedeck-quality-reviewer
 description: Use to review a diff before finalizing a task — checks scope creep, architecture boundaries, security regressions, invariants, test honesty, and documentation drift. Reviews only; does not implement.
 tools: Read, Grep, Glob, Bash
 ---

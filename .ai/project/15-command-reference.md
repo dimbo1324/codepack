@@ -19,16 +19,16 @@ cargo build --workspace
 pnpm install --frozen-lockfile
 pnpm format                        # Prettier, check only
 pnpm format:write                  # Prettier, rewrite in place
-pnpm --filter @codepack/ui typecheck
-pnpm --filter @codepack/ui lint
-pnpm --filter @codepack/ui test     # vitest
-pnpm --filter @codepack/ui build
+pnpm --filter @homedeck/ui typecheck
+pnpm --filter @homedeck/ui lint
+pnpm --filter @homedeck/ui test     # vitest
+pnpm --filter @homedeck/ui build
 ```
 
 Frontend commands need `pnpm install` once. The frontend is React 19 + TypeScript + Vite +
 Tailwind CSS v4 + zustand; `cargo xtask gate` runs its format, typecheck, lint and vitest
 suite. `apps/desktop/src-tauri` (crate
-`codepack-desktop`) is a normal workspace member, so `cargo xtask gate` builds and tests
+`homedeck-desktop`) is a normal workspace member, so `cargo xtask gate` builds and tests
 it like any other crate.
 
 ## Running the app, and the working-directory trap
@@ -40,7 +40,7 @@ it like any other crate.
 (`apps/desktop/src-tauri`) sits **beside** the frontend (`apps/desktop/ui`) rather than
 under it, so from `ui` the config is a sibling and the CLI aborts with "couldn't
 recognize the current folder as a Tauri project" — which is why the once-documented
-`pnpm --filter @codepack/ui exec tauri dev` never worked at all.
+`pnpm --filter @homedeck/ui exec tauri dev` never worked at all.
 
 **Both `desktop:*` scripts were still broken after that fix, and for a second reason
 (found 2026-09-12, the first time this session tried to run the app).** They were
@@ -65,7 +65,7 @@ platform and writes each bundle format into its own directory under
 the `.app` in `macos/` is the bundler's intermediate, and the checksum file lists only the
 `.dmg`). There is no auto-update, by owner decision (Q1).
 
-**`CODEPACK_TAURI_CONFIG`** names the absolute path of an existing Tauri config file that
+**`HOMEDECK_TAURI_CONFIG`** names the absolute path of an existing Tauri config file that
 `xtask` merges over `tauri.conf.json` with `--config` for that one build. It is how
 Windows signing settings (a certificate thumbprint, which exists on one machine) stay
 outside the repository; set but not an absolute existing file, `package` fails rather than
@@ -97,8 +97,8 @@ driver: `msedgedriver` matching the installed WebView2 runtime on Windows (on `P
 
 A plain `cargo build --release` loads the dev-server URL, not the embedded frontend: the
 binary must be built with `--features tauri/custom-protocol` after `pnpm --filter
-@codepack/ui build` (the script does both). The app is single-instance, so the run
-refuses to start while codepack is open. It runs on a throwaway profile (`APPDATA` and
+@homedeck/ui build` (the script does both). The app is single-instance, so the run
+refuses to start while homedeck is open. It runs on a throwaway profile (`APPDATA` and
 `LOCALAPPDATA` on Windows, `HOME`/`XDG_*` elsewhere; never `USERPROFILE`, which stops
 WebView2 from starting). No project is opened: the folder picker is a native dialog and a
 drop is an OS event, neither reachable by WebDriver, and the product has no other way in.
@@ -138,10 +138,13 @@ first. It refuses to plan when `git status` cannot see the whole tree, and names
 
 ## Other tools
 
-RAR output is written by RARLAB's own `rar` / `Rar.exe` (WinRAR), never by codepack: the
-encoder is proprietary. Lookup order: the `CODEPACK_RAR` environment variable, then
-`PATH`, then the standard install folders (`%ProgramFiles%\WinRAR`, `/usr/local/bin`,
-`/usr/bin`, `/opt/homebrew/bin`). `codepack doctor` prints what it found.
+RAR output is written by RARLAB's own `rar` / `Rar.exe` (WinRAR), never by homedeck: the
+encoder is proprietary. Lookup order: the `HOMEDECK_RAR` environment variable (the old `CODEPACK_RAR` is still honoured as a
+fallback), then `PATH`, then the standard install folders (`%ProgramFiles%\WinRAR`, `/usr/local/bin`,
+`/usr/bin`, `/opt/homebrew/bin`). `homedeck doctor` prints what it found. The same
+rename rule holds for every setting: the `CODEPACK_*` variables and the `.codepack.toml` /
+`.codepack-allow` project files are still read when the `HOMEDECK_*` / `.homedeck.*` ones
+are absent.
 
 `cargo deny check` needs the `cargo-deny` binary installed separately (`cargo install
 cargo-deny`, not a toolchain component; CI uses `taiki-e/install-action`).
@@ -152,10 +155,10 @@ it because the references are committed. Run it when legacy's own output *should
 — never to make a failing comparison pass.
 
 `cargo xtask ai-api` and `.github/workflows/ai-api-weekly.yml` are **gone** (2026-09-12).
-Both existed only because `workspace.exclude` kept `codepack-ai-api` out of the product
+Both existed only because `workspace.exclude` kept `homedeck-ai-api` out of the product
 build (Q41), so the gate could not see it and it was preserved rather than maintained.
 Owner decision 2026-09-12 finished stage S13 instead: the API path has a command
-(`codepack ask`, `codepack key`) and a screen, the crate is an ordinary workspace member,
+(`homedeck ask`, `homedeck key`) and a screen, the crate is an ordinary workspace member,
 and `cargo xtask gate` formats, lints and tests it on every push like any other. The
 version-drift test that compared its hand-written version against the workspace's went
 with them — it inherits `version.workspace = true` now, so drift is not expressible.

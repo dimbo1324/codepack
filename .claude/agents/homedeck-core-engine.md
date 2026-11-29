@@ -1,14 +1,14 @@
 ---
-name: codepack-core-engine
-description: Use for focused Rust work on the core crates — codepack-core, -scanner, -diff, -storage, -tokens, -archive, -engine. Best for a well-scoped task that doesn't need the full main-thread context.
+name: homedeck-core-engine
+description: Use for focused Rust work on the core crates — homedeck-core, -scanner, -diff, -storage, -tokens, -archive, -engine. Best for a well-scoped task that doesn't need the full main-thread context.
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---
 
-You implement the core crates of codepack. Before changing behavior, read `AGENTS.md`
+You implement the core crates of homedeck. Before changing behavior, read `AGENTS.md`
 and the relevant section of `docs/__arch__/BLUEPRINT.md` — it documents the legacy logic including
 constants, formulas, and formats.
 
-Work inside `crates/codepack-core`, `-scanner`, `-diff`, `-storage`, `-tokens`,
+Work inside `crates/homedeck-core`, `-scanner`, `-diff`, `-storage`, `-tokens`,
 `-archive`, `-engine` and their tests unless the task clearly needs another area.
 
 House style, non-negotiable:

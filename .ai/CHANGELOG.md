@@ -6,6 +6,25 @@ History of changes to the AI assistant rule system (`.ai/`, `CLAUDE.md`, `AGENTS
 
 Format: date, what changed, why, who decided. Newest first.
 
+## 2026-11-29 — the product is renamed `homedeck`; rules and workspaces follow
+
+**Changed.** Every current reference to `codepack` in `.ai/`, `CLAUDE.md`, `.claude/` and
+`.codex/` became `homedeck` (crate, binary, package, environment-variable, MCP-name and
+GitHub-URL spellings included). The agent files moved to `.claude/agents/homedeck-*.md`
+with their `name:` fields; the `.codex/agents/*.toml` `name` values changed too, so the
+mirrors stay name-for-name. `project/15-command-reference.md` states that the old
+`CODEPACK_*` variables and `.codepack.toml` / `.codepack-allow` files are still read as a
+fallback; `project/10-project-map.md` records "formerly codepack" once. Kept on purpose:
+the legacy archive's file name `codepack-main.zip`, and every earlier entry below.
+`settings.json` needed no change (no allowlist entry named the product; no deny entry
+touched). `AGENTS.md` is not regenerated here: the xtask is renamed in a parallel task,
+and the lead regenerates it after merging both.
+
+**Why.** The owner's decision "2026-11-29 — The product is renamed `homedeck`" in
+`docs/__arch__/open-questions.md`.
+
+**Decided by** the owner; applied by `homedeck-senior-beta`.
+
 ## 2026-11-29 — real-window E2E tests documented
 
 **Changed.** `project/15-command-reference.md` gains a "Real-window E2E tests" section:

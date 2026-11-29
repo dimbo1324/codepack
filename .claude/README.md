@@ -1,6 +1,6 @@
 # Claude Code Project Configuration
 
-Project-scoped Claude Code configuration for codepack.
+Project-scoped Claude Code configuration for homedeck.
 
 Durable rules live in the shared modules under `.ai/` (universal + project).
 `CLAUDE.md` imports them natively via `@` syntax. Codex consumes the same modules
@@ -20,16 +20,16 @@ it by hand). Subagents should read `AGENTS.md` — it is the compiled single-fil
 Do task-owning work on the main thread; spawn a subagent only for independent work that
 does not need the main thread's full context:
 
-- `codepack-stage-planner` — scope a `docs/__arch__/ROADMAP.md` stage before any code is written:
+- `homedeck-stage-planner` — scope a `docs/__arch__/ROADMAP.md` stage before any code is written:
   boundaries, parity requirements, risks, acceptance criteria.
-- `codepack-core-engine` — core crates: types, scanner, diff, storage, tokens, archive,
+- `homedeck-core-engine` — core crates: types, scanner, diff, storage, tokens, archive,
   orchestrator.
-- `codepack-security` — the security crate: safety modes, redaction, detector.
-- `codepack-reports` — reports and AI context packs.
-- `codepack-desktop-ui` — Tauri shell and frontend.
-- `codepack-quality-reviewer` — review a diff before finalizing it.
-- `codepack-ci-triage` — debug a failing local or CI check.
-- `codepack-repo-maintainer` — formatting, docs upkeep, rule sync, explicit publishing.
+- `homedeck-security` — the security crate: safety modes, redaction, detector.
+- `homedeck-reports` — reports and AI context packs.
+- `homedeck-desktop-ui` — Tauri shell and frontend.
+- `homedeck-quality-reviewer` — review a diff before finalizing it.
+- `homedeck-ci-triage` — debug a failing local or CI check.
+- `homedeck-repo-maintainer` — formatting, docs upkeep, rule sync, explicit publishing.
 
 ## Quality shortcuts
 

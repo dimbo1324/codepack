@@ -24,7 +24,7 @@ first.
 
 ## 2. Planning
 
-For a large or unfamiliar stage, delegate to the `codepack-stage-planner` subagent.
+For a large or unfamiliar stage, delegate to the `homedeck-stage-planner` subagent.
 
 Define: stage boundaries, the parity required against the legacy version, which 🎯 items
 belong here, risks to invariants, and acceptance criteria.
@@ -45,8 +45,8 @@ git checkout -b feat/s<N>-short-description
 Reproduce the legacy behavior first, then add new capability. Facts come from
 `docs/__arch__/BLUEPRINT.md`; when literal precision is needed, use the `legacy-lookup` skill.
 
-Delegate to the specialist subagents: `codepack-core-engine`, `codepack-security`,
-`codepack-reports`, `codepack-desktop-ui`.
+Delegate to the specialist subagents: `homedeck-core-engine`, `homedeck-security`,
+`homedeck-reports`, `homedeck-desktop-ui`.
 
 ## 5. Verification
 
@@ -57,7 +57,7 @@ python dev_tools_scripts_runner.py quality-gate
 If the stage changed how the project is built, checked, formatted, run or cleaned, update
 the matching script under `scripts/` in this same task and run `selftest`.
 
-Run the `code-review` skill or the `codepack-quality-reviewer` subagent before
+Run the `code-review` skill or the `homedeck-quality-reviewer` subagent before
 finalizing.
 
 ## 6. Completion

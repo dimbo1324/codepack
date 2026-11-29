@@ -1,4 +1,4 @@
-# Project-level Codex defaults for codepack.
+# Project-level Codex defaults for homedeck.
 # Personal credentials, plugin authorization and machine-specific absolute paths
 # belong in ~/.codex/config.toml, not in this repository.
 

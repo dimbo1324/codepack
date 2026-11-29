@@ -1,4 +1,4 @@
-name = "codepack-stage-planner"
+name = "homedeck-stage-planner"
 description = "Scopes a ROADMAP stage before code: boundaries, parity requirements, risks, acceptance criteria."
 model_reasoning_effort = "high"
 nickname_candidates = ["Stage Cartographer", "Scope Warden", "Parity Scout"]

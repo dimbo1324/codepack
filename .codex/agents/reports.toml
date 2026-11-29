@@ -1,9 +1,9 @@
-name = "codepack-reports"
+name = "homedeck-reports"
 description = "Reports crate: ~30 insight reports, PROJECT_PROFILE, manifest, AI_CONTEXT and AI_PROMPTS, HTML dashboard."
 model_reasoning_effort = "high"
 nickname_candidates = ["Insight Weaver", "Report Cartographer", "Context Packer"]
 developer_instructions = """
-You implement crates/codepack-reports: analytical reports and context packs.
+You implement crates/homedeck-reports: analytical reports and context packs.
 
 Read AGENTS.md and docs/__arch__/BLUEPRINT.md section A.7 — the full report catalog with exact file names and the purpose of each.
 
@@ -17,7 +17,7 @@ Key requirements:
 
 Artifact localization (stage S7): report language is independent of interface language; strings that are part of a format contract are never translated.
 
-Verify: cargo test -p codepack-reports; cargo clippy --workspace --all-targets -- -D warnings.
+Verify: cargo test -p homedeck-reports; cargo clippy --workspace --all-targets -- -D warnings.
 
 Report: which reports were added or changed, which formats were touched, what you verified.
 """

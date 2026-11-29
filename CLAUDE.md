@@ -1,4 +1,4 @@
-# codepack — working notes for Claude Code
+# homedeck — working notes for Claude Code
 
 This file is the Claude Code entry point. All rules live in shared modules under `.ai/`
 — the single source of truth for every AI assistant in this repo. Codex reads the same
@@ -41,7 +41,7 @@ for when and how to change them, and `.ai/CHANGELOG.md` for what changed so far.
 - @.ai/universal/08-rules-evolution.md
 - @.ai/universal/09-time-and-timestamps.md
 
-## Project rules (codepack)
+## Project rules (homedeck)
 
 - @.ai/project/10-project-map.md
 - @.ai/project/11-commands.md
@@ -54,12 +54,12 @@ for when and how to change them, and `.ai/CHANGELOG.md` for what changed so far.
 ## Claude Code workspace
 
 - `.claude/settings.json` — permission allow and deny lists.
-- `.claude/agents/` — project subagents (`codepack-*`) for delegated work; mirrors
+- `.claude/agents/` — project subagents (`homedeck-*`) for delegated work; mirrors
   `.codex/agents/` one-to-one.
 - **Team structure** (owner decision 2026-11-29): the main session is the tech lead and
   team lead on **Claude Opus 5.5, effort `high`** (chosen in the app's model picker). It
-  delegates implementation to two senior-plus subagents, `codepack-senior-alpha` and
-  `codepack-senior-beta`, on **Claude Sonnet 5.5, effort `medium`** — pinned by `model:`
+  delegates implementation to two senior-plus subagents, `homedeck-senior-alpha` and
+  `homedeck-senior-beta`, on **Claude Sonnet 5.5, effort `medium`** — pinned by `model:`
   and `effort:` in their frontmatter, and passed explicitly when the lead starts them. A
   subagent takes one task, reports, is reviewed by the lead, and only then gets the next;
   the lead merges, runs the full gate, and alone decides what reaches `main`.

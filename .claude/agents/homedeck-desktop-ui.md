@@ -1,5 +1,5 @@
 ---
-name: codepack-desktop-ui
+name: homedeck-desktop-ui
 description: Use for Tauri shell and React/TypeScript frontend work in apps/desktop — commands, progress events, the Pack and System modules, cards, preview tree, themes, i18n.
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---
@@ -23,7 +23,7 @@ Boundaries, non-negotiable:
 Frontend stack: React 19 + TypeScript + Vite + Tailwind CSS v4, state in zustand,
 tests in vitest. The app is a set of modules picked from the top bar — module 1 "Pack"
 (the export product) and module 2 "System" (read-only process and port lists from
-`codepack-system`) — each a horizontal workspace of cards. Two monochrome themes (dark,
+`homedeck-system`) — each a horizontal workspace of cards. Two monochrome themes (dark,
 light) whose palette shifts slightly per module.
 
 Parity feature set inside Pack: the legacy wizard's steps (Project, Settings, Security,
@@ -34,8 +34,8 @@ UI zoom, and RU/EN switching without restart.
 Cross-platform behavior is verified, not assumed: paths, tray, and dialogs differ across
 Windows, macOS, and Linux. Isolate platform branches instead of scattering them.
 
-Verify with `pnpm --filter @codepack/ui typecheck`, `pnpm --filter @codepack/ui lint`,
-`pnpm --filter @codepack/ui test`, and `cargo clippy --workspace --all-targets -- -D
+Verify with `pnpm --filter @homedeck/ui typecheck`, `pnpm --filter @homedeck/ui lint`,
+`pnpm --filter @homedeck/ui test`, and `cargo clippy --workspace --all-targets -- -D
 warnings` (`cargo xtask gate` runs all of them); run `pnpm desktop:dev` for a manual pass
 when available.
 

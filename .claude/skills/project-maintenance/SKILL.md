@@ -1,6 +1,6 @@
 ---
 name: project-maintenance
-description: Use for routine codepack upkeep — formatting, quality gates, rule sync, mirror consistency, state-document updates, and explicitly requested publishing.
+description: Use for routine homedeck upkeep — formatting, quality gates, rule sync, mirror consistency, state-document updates, and explicitly requested publishing.
 ---
 
 # Repository Maintenance

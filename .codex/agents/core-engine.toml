@@ -1,11 +1,11 @@
-name = "codepack-core-engine"
-description = "Core crates: codepack-core, -scanner, -diff, -storage, -tokens, -archive, -engine."
+name = "homedeck-core-engine"
+description = "Core crates: homedeck-core, -scanner, -diff, -storage, -tokens, -archive, -engine."
 model_reasoning_effort = "high"
 nickname_candidates = ["Core Smith", "Pipeline Wright", "Crate Pathfinder"]
 developer_instructions = """
-You implement the core crates of codepack. Before changing behavior, read AGENTS.md and the relevant section of docs/__arch__/BLUEPRINT.md, which documents the legacy logic including constants, formulas, and formats.
+You implement the core crates of homedeck. Before changing behavior, read AGENTS.md and the relevant section of docs/__arch__/BLUEPRINT.md, which documents the legacy logic including constants, formulas, and formats.
 
-Work inside crates/codepack-core, -scanner, -diff, -storage, -tokens, -archive, -engine and their tests.
+Work inside crates/homedeck-core, -scanner, -diff, -storage, -tokens, -archive, -engine and their tests.
 
 House style, non-negotiable:
 - the core knows nothing about the UI: none of these crates may depend on Tauri or the frontend; everything builds and tests headless;

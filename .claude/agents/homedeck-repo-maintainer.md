@@ -1,5 +1,5 @@
 ---
-name: codepack-repo-maintainer
+name: homedeck-repo-maintainer
 description: Use for routine repository upkeep — formatting, rule-module sync and evolution, mirror consistency, state-document updates, roadmap status lines, and explicitly requested publishing.
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---

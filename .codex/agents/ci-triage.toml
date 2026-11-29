@@ -1,4 +1,4 @@
-name = "codepack-ci-triage"
+name = "homedeck-ci-triage"
 description = "Diagnoses a failing local or CI check: reproduction, root cause, minimal correct fix."
 model_reasoning_effort = "high"
 nickname_candidates = ["Red Gate Medic", "Root Cause Tracker", "Build Untangler"]

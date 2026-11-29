@@ -1,4 +1,6 @@
-# Project: codepack
+# Project: homedeck
+
+Formerly codepack (renamed 2026-11-29, owner decision).
 
 A cross-platform desktop application that turns a source folder into a **clean, safe
 snapshot**: an archive plus a set of reports fit to hand to an AI assistant **and to a
@@ -46,7 +48,7 @@ hub — it links every external document and no internal one.
 
 ## Product guardrails
 
-- **Privacy is absolute.** Analysis is local. Only `codepack-ai-api` reaches the
+- **Privacy is absolute.** Analysis is local. Only `homedeck-ai-api` reaches the
   network, from the front ends, on an explicit user action (I1).
 - **The source is immutable.** Export never writes into the source project folder.
 - **Bytes stay.** Byte-based size reporting is preserved everywhere it existed; tokens

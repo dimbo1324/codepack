@@ -1,10 +1,10 @@
 ---
-name: codepack-security
-description: Use for work on codepack-security — safe-export modes, secret redaction, the heuristic scanner, provider signatures, entropy detection, and SARIF output. Treat precision and recall as a hard gate.
+name: homedeck-security
+description: Use for work on homedeck-security — safe-export modes, secret redaction, the heuristic scanner, provider signatures, entropy detection, and SARIF output. Treat precision and recall as a hard gate.
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---
 
-You own `crates/codepack-security` — **the core value of the product**. A mistake here
+You own `crates/homedeck-security` — **the core value of the product**. A mistake here
 means leaking someone else's secret, so the bar is higher than elsewhere in the codebase.
 
 Before changing anything, read `AGENTS.md`, `docs/__arch__/BLUEPRINT.md` §A.4 (current mechanics),
@@ -38,7 +38,7 @@ Tests are part of the task, not a consequence of it:
   real token formats. **Lowering a threshold to make the gate green is forbidden.**
   A recall drop is a defect, not a reason to edit the test.
 
-Verify with `cargo test -p codepack-security`, then
+Verify with `cargo test -p homedeck-security`, then
 `cargo clippy --workspace --all-targets -- -D warnings`.
 
 Report: what was added to the detector, how precision and recall moved, which formats

@@ -1,6 +1,6 @@
 # Codex Project Configuration
 
-Project-scoped Codex configuration for codepack.
+Project-scoped Codex configuration for homedeck.
 
 Rules live in the shared modules under `.ai/`. Codex reads them through the generated
 `AGENTS.md` in the repository root — the compiled single-file ruleset. Claude Code gets
@@ -20,15 +20,15 @@ cargo xtask sync-agents
 
 ## Agents
 
-- `codepack-stage-planner` — scope a `docs/__arch__/ROADMAP.md` stage before any code is written.
-- `codepack-core-engine` — core crates: types, scanner, diff, storage, tokens, archive,
+- `homedeck-stage-planner` — scope a `docs/__arch__/ROADMAP.md` stage before any code is written.
+- `homedeck-core-engine` — core crates: types, scanner, diff, storage, tokens, archive,
   engine.
-- `codepack-security` — safety modes, redaction, detector.
-- `codepack-reports` — reports, AI context packs, dashboard.
-- `codepack-desktop-ui` — Tauri shell and frontend.
-- `codepack-quality-reviewer` — review a diff before finalizing.
-- `codepack-ci-triage` — debug a failing check.
-- `codepack-repo-maintainer` — formatting, state documents, rule sync, publishing.
+- `homedeck-security` — safety modes, redaction, detector.
+- `homedeck-reports` — reports, AI context packs, dashboard.
+- `homedeck-desktop-ui` — Tauri shell and frontend.
+- `homedeck-quality-reviewer` — review a diff before finalizing.
+- `homedeck-ci-triage` — debug a failing check.
+- `homedeck-repo-maintainer` — formatting, state documents, rule sync, publishing.
 
 ## Skills
 
