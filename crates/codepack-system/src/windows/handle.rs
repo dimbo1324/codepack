@@ -12,7 +12,13 @@ impl OwnedHandle {
     /// `None` for the two values Win32 uses to report failure. The caller passes a
     /// handle it was just given and nobody else will close.
     pub(super) fn new(handle: HANDLE) -> Option<Self> {
-        (!handle.is_null() && handle != INVALID_HANDLE_VALUE).then_some(Self(handle))
+        // The guard must not even be constructed for a failure value: dropping it would
+        // call `CloseHandle` and overwrite the error the failed call left behind.
+        if handle.is_null() || handle == INVALID_HANDLE_VALUE {
+            None
+        } else {
+            Some(Self(handle))
+        }
     }
 
     pub(super) fn raw(&self) -> HANDLE {
@@ -62,6 +68,8 @@ pub(super) fn struct_size<T>() -> u32 {
 
 #[cfg(test)]
 mod tests {
+    use windows_sys::Win32::Foundation::{ERROR_ACCESS_DENIED, SetLastError};
+
     use super::*;
 
     #[test]
@@ -73,8 +81,12 @@ mod tests {
     }
 
     #[test]
-    fn failure_values_are_not_handles() {
-        assert!(OwnedHandle::new(std::ptr::null_mut()).is_none());
-        assert!(OwnedHandle::new(INVALID_HANDLE_VALUE).is_none());
+    fn failure_values_are_not_handles_and_keep_the_last_error() {
+        for failure in [std::ptr::null_mut(), INVALID_HANDLE_VALUE] {
+            // SAFETY: sets this thread's last-error value and nothing else.
+            unsafe { SetLastError(ERROR_ACCESS_DENIED) };
+            assert!(OwnedHandle::new(failure).is_none());
+            assert_eq!(last_error_code(), ERROR_ACCESS_DENIED);
+        }
     }
 }

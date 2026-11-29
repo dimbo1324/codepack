@@ -7,10 +7,10 @@ use windows_sys::Win32::Foundation::{
     ERROR_ACCESS_DENIED, ERROR_INVALID_PARAMETER, FALSE, WAIT_OBJECT_0, WAIT_TIMEOUT,
 };
 use windows_sys::Win32::System::Threading::{
-    BELOW_NORMAL_PRIORITY_CLASS, GetPriorityClass, IDLE_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS,
-    OpenProcess, PROCESS_ACCESS_RIGHTS, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
-    PROCESS_SUSPEND_RESUME, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE, SetPriorityClass,
-    TerminateProcess, WaitForSingleObject,
+    BELOW_NORMAL_PRIORITY_CLASS, GetPriorityClass, GetProcessId, IDLE_PRIORITY_CLASS,
+    NORMAL_PRIORITY_CLASS, OpenProcess, PROCESS_ACCESS_RIGHTS, PROCESS_QUERY_LIMITED_INFORMATION,
+    PROCESS_SET_INFORMATION, PROCESS_SUSPEND_RESUME, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
+    SetPriorityClass, TerminateProcess, WaitForSingleObject,
 };
 
 use super::handle::{OwnedHandle, last_error_code, os_error};
@@ -43,7 +43,7 @@ fn rights(action: ProcessAction) -> PROCESS_ACCESS_RIGHTS {
 fn open(pid: u32, rights: PROCESS_ACCESS_RIGHTS) -> Result<OwnedHandle, ActionError> {
     // SAFETY: no pointer arguments; the returned handle is checked and owned below.
     let raw = unsafe { OpenProcess(rights, FALSE, pid) };
-    OwnedHandle::new(raw).ok_or_else(|| match last_error_code() {
+    let process = OwnedHandle::new(raw).ok_or_else(|| match last_error_code() {
         // What `OpenProcess` reports for a pid nothing is using.
         ERROR_INVALID_PARAMETER => ActionError::NotFound { pid },
         ERROR_ACCESS_DENIED => ActionError::AccessDenied { pid },
@@ -51,7 +51,14 @@ fn open(pid: u32, rights: PROCESS_ACCESS_RIGHTS) -> Result<OwnedHandle, ActionEr
             call: "OpenProcess",
             source: os_error(code),
         },
-    })
+    })?;
+    // `OpenProcess` ignores the low two bits of a pid, so a number that names no
+    // process can still open its neighbour.
+    // SAFETY: `process` is a live handle with query access.
+    if unsafe { GetProcessId(process.raw()) } != pid {
+        return Err(ActionError::NotFound { pid });
+    }
+    Ok(process)
 }
 
 pub(crate) fn pin(pid: u32, action: ProcessAction) -> Result<Pinned, ActionError> {
@@ -184,6 +191,29 @@ mod tests {
             );
         }
         assert_eq!(priority_change(ProcessAction::Kill, high), None);
+    }
+
+    #[test]
+    fn a_pid_nothing_is_using_is_not_found() {
+        // Pid 0 is never openable, and pids are multiples of four, so neither of the
+        // others can exist.
+        for pid in [0, u32::MAX - 2, 3_999_999_999] {
+            let failure = pin(pid, ProcessAction::Kill).map(|_| ()).unwrap_err();
+            assert_eq!(failure.code(), "not_found", "{pid}: {failure}");
+        }
+    }
+
+    #[test]
+    fn a_neighbouring_number_does_not_open_a_process() {
+        let me = std::process::id();
+        // Opening only: nothing is performed on the handle.
+        assert!(pin(me, ProcessAction::RequestClose).is_ok());
+        for pid in [me + 1, me + 2, me + 3] {
+            let failure = pin(pid, ProcessAction::RequestClose)
+                .map(|_| ())
+                .unwrap_err();
+            assert_eq!(failure.code(), "not_found", "{pid}: {failure}");
+        }
     }
 
     #[test]
