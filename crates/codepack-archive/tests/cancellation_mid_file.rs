@@ -6,11 +6,15 @@
 //! opt-in rule for heavy tests, run in the same weekly job as `large_file_scan`
 //! (`.github/workflows/perf-smoke-weekly.yml`).
 
-use std::io::Write;
-use std::path::PathBuf;
-use std::time::Duration;
+mod support;
 
-use codepack_archive::{ArchiveError, ArchiveFormat, pack_files};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use codepack_archive::{
+    ArchiveError, ArchiveFormat, ArchiveOptions, build_final_archives, pack_files,
+};
 use codepack_core::CancellationToken;
 
 /// Large enough that `io::copy`/`push_archive_entry` runs through many internal
@@ -88,5 +92,102 @@ fn cancelling_mid_copy_of_the_sole_member_interrupts_it_and_leaves_no_archive() 
             !staging.exists(),
             "{format:?}: the staging file must be removed"
         );
+    }
+}
+
+/// The largest file under `dir` (non-recursive), in bytes; 0 when there is none. Sized
+/// through the path rather than the directory entry, which NTFS updates only once the
+/// writer closes the file.
+fn largest_file_in(dir: &Path) -> u64 {
+    std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|entry| std::fs::metadata(entry.path()).ok())
+        .filter(|meta| meta.is_file())
+        .map(|meta| meta.len())
+        .max()
+        .unwrap_or(0)
+}
+
+/// Cancels once some archive under `watch_dir` has grown past 1 MiB — which only the
+/// part holding the huge member can do — so the cancel lands while that member is still
+/// being copied, however fast or slow the machine is.
+fn cancel_when_archive_is_growing(
+    watch_dir: PathBuf,
+    cancel: CancellationToken,
+) -> std::thread::JoinHandle<()> {
+    std::thread::spawn(move || {
+        let deadline = Instant::now() + Duration::from_secs(120);
+        while Instant::now() < deadline && largest_file_in(&watch_dir) <= 1024 * 1024 {
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        cancel.cancel();
+    })
+}
+
+fn archives_in(dir: &Path, format: ArchiveFormat) -> Vec<PathBuf> {
+    std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|ext| ext == format.extension())
+        })
+        .collect()
+}
+
+#[test]
+#[ignore = "writes a 64 MiB fixture file and exports it four times; run explicitly or in the weekly job"]
+fn cancelling_mid_copy_during_an_export_leaves_no_half_written_archive() {
+    for format in [ArchiveFormat::Zip, ArchiveFormat::SevenZip] {
+        for split in [false, true] {
+            let temp = tempfile::tempdir().unwrap();
+            let paths = support::make_paths(temp.path(), "demo");
+            std::fs::create_dir_all(&paths.staging_dir).unwrap();
+            support::write_file(&paths.staging_dir, "manifest.json", b"{}");
+            write_huge_file(&paths.staging_dir.join("huge.bin"));
+
+            let options = ArchiveOptions {
+                include_project: true,
+                part_limit_bytes: if split {
+                    1024 * 1024
+                } else {
+                    4 * 1024 * 1024 * 1024
+                },
+                format,
+            };
+            let cancel = CancellationToken::new();
+            let watch_dir = if split {
+                paths.archive_set_dir.clone()
+            } else {
+                temp.path().to_path_buf()
+            };
+            let canceller = cancel_when_archive_is_growing(watch_dir, cancel.clone());
+            let result = build_final_archives(&paths, &options, &cancel, &mut |_, _| {})
+                .unwrap_or_else(|error| panic!("{format:?} split={split}: {error:?}"));
+            canceller.join().unwrap();
+
+            assert!(cancel.is_cancelled());
+            assert!(!paths.final_zip.exists(), "{format:?} split={split}");
+            for archive in &result.archives {
+                let size = std::fs::metadata(archive).map(|m| m.len());
+                assert!(
+                    size.is_ok_and(|size| size < 1024 * 1024),
+                    "{format:?} split={split}: {archive:?} holds the interrupted member"
+                );
+            }
+            let on_disk = archives_in(&paths.archive_set_dir, format);
+            assert_eq!(
+                on_disk.len(),
+                result.archives.len(),
+                "{format:?} split={split}: an archive the result does not list is a                  half-written one"
+            );
+            if !split {
+                assert!(result.archives.is_empty(), "{format:?}");
+            }
+        }
     }
 }

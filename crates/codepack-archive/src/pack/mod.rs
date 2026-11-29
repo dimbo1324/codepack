@@ -20,7 +20,7 @@
 //!
 //! [`build_final_archives`]: crate::build_final_archives
 
-mod cancellable;
+pub(crate) mod cancellable;
 mod sevenz;
 mod zip_writer;
 

@@ -16,6 +16,7 @@ use crate::entry::{ArchiveEntry, collect_entries};
 use crate::error::{ArchiveError, Result};
 use crate::format::ArchiveFormat;
 use crate::options::ArchiveOptions;
+use crate::pack::cancellable::{CancellableRead, copy_failure};
 use crate::plan::{
     ArchivePlan, plan_archive, plan_logical_parts, predicted_result_for_plan, sort_entries,
 };
@@ -27,7 +28,8 @@ fn file_size_or_zero(path: &Path) -> u64 {
 }
 
 /// Writes one archive (the whole bundle, or one part of a split set) in the requested
-/// container.
+/// container. `None` means a cancellation interrupted a member part-way: the partial file
+/// has been removed, so nothing half-written is left at `archive_path`.
 ///
 /// Split into a dispatcher plus a per-format writer rather than one function with a
 /// `match` inside its loop: the two containers have genuinely different writer APIs, and
@@ -38,7 +40,7 @@ fn write_archive(
     entries: &[ArchiveEntry],
     format: ArchiveFormat,
     cancel: &CancellationToken,
-) -> Result<u32> {
+) -> Result<Option<u32>> {
     let rar_tool = format.ensure_available()?;
     if let Some(parent) = archive_path.parent() {
         std::fs::create_dir_all(parent).map_err(|source| ArchiveError::Write {
@@ -46,10 +48,17 @@ fn write_archive(
             source,
         })?;
     }
-    match (format, rar_tool) {
+    let written = match (format, rar_tool) {
         (ArchiveFormat::SevenZip, _) => write_seven_zip(archive_path, entries, cancel),
         (ArchiveFormat::Rar, Some(tool)) => write_rar_archive(&tool, archive_path, entries, cancel),
         _ => write_zip(archive_path, entries, cancel),
+    };
+    match written {
+        Err(ArchiveError::Cancelled) => {
+            let _ = std::fs::remove_file(archive_path);
+            Ok(None)
+        }
+        other => other.map(Some),
     }
 }
 
@@ -104,11 +113,13 @@ fn write_seven_zip(
         writer
             .push_archive_entry(
                 sevenz_rust2::ArchiveEntry::from_path(&entry.path, arcname),
-                Some(std::io::BufReader::new(file)),
+                Some(std::io::BufReader::new(CancellableRead::new(file, cancel))),
             )
-            .map_err(|source| ArchiveError::SevenZip {
-                path: entry.path.clone(),
-                source,
+            .map_err(|source| {
+                copy_failure(cancel, || ArchiveError::SevenZip {
+                    path: entry.path.clone(),
+                    source,
+                })
             })?;
         count += 1;
     }
@@ -152,7 +163,7 @@ fn write_zip(
         // Opened before the member is started so its mode can be recorded in the header:
         // without it every extracted file is 0644 and a project's scripts come back
         // unable to run. See `crate::unix_mode`.
-        let mut source_file =
+        let source_file =
             std::fs::File::open(&entry.path).map_err(|source| ArchiveError::Read {
                 path: entry.path.clone(),
                 source,
@@ -167,10 +178,14 @@ fn write_zip(
                 path: entry.path.clone(),
                 source,
             })?;
-        std::io::copy(&mut source_file, &mut writer).map_err(|source| ArchiveError::Write {
-            path: entry.path.clone(),
-            source,
-        })?;
+        std::io::copy(&mut CancellableRead::new(source_file, cancel), &mut writer).map_err(
+            |source| {
+                copy_failure(cancel, || ArchiveError::Write {
+                    path: entry.path.clone(),
+                    source,
+                })
+            },
+        )?;
         count += 1;
     }
     // Flushed explicitly rather than on drop: the writer is buffered now, and a flush
@@ -338,13 +353,14 @@ pub fn build_final_archives(
     }
 
     if !plan.split {
-        let count = write_archive(
+        let written = write_archive(
             &paths.final_zip,
             &plan.parts[0].entries,
             options.format,
             cancel,
         )?;
-        if cancel.is_cancelled() {
+        let count = written.unwrap_or(0);
+        if written.is_none() || cancel.is_cancelled() {
             let archives = if paths.final_zip.exists() {
                 vec![paths.final_zip.clone()]
             } else {
@@ -426,7 +442,10 @@ pub fn build_final_archives(
         }
         let archive_name = part_archive_name(paths, part.index, &part.group_hint, options.format);
         let archive_path = paths.archive_set_dir.join(&archive_name);
-        let count = write_archive(&archive_path, &part.entries, options.format, cancel)?;
+        let Some(count) = write_archive(&archive_path, &part.entries, options.format, cancel)?
+        else {
+            break;
+        };
         result.archives.push(archive_path.clone());
         result.file_count += count;
 

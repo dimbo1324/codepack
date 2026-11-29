@@ -7,13 +7,13 @@ use codepack_core::CancellationToken;
 
 use crate::error::ArchiveError;
 
-pub(super) struct CancellableRead<'a, R> {
+pub(crate) struct CancellableRead<'a, R> {
     inner: R,
     cancel: &'a CancellationToken,
 }
 
 impl<'a, R> CancellableRead<'a, R> {
-    pub(super) fn new(inner: R, cancel: &'a CancellationToken) -> Self {
+    pub(crate) fn new(inner: R, cancel: &'a CancellationToken) -> Self {
         Self { inner, cancel }
     }
 }
@@ -29,7 +29,7 @@ impl<R: Read> Read for CancellableRead<'_, R> {
 }
 
 /// What a failed copy of one member means: the run was cancelled, or the copy failed.
-pub(super) fn copy_failure(
+pub(crate) fn copy_failure(
     cancel: &CancellationToken,
     fallback: impl FnOnce() -> ArchiveError,
 ) -> ArchiveError {
