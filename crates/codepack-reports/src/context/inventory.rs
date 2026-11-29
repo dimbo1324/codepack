@@ -15,7 +15,7 @@ use std::collections::BTreeSet;
 
 use codepack_scanner::ExportPlan;
 
-use crate::paths::{extension_key, file_name_of};
+use crate::paths::extension_key;
 
 /// `LANGUAGE_BY_EXTENSION`, ported verbatim from legacy `constants.py`.
 const LANGUAGE_BY_EXTENSION: &[(&str, &str)] = &[
@@ -272,15 +272,6 @@ impl Inventory {
             by_language,
         }
     }
-}
-
-/// True when any included file's final path segment matches `predicate` (case
-/// already lowered by the caller where relevant).
-pub fn any_file_name(inventory: &Inventory, mut predicate: impl FnMut(&str) -> bool) -> bool {
-    inventory
-        .files
-        .iter()
-        .any(|file| predicate(&file_name_of(&file.relative_path).to_lowercase()))
 }
 
 #[cfg(test)]
