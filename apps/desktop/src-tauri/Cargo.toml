@@ -65,6 +65,9 @@ tauri-plugin-dialog.workspace = true
 tauri-plugin-opener.workspace = true
 tauri-plugin-single-instance.workspace = true
 
+[target.'cfg(unix)'.dependencies]
+signal-hook.workspace = true
+
 [dev-dependencies]
 # Test-only: the mock runtime, so the IPC tests can call commands with the argument
 # spellings the webview sends without opening a window.

@@ -39,6 +39,8 @@ pub mod commands;
 pub mod dto;
 pub mod error;
 pub mod shutdown;
+#[cfg(unix)]
+mod signals;
 pub mod state;
 mod tray;
 pub mod tree;
@@ -109,6 +111,11 @@ pub fn run() {
                 });
             if let Err(error) = recovery {
                 eprintln!("codepack: paused processes were not looked for: {error}");
+            }
+
+            #[cfg(unix)]
+            if let Err(error) = signals::install(app.handle()) {
+                eprintln!("codepack: SIGTERM, SIGINT and SIGHUP are not handled: {error}");
             }
             Ok(())
         })

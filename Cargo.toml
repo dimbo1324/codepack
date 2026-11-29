@@ -142,6 +142,11 @@ tauri-plugin-opener = "2"
 # means a named mutex plus an IPC channel to hand the activation to the first process —
 # platform code that this plugin, maintained alongside Tauri itself, already owns.
 tauri-plugin-single-instance = "2"
+# Desktop shell, Unix only: turns SIGTERM/SIGINT/SIGHUP into the ordinary exit path, so
+# a pause codepack placed on another process is lifted when the session ends or the
+# terminal that started the app closes. The safe wrapper over `signal-hook-registry`,
+# already in the graph; it keeps the handler's `unsafe` out of our code.
+signal-hook = "0.4"
 # S11: watch mode (BLUEPRINT §A.10). Cross-platform filesystem notifications with no
 # network capability; the same crate `cargo watch` and `rust-analyzer` use.
 notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
