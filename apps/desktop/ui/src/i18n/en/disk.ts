@@ -28,7 +28,7 @@ export const diskEn = {
   "disk.scan.none": "Nothing scanned yet",
   "disk.scan.noneText": "Choose a folder to see where its space went.",
   "disk.trail": "Scanned folders",
-  "disk.files": "{count} files",
+  "disk.files": "files: {count}",
   "disk.stat.size": "Total size",
   "disk.stat.files": "Files",
   "disk.stat.unreadable": "Unreadable",

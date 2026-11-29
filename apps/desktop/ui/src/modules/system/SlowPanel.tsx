@@ -1,4 +1,3 @@
-import { Lock } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 
 import type { ProcessSample } from "@/api/types";
@@ -90,9 +89,6 @@ function TopList({ title, empty, items, share, value }: TopListProps) {
                   }}
                 >
                   <span className="flex items-center gap-2 text-[length:var(--text-sm)]">
-                    {target.protection && (
-                      <Lock className="size-3 shrink-0 text-fg-3" aria-hidden />
-                    )}
                     <span className="min-w-0 flex-1 truncate font-medium">{process.name}</span>
                     <span className="num text-[length:var(--text-2xs)] text-fg-3">
                       PID {process.pid}

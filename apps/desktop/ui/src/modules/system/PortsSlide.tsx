@@ -91,7 +91,7 @@ export function PortsSlide() {
       </div>
       <Panel
         className="flex min-h-[320px] flex-1 flex-col overflow-x-auto"
-        bodyClassName="flex min-h-0 min-w-[880px] flex-1 flex-col gap-0 p-0"
+        bodyClassName="flex min-h-0 min-w-[700px] flex-1 flex-col gap-0 p-0"
       >
         <div role="row" className={`data-head ${PORT_COLUMNS}`}>
           <SortHeader

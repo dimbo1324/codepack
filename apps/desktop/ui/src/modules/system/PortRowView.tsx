@@ -10,7 +10,7 @@ import { focusProcess } from "@/store/system";
 import { Badge } from "@/ui/layout";
 
 export const PORT_COLUMNS =
-  "grid-cols-[56px_minmax(130px,1.2fr)_minmax(130px,1.2fr)_100px_62px_minmax(100px,1fr)_150px]";
+  "grid-cols-[50px_minmax(110px,1.2fr)_minmax(100px,1.2fr)_92px_52px_minmax(90px,1fr)_132px]";
 
 interface PortRowViewProps {
   port: PortInfo;

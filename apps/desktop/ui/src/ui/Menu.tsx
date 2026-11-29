@@ -17,7 +17,7 @@ export interface MenuItem {
 
 interface MenuProps {
   label: string;
-  anchor: { top: number; bottom: number; right: number };
+  anchor: { top: number; bottom: number; left: number; right: number };
   items: ReadonlyArray<MenuItem>;
   header?: ReactNode;
   closeLabel: string;
@@ -42,9 +42,13 @@ export function Menu({ label, anchor, items, header, closeLabel, onClose }: Menu
     const { offsetWidth: width, offsetHeight: height } = element;
     const below = anchor.bottom + GAP;
     const fitsBelow = below + height <= window.innerHeight - MARGIN;
+    // Hangs from the control's right edge, or from its left one where that would leave
+    // the window.
+    const fromRight = anchor.right - width;
+    const preferred = fromRight < MARGIN ? anchor.left : fromRight;
     setPlace({
       top: fitsBelow ? below : Math.max(MARGIN, anchor.top - GAP - height),
-      left: Math.max(MARGIN, Math.min(anchor.right - width, window.innerWidth - width - MARGIN)),
+      left: Math.max(MARGIN, Math.min(preferred, window.innerWidth - width - MARGIN)),
     });
   }, [anchor]);
 

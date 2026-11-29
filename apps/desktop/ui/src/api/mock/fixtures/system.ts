@@ -33,6 +33,8 @@ const BOOT_EPOCH_MS = 1_790_000_000_000;
 const OWN_INDEX = 2;
 const OTHER_USER_EVERY = 97;
 const UNIDENTIFIED_INDEX = 191;
+/** One process in this many ticks over at a trace of processor use. */
+const IDLE_EVERY = 53;
 
 /** The busy processes: list index to processor share, memory and disk rate. */
 const HEAVY: Record<number, { cpu: number; memoryMb: number; writeMb: number }> = {
@@ -80,7 +82,7 @@ export function mockProcesses(seed = 7): ProcessSample[] {
     const memory = heavy
       ? heavy.memoryMb * BYTES_PER_MB
       : Math.floor(next() ** 3 * MAX_SMALL_MEMORY_MB * BYTES_PER_MB);
-    const idle = index % 11 === 0 ? Math.round(next() * 4) / 10 : 0;
+    const idle = index % IDLE_EVERY === 0 ? Math.round(next() * 4) / 10 : 0;
     // Every third process hangs below an earlier one, so there are trees to end.
     const parentIndex = index % 3 === 0 && index > 3 ? index - 3 : Math.floor(next() * index);
     const unidentified = index === UNIDENTIFIED_INDEX;

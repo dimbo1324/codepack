@@ -1,5 +1,3 @@
-import { Lock } from "lucide-react";
-
 import { useLanguage, useT } from "@/i18n/useT";
 import { formatBytes, formatCount, formatPercent, formatRate } from "@/lib/format";
 import { isHeavyCpu, isHeavyDisk, isHeavyMemory } from "@/lib/heavy";
@@ -10,7 +8,7 @@ import { HeavyValue } from "./HeavyValue";
 import { ProcessActionButton } from "./ProcessActionButton";
 
 export const PROCESS_COLUMNS =
-  "grid-cols-[minmax(130px,1.2fr)_56px_56px_54px_78px_74px_74px_46px_46px_minmax(80px,1.4fr)_28px]";
+  "grid-cols-[28px_minmax(130px,1.2fr)_50px_50px_52px_78px_88px_88px_42px_42px_minmax(56px,1.4fr)]";
 
 export function ProcessRowView({ process, focused }: { process: ProcessRow; focused: boolean }) {
   const t = useT();
@@ -28,14 +26,11 @@ export function ProcessRowView({ process, focused }: { process: ProcessRow; focu
       data-pid={process.pid}
       data-focused={focused}
     >
-      <span className="cell flex items-center gap-1 font-medium" title={process.name}>
-        {target.protection && (
-          <span title={t(`system.protection.${target.protection}`)} className="shrink-0">
-            <Lock className="size-3 text-fg-3" aria-hidden />
-            <span className="sr-only">{t(`system.protection.${target.protection}`)}</span>
-          </span>
-        )}
-        <span className="truncate">{process.name}</span>
+      <span className="flex justify-center">
+        <ProcessActionButton target={target} />
+      </span>
+      <span className="cell font-medium" title={process.name}>
+        {process.name}
       </span>
       <span className="cell num text-right">{process.pid}</span>
       <span className="cell num text-right text-fg-2">{process.parent_pid ?? none}</span>
@@ -68,9 +63,6 @@ export function ProcessRowView({ process, focused }: { process: ProcessRow; focu
         title={process.exe_path ?? undefined}
       >
         {process.exe_path ?? none}
-      </span>
-      <span className="flex justify-end">
-        <ProcessActionButton target={target} />
       </span>
     </div>
   );

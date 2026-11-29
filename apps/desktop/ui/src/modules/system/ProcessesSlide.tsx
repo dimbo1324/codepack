@@ -94,9 +94,12 @@ export function ProcessesSlide() {
       <p className="text-[length:var(--text-xs)] text-fg-3">{t("system.network.note")}</p>
       <Panel
         className="flex min-h-[320px] flex-1 flex-col overflow-x-auto"
-        bodyClassName="flex min-h-0 min-w-[1000px] flex-1 flex-col gap-0 p-0"
+        bodyClassName="flex min-h-0 min-w-[880px] flex-1 flex-col gap-0 p-0"
       >
         <div role="row" className={`data-head ${PROCESS_COLUMNS}`}>
+          <span role="columnheader">
+            <span className="sr-only">{t("system.column.actions")}</span>
+          </span>
           {COLUMNS.map((column) => (
             <SortHeader
               key={column.key}
@@ -108,9 +111,6 @@ export function ProcessesSlide() {
               align={column.numeric ? "right" : "left"}
             />
           ))}
-          <span role="columnheader" className="sr-only">
-            {t("system.column.actions")}
-          </span>
         </div>
         {rows.length === 0 ? (
           <p className="p-4 text-[length:var(--text-sm)] text-fg-3">{t("system.empty")}</p>
