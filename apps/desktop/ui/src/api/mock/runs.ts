@@ -1,4 +1,4 @@
-import type { ExportReport, SafetyMode, SanitizeReport, SingleFileFinishedEvent } from "../types";
+import type { ExportReport, SanitizeReport } from "../types";
 import { MOCK_PROJECT } from "./fixtures";
 
 type Emit = (event: string, payload: unknown) => void;
@@ -13,8 +13,6 @@ const PIPELINE = [
   "manifest",
   "archive",
 ];
-const SINGLE_FILE_TOTAL = 20;
-const BYTES_PER_FILE = 4_096;
 const SANITIZE_DELAY_TICKS = 6;
 const ASK_DELAY_TICKS = 8;
 
@@ -67,37 +65,6 @@ export function createRunSimulator(emit: Emit, tickMs: number) {
         step_finished: true,
       });
       step += 1;
-      later(1, tick);
-    };
-    later(1, tick);
-    return runId;
-  }
-
-  function startSingleFile(outputPath: string, safetyMode: SafetyMode): string {
-    const runId = nextId("onefile");
-    let done = 0;
-    const finish = (wasCancelled: boolean) => {
-      const event: SingleFileFinishedEvent = {
-        run_id: runId,
-        ok: !wasCancelled,
-        cancelled: wasCancelled,
-        error: null,
-        output_path: wasCancelled ? null : outputPath,
-        files_written: done,
-        skipped_binary: 2,
-        skipped_too_large: 1,
-        skipped_unreadable: 0,
-        excluded_by_plan: safetyMode === "full" ? 0 : 3,
-        redacted_substitutions: safetyMode === "full" ? 0 : 2,
-        output_bytes: done * BYTES_PER_FILE,
-      };
-      emit("onefile:finished", event);
-    };
-    const tick = () => {
-      if (cancelled.has(runId)) return finish(true);
-      if (done >= SINGLE_FILE_TOTAL) return finish(false);
-      done += 1;
-      emit("onefile:progress", { run_id: runId, done, total: SINGLE_FILE_TOTAL });
       later(1, tick);
     };
     later(1, tick);
@@ -186,7 +153,6 @@ export function createRunSimulator(emit: Emit, tickMs: number) {
 
   return {
     startExport,
-    startSingleFile,
     startSanitize,
     startAsk,
     cancel: (runId: string) => {
