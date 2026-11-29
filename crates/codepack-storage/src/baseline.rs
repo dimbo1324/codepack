@@ -1,5 +1,7 @@
-//! [`latest_snapshot`]: the read side of the `last_export` diff mode's baseline
-//! lookup. Ordered strictly by `created_at DESC` (ties broken by `id DESC`, the
+//! The read side of snapshots: [`latest_snapshot`], the `last_export` diff mode's
+//! baseline lookup, and [`snapshot_for_run`], one run's own snapshot.
+//!
+//! [`latest_snapshot`] is ordered strictly by `created_at DESC` (ties broken by `id DESC`, the
 //! insertion order) — no other filtering. Invariant I6 is enforced entirely on the
 //! write side ([`crate::run::record_export_run`]): a cancelled/failed *new* run never
 //! creates a `snapshot` row in the first place, so this simple "give me the newest
@@ -15,25 +17,51 @@ pub fn latest_snapshot(
     conn: &Connection,
     project_id: i64,
 ) -> Result<Option<(StoredSnapshot, Vec<StoredSnapshotFile>)>> {
+    snapshot_where(
+        conn,
+        "SELECT id, project_id, run_id, created_at, file_count, bytes_total
+         FROM snapshot
+         WHERE project_id = ?1
+         ORDER BY created_at DESC, id DESC
+         LIMIT 1",
+        project_id,
+    )
+}
+
+/// The snapshot one export run recorded. `None` for a run that recorded none (it failed
+/// or was cancelled), for one pruned by retention, and for an unknown id.
+pub fn snapshot_for_run(
+    conn: &Connection,
+    run_id: i64,
+) -> Result<Option<(StoredSnapshot, Vec<StoredSnapshotFile>)>> {
+    snapshot_where(
+        conn,
+        "SELECT id, project_id, run_id, created_at, file_count, bytes_total
+         FROM snapshot
+         WHERE run_id = ?1
+         ORDER BY id DESC
+         LIMIT 1",
+        run_id,
+    )
+}
+
+/// The single snapshot `sql` selects for `key`, with its files in path order.
+fn snapshot_where(
+    conn: &Connection,
+    sql: &str,
+    key: i64,
+) -> Result<Option<(StoredSnapshot, Vec<StoredSnapshotFile>)>> {
     let snapshot = conn
-        .query_row(
-            "SELECT id, project_id, run_id, created_at, file_count, bytes_total
-             FROM snapshot
-             WHERE project_id = ?1
-             ORDER BY created_at DESC, id DESC
-             LIMIT 1",
-            params![project_id],
-            |row| {
-                Ok(StoredSnapshot {
-                    id: row.get(0)?,
-                    project_id: row.get(1)?,
-                    run_id: row.get(2)?,
-                    created_at: row.get(3)?,
-                    file_count: row.get(4)?,
-                    bytes_total: row.get(5)?,
-                })
-            },
-        )
+        .query_row(sql, params![key], |row| {
+            Ok(StoredSnapshot {
+                id: row.get(0)?,
+                project_id: row.get(1)?,
+                run_id: row.get(2)?,
+                created_at: row.get(3)?,
+                file_count: row.get(4)?,
+                bytes_total: row.get(5)?,
+            })
+        })
         .optional()?;
 
     let Some(snapshot) = snapshot else {
@@ -94,6 +122,52 @@ mod tests {
         let conn = open(&dir.path().join("codepack.db")).unwrap();
         let project_id = find_or_create_project(&conn, "/repo", "Repo", None).unwrap();
         assert!(latest_snapshot(&conn, project_id).unwrap().is_none());
+    }
+
+    #[test]
+    fn each_run_returns_its_own_snapshot_and_a_failed_run_none() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut conn = open(&dir.path().join("codepack.db")).unwrap();
+        let project_id = find_or_create_project(&conn, "/repo", "Repo", None).unwrap();
+        let file = |name: &str| NewSnapshotFile {
+            rel_path: name.to_string(),
+            sha256: name.to_string(),
+            size_bytes: 1,
+            loc: 1,
+            mtime_ns: None,
+        };
+        let mut record = |started_at, files: Option<Vec<NewSnapshotFile>>| {
+            let snapshot = NewSnapshot {
+                created_at: started_at,
+                file_count: 1,
+                bytes_total: 1,
+            };
+            record_export_run(
+                &mut conn,
+                run(project_id, started_at),
+                &[],
+                &[],
+                &[],
+                files.as_deref().map(|files| (snapshot, files)),
+            )
+            .unwrap()
+        };
+        let first = record(100, Some(vec![file("b.txt"), file("a.txt")]));
+        let failed = record(150, None);
+        let second = record(200, Some(vec![file("c.txt")]));
+
+        let names = |run_id| {
+            snapshot_for_run(&conn, run_id)
+                .unwrap()
+                .map(|(snapshot, files)| {
+                    assert_eq!(snapshot.run_id, Some(run_id));
+                    files.into_iter().map(|f| f.rel_path).collect::<Vec<_>>()
+                })
+        };
+        assert_eq!(names(first).unwrap(), ["a.txt", "b.txt"]);
+        assert_eq!(names(second).unwrap(), ["c.txt"]);
+        assert_eq!(names(failed), None);
+        assert_eq!(names(9999), None);
     }
 
     #[test]

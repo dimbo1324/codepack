@@ -31,6 +31,7 @@ mod decode;
 mod error;
 pub mod explain;
 mod git_report;
+mod history;
 mod ignored_dirs;
 mod layout;
 mod log_sink;
@@ -47,9 +48,13 @@ mod text_dump;
 mod timestamp;
 
 pub use analytics::{AnalyticsOutcome, run_analytics};
+pub use codepack_diff::Snapshot;
 pub use copy::copy_project;
 pub use error::{EngineError, Result};
 pub use git_report::write_git_report;
+pub use history::{
+    ComparedFile, ModifiedFile, RunComparison, compare_export_runs, load_last_snapshot,
+};
 pub use log_sink::{LogLine, LogSink, install_panic_hook};
 pub use manifest::write_manifest_and_index;
 pub use orchestrator::{ExportOutcome, run_export};

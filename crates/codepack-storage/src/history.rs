@@ -10,7 +10,7 @@
 
 use std::path::Path;
 
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::error::Result;
 
@@ -41,6 +41,15 @@ pub struct ExportRunRecord {
     pub produced_snapshot: bool,
 }
 
+/// The columns [`record_from_row`] reads, in its order.
+const SELECT_RUNS: &str = "SELECT r.id, r.project_id, p.name, p.root_path, r.started_at,
+                      r.finished_at, r.profile, r.safe_mode, r.diff_mode, r.files_copied,
+                      r.bytes_total, r.tokens_est, r.redacted_count, r.cancelled,
+                      r.result_path,
+                      EXISTS(SELECT 1 FROM snapshot s WHERE s.run_id = r.id)
+               FROM export_run r
+               JOIN project p ON p.id = r.project_id";
+
 /// Newest first. `project_id` of `None` lists across every project.
 ///
 /// `limit` is required rather than optional: history is unbounded by design (retention
@@ -51,45 +60,52 @@ pub fn list_export_runs(
     project_id: Option<i64>,
     limit: usize,
 ) -> Result<Vec<ExportRunRecord>> {
-    let sql = "SELECT r.id, r.project_id, p.name, p.root_path, r.started_at, r.finished_at,
-                      r.profile, r.safe_mode, r.diff_mode, r.files_copied, r.bytes_total,
-                      r.tokens_est, r.redacted_count, r.cancelled, r.result_path,
-                      EXISTS(SELECT 1 FROM snapshot s WHERE s.run_id = r.id)
-               FROM export_run r
-               JOIN project p ON p.id = r.project_id
+    let sql = format!(
+        "{SELECT_RUNS}
                WHERE (?1 IS NULL OR r.project_id = ?1)
                ORDER BY r.started_at DESC, r.id DESC
-               LIMIT ?2";
+               LIMIT ?2"
+    );
 
-    let mut statement = conn.prepare(sql)?;
+    let mut statement = conn.prepare(&sql)?;
     // Saturating rather than `as`, so the value never depends on wrapping arithmetic.
     let limit = i64::try_from(limit).unwrap_or(i64::MAX);
-    let rows = statement.query_map(params![project_id, limit], |row| {
-        Ok(ExportRunRecord {
-            id: row.get(0)?,
-            project_id: row.get(1)?,
-            project_name: row.get(2)?,
-            project_root: row.get(3)?,
-            started_at: row.get(4)?,
-            finished_at: row.get(5)?,
-            profile: row.get(6)?,
-            safe_mode: row.get(7)?,
-            diff_mode: row.get(8)?,
-            files_copied: row.get(9)?,
-            bytes_total: row.get(10)?,
-            tokens_est: row.get(11)?,
-            redacted_count: row.get(12)?,
-            cancelled: row.get(13)?,
-            result_path: row.get(14)?,
-            produced_snapshot: row.get(15)?,
-        })
-    })?;
+    let rows = statement.query_map(params![project_id, limit], record_from_row)?;
 
     let mut records = Vec::new();
     for record in rows {
         records.push(record?);
     }
     Ok(records)
+}
+
+/// One run by its id, or `None` when there is no such run.
+pub fn find_export_run(conn: &Connection, run_id: i64) -> Result<Option<ExportRunRecord>> {
+    let sql = format!("{SELECT_RUNS} WHERE r.id = ?1");
+    Ok(conn
+        .query_row(&sql, params![run_id], record_from_row)
+        .optional()?)
+}
+
+fn record_from_row(row: &Row<'_>) -> rusqlite::Result<ExportRunRecord> {
+    Ok(ExportRunRecord {
+        id: row.get(0)?,
+        project_id: row.get(1)?,
+        project_name: row.get(2)?,
+        project_root: row.get(3)?,
+        started_at: row.get(4)?,
+        finished_at: row.get(5)?,
+        profile: row.get(6)?,
+        safe_mode: row.get(7)?,
+        diff_mode: row.get(8)?,
+        files_copied: row.get(9)?,
+        bytes_total: row.get(10)?,
+        tokens_est: row.get(11)?,
+        redacted_count: row.get(12)?,
+        cancelled: row.get(13)?,
+        result_path: row.get(14)?,
+        produced_snapshot: row.get(15)?,
+    })
 }
 
 /// True when some export run's recorded `result_path` canonicalizes to `target`.
@@ -197,6 +213,18 @@ mod tests {
 
         let all = list_export_runs(&conn, None, usize::MAX).unwrap();
         assert_eq!(all.len(), 2);
+    }
+
+    #[test]
+    fn one_run_is_found_by_its_id() {
+        let (_dir, mut conn) = temp_db();
+        let project = find_or_create_project(&conn, "/tmp/a", "alpha", None).unwrap();
+        let id = record_export_run(&mut conn, run(project, 10), &[], &[], &[], None).unwrap();
+
+        let found = find_export_run(&conn, id).unwrap().unwrap();
+        assert_eq!(found, list_export_runs(&conn, None, 1).unwrap()[0]);
+        assert_eq!(found.project_name, "alpha");
+        assert!(find_export_run(&conn, id + 1).unwrap().is_none());
     }
 
     #[test]

@@ -45,6 +45,24 @@ pub enum EngineError {
         output_root: PathBuf,
     },
 
+    #[error("there is no export run #{run_id} in the history")]
+    RunNotFound { run_id: i64 },
+
+    #[error(
+        "runs #{base_run_id} and #{target_run_id} exported different projects; only two \
+         exports of one project can be compared"
+    )]
+    RunsFromDifferentProjects {
+        base_run_id: i64,
+        target_run_id: i64,
+    },
+
+    #[error(
+        "export run #{run_id} recorded no snapshot (it failed or was cancelled), so there \
+         is nothing to compare"
+    )]
+    RunWithoutSnapshot { run_id: i64 },
+
     #[error("export was cancelled")]
     Cancelled,
 

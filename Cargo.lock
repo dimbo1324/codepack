@@ -756,6 +756,7 @@ dependencies = [
  "codepack-tokens",
  "encoding_rs",
  "git2",
+ "serde",
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
