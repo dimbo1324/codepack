@@ -55,9 +55,9 @@ allow = [
     "Zlib",
 ]
 confidence-threshold = 0.9
-# Our own workspace crates (all `publish = false`, never shipped to crates.io) don't
-# carry a `license` field yet — that is a separate, unrelated decision. Don't fail the
-# license check on our own unpublished code.
+# Our own workspace crates (all `publish = false`, never shipped to crates.io) are
+# licensed `MIT OR Apache-2.0` through `[workspace.package]` (owner decision 2026-11-29,
+# Q61); the check is about what we depend on, so our own unpublished code is skipped.
 [licenses.private]
 ignore = true
 
