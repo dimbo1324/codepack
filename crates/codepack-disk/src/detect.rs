@@ -14,6 +14,7 @@ pub(crate) enum Category {
     BuildOutput,
     GradleCache,
     DotnetBuild,
+    MavenTarget,
 }
 
 impl Category {
@@ -26,6 +27,7 @@ impl Category {
             Self::BuildOutput => "build_output",
             Self::GradleCache => "gradle_cache",
             Self::DotnetBuild => "dotnet_build",
+            Self::MavenTarget => "maven_target",
         }
     }
 }
@@ -41,7 +43,8 @@ const NODE_LOCKFILES: &[&str] = &[
     "bun.lockb",
 ];
 const CARGO_MANIFEST: &str = "Cargo.toml";
-const RUST_TARGET_DIR: &str = "target";
+const MAVEN_MANIFEST: &str = "pom.xml";
+const TARGET_DIR: &str = "target";
 const BUILD_OUTPUT_DIRS: &[&str] = &["build", "dist"];
 const PYTHON_MANIFESTS: &[&str] = &["pyproject.toml", "setup.py"];
 const GRADLE_BUILD_FILES: &[&str] = &["build.gradle", "build.gradle.kts"];
@@ -93,6 +96,7 @@ pub(crate) struct Markers {
     node_manifest: bool,
     node_lockfile: bool,
     cargo_manifest: bool,
+    maven_manifest: bool,
     python_manifest: bool,
     gradle_build: bool,
     gradle_settings: bool,
@@ -107,6 +111,7 @@ impl Markers {
         self.node_manifest |= name_is_any(file_name, NODE_EVIDENCE);
         self.node_lockfile |= name_is_any(file_name, NODE_LOCKFILES);
         self.cargo_manifest |= name_is(file_name, CARGO_MANIFEST);
+        self.maven_manifest |= name_is(file_name, MAVEN_MANIFEST);
         self.python_manifest |= name_is_any(file_name, PYTHON_MANIFESTS);
         self.gradle_build |= name_is_any(file_name, GRADLE_BUILD_FILES);
         self.gradle_settings |= name_is_any(file_name, GRADLE_SETTINGS_FILES);
@@ -121,8 +126,11 @@ impl Markers {
         if name_is(name, NODE_MODULES) && (self.node_manifest || self.node_lockfile) {
             return Some(Category::NodeModules);
         }
-        if name_is(name, RUST_TARGET_DIR) && self.cargo_manifest {
+        if name_is(name, TARGET_DIR) && self.cargo_manifest {
             return Some(Category::RustTarget);
+        }
+        if name_is(name, TARGET_DIR) && self.maven_manifest {
+            return Some(Category::MavenTarget);
         }
         if name_is_any(name, BUILD_OUTPUT_DIRS)
             && (self.node_manifest || self.python_manifest || self.gradle_build)
@@ -191,9 +199,19 @@ mod tests {
     }
 
     #[test]
-    fn target_needs_a_cargo_manifest_and_nothing_else_will_do() {
+    fn target_needs_a_cargo_or_maven_manifest_and_nothing_else_will_do() {
         assert_eq!(child(&["Cargo.toml"], "target"), Some("rust_target"));
-        assert_eq!(child(&["pom.xml", "package.json"], "target"), None);
+        assert_eq!(child(&["pom.xml"], "target"), Some("maven_target"));
+        assert_eq!(child(&["package.json", "build.gradle"], "target"), None);
+        assert_eq!(child(&["README.md"], "target"), None);
+    }
+
+    #[test]
+    fn a_directory_with_both_manifests_is_read_as_cargo() {
+        assert_eq!(
+            child(&["pom.xml", "Cargo.toml"], "target"),
+            Some("rust_target")
+        );
     }
 
     #[test]

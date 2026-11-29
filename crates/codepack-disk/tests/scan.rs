@@ -166,12 +166,15 @@ fn every_category_is_found_beside_or_inside_its_evidence() {
     write(root, "net/App.csproj", 1);
     write(root, "net/bin/Debug/App.dll", 18);
     write(root, "net/obj/project.assets.json", 19);
+    write(root, "jar/pom.xml", 1);
+    write(root, "jar/target/classes/A.class", 20);
 
     let report = run(root);
 
     assert_eq!(
         reclaimable(&report),
         [
+            row("jar/target", "maven_target", 20, 1),
             row("jvm/.gradle", "gradle_cache", 17, 1),
             row("net/bin", "dotnet_build", 18, 1),
             row("net/obj", "dotnet_build", 19, 1),
@@ -203,6 +206,7 @@ fn lookalike_names_without_evidence_are_left_alone() {
     }
     // A directory carrying the evidence's name proves nothing.
     write(dir.path(), "fake/Cargo.toml/inner", 1);
+    write(dir.path(), "fake/pom.xml/inner", 1);
     write(dir.path(), "fake/target/a", 1);
 
     let report = run(dir.path());

@@ -57,4 +57,5 @@ export const diskRu: Record<keyof typeof diskEn, string> = {
   "disk.category.build_output": "Результаты сборки",
   "disk.category.gradle_cache": "Кэши Gradle",
   "disk.category.dotnet_build": "Сборка .NET",
+  "disk.category.maven_target": "Сборка Maven (target)",
 };

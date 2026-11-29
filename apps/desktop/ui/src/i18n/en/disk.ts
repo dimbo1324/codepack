@@ -54,4 +54,5 @@ export const diskEn = {
   "disk.category.build_output": "Build output",
   "disk.category.gradle_cache": "Gradle caches",
   "disk.category.dotnet_build": ".NET build output",
+  "disk.category.maven_target": "Maven build output (target)",
 } as const;

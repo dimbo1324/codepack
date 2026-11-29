@@ -41,7 +41,7 @@ pub struct Reclaimable {
     pub bytes: u64,
     pub files: u64,
     /// `node_modules`, `rust_target`, `python_venv`, `python_cache`, `build_output`,
-    /// `gradle_cache` or `dotnet_build`.
+    /// `gradle_cache`, `dotnet_build` or `maven_target`.
     pub category: String,
 }
 

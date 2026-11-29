@@ -13,6 +13,7 @@ const CATEGORY_KEYS: Record<string, TranslationKey> = {
   build_output: "disk.category.build_output",
   gradle_cache: "disk.category.gradle_cache",
   dotnet_build: "disk.category.dotnet_build",
+  maven_target: "disk.category.maven_target",
 };
 
 /** An unknown category is shown as the backend named it. */
