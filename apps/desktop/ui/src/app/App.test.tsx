@@ -29,6 +29,19 @@ describe("consent gate", () => {
     expect(await screen.findByRole("dialog", { name: "Before you start" })).toBeInTheDocument();
   });
 
+  it("asks everyone who accepted the 2.2 text again, and says what codepack now does", async () => {
+    installMock();
+    resetStores({ consentVersion: 1 });
+    render(<App />);
+    const dialog = await screen.findByRole("dialog", { name: "Before you start" });
+    expect(CONSENT_VERSION).toBe(2);
+    expect(dialog).toHaveTextContent(
+      /Only when you ask and confirm, it can lower a process's priority, suspend it/,
+    );
+    expect(dialog).toHaveTextContent(/Disk, Environment and Autostart modules only read/);
+    expect(dialog).not.toHaveTextContent(/never stops or changes anything/);
+  });
+
   it("explains that quitting needs the tab closed in the browser preview", async () => {
     installMock();
     render(<App />);
