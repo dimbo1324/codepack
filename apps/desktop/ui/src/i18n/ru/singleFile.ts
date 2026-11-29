@@ -1,0 +1,36 @@
+import type { singleFileEn } from "../en/singleFile";
+
+export const singleFileRu: Record<keyof typeof singleFileEn, string> = {
+  "onefile.format": "Формат",
+  "onefile.format.md": "Markdown",
+  "onefile.format.md.hint": "По умолчанию. Каждый файл — блок кода под своим путём.",
+  "onefile.format.txt": "Простой текст",
+  "onefile.format.txt.hint": "Каждый файл после строки-заголовка. Ничего не нужно рендерить.",
+  "onefile.paths": "Пути",
+  "onefile.paths.relative": "Относительные",
+  "onefile.paths.relative.hint": "По умолчанию. Пути от корня проекта, ничего о вашем компьютере.",
+  "onefile.paths.absolute": "Абсолютные",
+  "onefile.paths.absolute.hint": "Полные пути на этом компьютере, включая имя пользователя.",
+  "onefile.safety": "Безопасность",
+  "onefile.safety.full": "Полный",
+  "onefile.safety.full.hint":
+    "Все файлы плана как есть. Только для файла, который останется здесь.",
+  "onefile.safety.balanced": "Безопасный",
+  "onefile.safety.balanced.hint": "Заведомо чувствительные файлы исключены, секреты скрыты.",
+  "onefile.safety.safe": "Очень безопасный",
+  "onefile.safety.safe.hint": "Исключено всё, что выглядит чувствительным; секреты скрыты.",
+  "onefile.start": "Записать файл",
+  "onefile.running": "Запись… {done} из {total} файлов",
+  "onefile.preparing": "Подготовка…",
+  "onefile.finished": "Файл записан",
+  "onefile.cancelled": "Запись файла отменена",
+  "onefile.failed": "Не удалось записать файл",
+  "onefile.result.files": "Записано файлов",
+  "onefile.result.size": "Размер",
+  "onefile.result.redacted": "Скрыто секретов",
+  "onefile.result.skipped": "Пропущено",
+  "onefile.result.skippedDetail":
+    "двоичных: {binary}, слишком больших: {large}, нечитаемых: {unreadable}, исключено планом: {plan}",
+  "onefile.open": "Открыть файл",
+  "onefile.reveal": "Показать в папке",
+};

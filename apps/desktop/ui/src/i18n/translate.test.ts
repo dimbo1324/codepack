@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { en } from "./en";
-import { ru } from "./ru";
+import { en, EN_PARTS } from "./en";
+import { ru, RU_PARTS } from "./ru";
 import { isTranslationKey, translate } from "./translate";
 
 const placeholders = (text: string) =>
@@ -10,6 +10,16 @@ const placeholders = (text: string) =>
 describe("dictionaries", () => {
   it("carry exactly the same keys", () => {
     expect(Object.keys(ru).sort()).toEqual(Object.keys(en).sort());
+  });
+
+  it("define every key in exactly one file", () => {
+    for (const [parts, merged] of [
+      [EN_PARTS, en],
+      [RU_PARTS, ru],
+    ] as const) {
+      const declared = parts.reduce((total, part) => total + Object.keys(part).length, 0);
+      expect(declared).toBe(Object.keys(merged).length);
+    }
   });
 
   it("use the same placeholders in both languages", () => {
