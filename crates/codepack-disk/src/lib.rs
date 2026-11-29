@@ -2,7 +2,7 @@
 //! most, and which directories can be rebuilt from what sits beside them.
 //!
 //! Nothing here writes, renames or deletes (invariant I2), and no link is ever followed
-//! (invariant I7): symlinks, junctions and every other reparse point are counted in
+//! (invariant I7): symlinks and junctions are counted in
 //! [`DiskReport::skipped_links`] and left alone.
 //!
 //! Sizes are apparent file sizes in bytes (invariant I4): the length each file reports,

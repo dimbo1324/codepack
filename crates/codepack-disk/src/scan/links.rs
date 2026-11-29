@@ -1,19 +1,10 @@
 use std::fs::Metadata;
 use std::path::Path;
 
-/// Every reparse point counts, not only the ones the standard library calls symlinks:
-/// junctions, volume mount points, app execution aliases and cloud placeholders all
-/// resolve to something other than what sits in the tree (invariant I7).
-#[cfg(windows)]
-pub(super) fn is_link(metadata: &Metadata) -> bool {
-    use std::os::windows::fs::MetadataExt;
-
-    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
-    metadata.file_type().is_symlink()
-        || metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
-}
-
-#[cfg(not(windows))]
+/// Symlinks, and on Windows every name-surrogate reparse point (junctions, volume mount
+/// points): the entries that stand for something elsewhere in the filesystem (invariant
+/// I7). Other reparse points, such as OneDrive's cloud folders, hold their own content in
+/// place and are walked; only metadata is read, so nothing is downloaded.
 pub(super) fn is_link(metadata: &Metadata) -> bool {
     metadata.file_type().is_symlink()
 }
