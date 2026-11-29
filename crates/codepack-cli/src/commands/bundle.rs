@@ -31,7 +31,7 @@ impl BundleKind {
         }
         if bundle.is_file() {
             codepack_archive::ArchiveFormat::ensure_reopenable(bundle)
-                .map_err(|error| CliError::message(error.to_string()))?;
+                .map_err(CliError::from_display)?;
             return Ok(Self::Zip);
         }
         Err(CliError::message(format!(
@@ -59,9 +59,7 @@ pub(crate) fn unpack(bundle: &Path, kind: BundleKind, destination: &Path) -> Res
         BundleKind::ArchiveSet => codepack_archive::restore_archive_set(bundle, destination),
         BundleKind::Zip => codepack_archive::extract_zip_safely(bundle, destination),
     };
-    unpacked
-        .map(drop)
-        .map_err(|error| CliError::message(error.to_string()))
+    unpacked.map(drop).map_err(CliError::from_display)
 }
 
 #[derive(Debug)]

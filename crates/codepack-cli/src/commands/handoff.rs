@@ -69,8 +69,8 @@ pub(crate) fn run(args: &HandoffArgs, format: Format) -> Result<Outcome> {
         .unwrap_or_else(|| config.ai_handoff_question.clone());
 
     let opened = bundle::open_bundle(&args.bundle)?;
-    let prepared = handoff::prepare(&opened.directory, agent, &question)
-        .map_err(|error| CliError::message(error.to_string()))?;
+    let prepared =
+        handoff::prepare(&opened.directory, agent, &question).map_err(CliError::from_display)?;
 
     let report = HandoffReport {
         bundle: args.bundle.display().to_string(),

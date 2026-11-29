@@ -58,7 +58,7 @@ pub(crate) fn prepare(args: &ProjectArgs) -> Result<ProjectContext> {
     let model_limits = match args.budget {
         Some(settings::BudgetSpec::Model(_)) => {
             codepack_tokens::ModelContextLimits::load_or_default(&app_paths.model_limits_file())
-                .map_err(|error| CliError::message(error.to_string()))?
+                .map_err(CliError::from_display)?
         }
         _ => codepack_tokens::ModelContextLimits::default(),
     };

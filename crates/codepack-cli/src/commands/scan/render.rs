@@ -55,7 +55,7 @@ pub(super) fn write_sarif(report: &ScanReport, path: &std::path::Path) -> Result
         })?;
     }
     codepack_security::scan::write::write_sarif_report(&result, path)
-        .map_err(|error| crate::error::CliError::message(error.to_string()))
+        .map_err(crate::error::CliError::from_display)
 }
 
 pub(super) fn print_human(report: &ScanReport) {

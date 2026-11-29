@@ -64,6 +64,11 @@ impl CliError {
     pub(crate) fn message(text: impl Into<String>) -> Self {
         Self::Message(text.into())
     }
+
+    /// Any other layer's error, carried by its message alone.
+    pub(crate) fn from_display(error: impl std::fmt::Display) -> Self {
+        Self::Message(error.to_string())
+    }
 }
 
 pub(crate) type Result<T> = std::result::Result<T, CliError>;

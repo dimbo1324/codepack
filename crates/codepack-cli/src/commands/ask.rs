@@ -117,7 +117,7 @@ pub(crate) fn run(args: &AskArgs, format: Format) -> Result<Outcome> {
 
     let opened = bundle::open_bundle(&args.bundle)?;
     let plan = codepack_ai_api::plan::build_plan(&opened.directory, provider.as_ref(), &model)
-        .map_err(|error| CliError::message(error.to_string()))?;
+        .map_err(CliError::from_display)?;
 
     let mut report = AskReport {
         bundle: args.bundle.display().to_string(),
@@ -158,7 +158,7 @@ pub(crate) fn run(args: &AskArgs, format: Format) -> Result<Outcome> {
         config.ai_api_enabled,
         args.override_critical,
     )
-    .map_err(|error| CliError::message(error.to_string()))?;
+    .map_err(CliError::from_display)?;
 
     report.answer = Some(AnswerReport {
         text: answer.text,

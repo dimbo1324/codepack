@@ -53,8 +53,7 @@ pub(crate) fn run(args: &KeyArgs, format: Format) -> Result<Outcome> {
             provider,
         },
         KeyCommand::Clear => {
-            codepack_ai_api::keys::clear_key(&provider)
-                .map_err(|error| CliError::message(error.to_string()))?;
+            codepack_ai_api::keys::clear_key(&provider).map_err(CliError::from_display)?;
             KeyReport {
                 action: "clear",
                 // Read back rather than assumed. `clear_key` treats "there was none" as
@@ -109,8 +108,7 @@ fn set(provider: &str) -> Result<KeyReport> {
         ));
     }
 
-    codepack_ai_api::keys::store_key(provider, &key)
-        .map_err(|error| CliError::message(error.to_string()))?;
+    codepack_ai_api::keys::store_key(provider, &key).map_err(CliError::from_display)?;
 
     Ok(KeyReport {
         action: "set",
