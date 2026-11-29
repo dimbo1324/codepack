@@ -50,8 +50,13 @@ use sha2::{Digest, Sha256};
 /// The file name looked for in the project root.
 pub const ALLOWLIST_FILE_NAME: &str = ".homedeck-allow";
 
+/// The name this file had before the product was renamed; read when the new one is absent.
+pub const LEGACY_ALLOWLIST_FILE_NAME: &str = ".codepack-allow";
+
 /// Domain separator, so a fingerprint recipe change cannot silently keep matching
-/// entries written under the old one.
+/// entries written under the old one. It keeps the pre-rename spelling on purpose: it is
+/// hashed into every stored fingerprint, so renaming it would invalidate every allowlist
+/// a team has already committed.
 const FINGERPRINT_RECIPE: &str = "codepack-allow-v1";
 
 /// How many hex characters of the digest a fingerprint keeps. 16 hex characters is 64
@@ -174,15 +179,19 @@ pub struct Allowlist {
 }
 
 impl Allowlist {
-    /// Reads `.homedeck-allow` from `project_root`. A missing file yields `None`, which
-    /// is the normal case and never an error.
+    /// Reads `.homedeck-allow` from `project_root`, or the older `.codepack-allow` when
+    /// the new name is absent. A missing file yields `None`, which is the normal case and
+    /// never an error.
     pub fn load(
         project_root: &Path,
     ) -> std::result::Result<Option<(PathBuf, Self)>, AllowlistError> {
-        let path = project_root.join(ALLOWLIST_FILE_NAME);
-        if !path.is_file() {
+        let Some(path) = crate::project_file::locate(
+            project_root,
+            ALLOWLIST_FILE_NAME,
+            LEGACY_ALLOWLIST_FILE_NAME,
+        ) else {
             return Ok(None);
-        }
+        };
         let text = std::fs::read_to_string(&path).map_err(|source| AllowlistError::Read {
             path: path.clone(),
             source,
@@ -209,6 +218,16 @@ impl Allowlist {
         }
 
         Ok(Some((path, parsed)))
+    }
+
+    /// The older `.codepack-allow` when it sits beside a `.homedeck-allow` and is therefore
+    /// not read, so a front end can say so.
+    pub fn shadowed_legacy_file(project_root: &Path) -> Option<PathBuf> {
+        crate::project_file::shadowed(
+            project_root,
+            ALLOWLIST_FILE_NAME,
+            LEGACY_ALLOWLIST_FILE_NAME,
+        )
     }
 
     /// Builds the lookup used while filtering findings: fingerprint to the reason it was
@@ -260,6 +279,35 @@ mod tests {
     fn missing_file_is_not_an_error() {
         let dir = tempfile::tempdir().unwrap();
         assert!(Allowlist::load(dir.path()).unwrap().is_none());
+    }
+
+    #[test]
+    fn a_pre_rename_file_is_read_and_the_new_one_wins_when_both_exist() {
+        let dir = tempfile::tempdir().unwrap();
+        let print = fingerprint("secret_like_line", "a.rs", "TOKEN=<REDACTED>");
+        std::fs::write(
+            dir.path().join(LEGACY_ALLOWLIST_FILE_NAME),
+            format!("[[allow]]\nfingerprint = \"{print}\"\nreason = \"old\"\n"),
+        )
+        .unwrap();
+        let (path, allowlist) = Allowlist::load(dir.path()).unwrap().unwrap();
+        assert!(path.ends_with(LEGACY_ALLOWLIST_FILE_NAME));
+        assert_eq!(allowlist.entries.len(), 1);
+        assert!(Allowlist::shadowed_legacy_file(dir.path()).is_none());
+
+        std::fs::write(dir.path().join(ALLOWLIST_FILE_NAME), "").unwrap();
+        let (path, allowlist) = Allowlist::load(dir.path()).unwrap().unwrap();
+        assert!(path.ends_with(ALLOWLIST_FILE_NAME));
+        assert!(allowlist.entries.is_empty());
+        assert!(Allowlist::shadowed_legacy_file(dir.path()).is_some());
+    }
+
+    #[test]
+    fn fingerprints_written_before_the_rename_still_match() {
+        assert_eq!(
+            fingerprint("secret_like_line", "a.rs", "TOKEN=<REDACTED>"),
+            "04af5b7179b51576"
+        );
     }
 
     #[test]

@@ -40,6 +40,10 @@ use crate::output::{self, Format};
 /// "somebody else's, do not touch".
 const HOOK_MARKER: &str = "# homedeck-managed-hook";
 
+/// The marker hooks carried before the product was renamed: such a hook is still ours to
+/// update, and `init --hook` rewrites it to call `homedeck`.
+const LEGACY_HOOK_MARKER: &str = "# codepack-managed-hook";
+
 /// The hook itself.
 ///
 /// POSIX `sh`, because that is what git runs on every platform including Windows, where
@@ -155,7 +159,9 @@ fn install_hook_with(project_root: &Path, force: bool, strict: bool) -> Result<I
 
     let hook = hooks_dir.join("pre-commit");
     let action = match std::fs::read_to_string(&hook) {
-        Ok(existing) if existing.contains(HOOK_MARKER) => "updated",
+        Ok(existing) if existing.contains(HOOK_MARKER) || existing.contains(LEGACY_HOOK_MARKER) => {
+            "updated"
+        }
         Ok(_) if force => "replaced",
         Ok(_) => {
             return Err(CliError::message(format!(
@@ -452,6 +458,25 @@ mod tests {
             body.contains("exit 0"),
             "a missing binary must not block the commit"
         );
+    }
+
+    #[test]
+    fn a_hook_written_before_the_rename_is_updated_without_force() {
+        let dir = tempfile::tempdir().unwrap();
+        repository(dir.path());
+        let first = install_hook_with(dir.path(), false, false).unwrap();
+        std::fs::write(
+            &first.hook,
+            "#!/bin/sh\n# codepack-managed-hook\ncodepack scan --staged\n",
+        )
+        .unwrap();
+
+        let report = install_hook_with(dir.path(), false, false).unwrap();
+
+        assert_eq!(report.action, "updated");
+        let body = std::fs::read_to_string(&report.hook).unwrap();
+        assert!(body.contains(HOOK_MARKER));
+        assert!(!body.contains("codepack"));
     }
 
     #[test]

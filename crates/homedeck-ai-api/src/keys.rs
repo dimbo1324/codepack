@@ -19,6 +19,10 @@ use homedeck_ai::error::AiError;
 /// The credential-store service name. Stable: changing it orphans every stored key.
 const SERVICE: &str = "homedeck";
 
+/// The service name before the product was renamed. A key stored under it is moved to
+/// [`SERVICE`] the first time it is looked up, so nobody has to enter it again.
+const LEGACY_SERVICE: &str = "codepack";
+
 static STORE_READY: Once = Once::new();
 
 /// Install the platform credential store exactly once, blocking every other caller
@@ -50,11 +54,15 @@ fn ensure_store() {
     });
 }
 
-fn entry(provider: &str) -> Result<Entry, AiError> {
+fn entry_in(service: &str, provider: &str) -> Result<Entry, AiError> {
     ensure_store();
-    Entry::new(SERVICE, provider).map_err(|error| AiError::KeyStore {
+    Entry::new(service, provider).map_err(|error| AiError::KeyStore {
         message: error.to_string(),
     })
+}
+
+fn entry(provider: &str) -> Result<Entry, AiError> {
+    entry_in(SERVICE, provider)
 }
 
 /// Store `key` for `provider`, replacing any existing one.
@@ -69,15 +77,46 @@ pub fn store_key(provider: &str, key: &str) -> Result<(), AiError> {
 /// Read the stored key. Callers should hold it as briefly as possible and must never
 /// place it in a struct that is serialized.
 pub fn load_key(provider: &str) -> Result<String, AiError> {
-    match entry(provider)?.get_password() {
+    load_key_in(SERVICE, LEGACY_SERVICE, provider)
+}
+
+/// Looks `provider` up under `service`, then under `legacy_service`; a key found only
+/// under the latter is copied to `service` and removed from the old one, and only after
+/// the copy reads back intact.
+fn load_key_in(service: &str, legacy_service: &str, provider: &str) -> Result<String, AiError> {
+    match entry_in(service, provider)?.get_password() {
         Ok(key) => Ok(key),
-        Err(keyring::Error::NoEntry) => Err(AiError::NoKey {
-            provider: provider.to_string(),
-        }),
+        Err(keyring::Error::NoEntry) => adopt_legacy_key(service, legacy_service, provider),
         Err(error) => Err(AiError::KeyStore {
             message: error.to_string(),
         }),
     }
+}
+
+fn adopt_legacy_key(
+    service: &str,
+    legacy_service: &str,
+    provider: &str,
+) -> Result<String, AiError> {
+    let no_key = || AiError::NoKey {
+        provider: provider.to_string(),
+    };
+    let old = entry_in(legacy_service, provider)?;
+    let key = match old.get_password() {
+        Ok(key) => key,
+        Err(keyring::Error::NoEntry) => return Err(no_key()),
+        Err(error) => {
+            return Err(AiError::KeyStore {
+                message: error.to_string(),
+            });
+        }
+    };
+    let new = entry_in(service, provider)?;
+    let copied = new.set_password(&key).is_ok() && new.get_password().ok().as_deref() == Some(&key);
+    if copied {
+        let _ = old.delete_credential();
+    }
+    Ok(key)
 }
 
 /// Whether a key is stored, without reading it.
@@ -95,12 +134,23 @@ pub fn has_key(provider: &str) -> bool {
 /// Remove the stored key. Deleting one that is not there is success, not an error —
 /// the caller asked for a state, and that state is what it gets.
 pub fn clear_key(provider: &str) -> Result<(), AiError> {
-    match entry(provider)?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(error) => Err(AiError::KeyStore {
-            message: error.to_string(),
-        }),
+    clear_key_in(SERVICE, LEGACY_SERVICE, provider)
+}
+
+/// Clears both spellings: a key left under the old service name would otherwise come
+/// back the next time it is looked up.
+fn clear_key_in(service: &str, legacy_service: &str, provider: &str) -> Result<(), AiError> {
+    for name in [service, legacy_service] {
+        match entry_in(name, provider)?.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => {}
+            Err(error) => {
+                return Err(AiError::KeyStore {
+                    message: error.to_string(),
+                });
+            }
+        }
     }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -183,6 +233,50 @@ mod tests {
         }
         // Asking for a state the store is already in is success, not an error.
         assert!(clear_key(&test_provider("clear-absent")).is_ok());
+    }
+
+    #[test]
+    fn a_key_stored_under_the_old_service_name_moves_to_the_new_one_on_first_lookup() {
+        if !require_store(
+            "a_key_stored_under_the_old_service_name_moves_to_the_new_one_on_first_lookup",
+        ) {
+            return;
+        }
+        let provider = test_provider("legacy-service");
+        let new_service = format!("homedeck-test-new-{}", std::process::id());
+        let old_service = format!("homedeck-test-old-{}", std::process::id());
+        let _ = clear_key_in(&new_service, &old_service, &provider);
+        if entry_in(&old_service, &provider)
+            .and_then(|old| {
+                old.set_password("carried-over")
+                    .map_err(|error| AiError::KeyStore {
+                        message: error.to_string(),
+                    })
+            })
+            .is_err()
+        {
+            return;
+        }
+
+        assert_eq!(
+            load_key_in(&new_service, &old_service, &provider).unwrap(),
+            "carried-over"
+        );
+        assert_eq!(
+            entry_in(&new_service, &provider)
+                .unwrap()
+                .get_password()
+                .unwrap(),
+            "carried-over"
+        );
+        assert!(
+            entry_in(&old_service, &provider)
+                .unwrap()
+                .get_password()
+                .is_err(),
+            "the old entry is removed once the copy reads back"
+        );
+        clear_key_in(&new_service, &old_service, &provider).unwrap();
     }
 
     #[test]

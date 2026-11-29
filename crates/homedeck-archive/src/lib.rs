@@ -38,7 +38,7 @@ pub use format::ArchiveFormat;
 pub use options::ArchiveOptions;
 pub use pack::{PackResult, pack_files};
 pub use plan::{ArchivePartPlan, ArchivePlan, plan_archive, predicted_result_for_plan};
-pub use rar::{RAR_PATH_ENV, RarAvailability, locate_rar_tool};
+pub use rar::{LEGACY_RAR_PATH_ENV, RAR_PATH_ENV, RarAvailability, locate_rar_tool};
 pub use report::write_archive_plan_report;
 pub use restore::{
     ARCHIVE_SET_MANIFEST_FILE_NAME, ExtractLimits, extract_bundle, extract_bundle_with_limits,

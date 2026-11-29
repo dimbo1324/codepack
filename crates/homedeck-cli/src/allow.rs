@@ -31,7 +31,16 @@ pub(crate) use homedeck_security::allow::{Screened, SuppressedFinding, fingerpri
 pub(crate) fn load(project_root: &Path) -> Result<Option<(PathBuf, BTreeMap<String, String>)>> {
     match Allowlist::load(project_root) {
         Ok(None) => Ok(None),
-        Ok(Some((path, allowlist))) => Ok(Some((path, allowlist.index()))),
+        Ok(Some((path, allowlist))) => {
+            if let Some(old) = Allowlist::shadowed_legacy_file(project_root) {
+                crate::output::note(format!(
+                    "warning: {} is ignored because {} exists; merge the entries you still need.",
+                    old.display(),
+                    path.display()
+                ));
+            }
+            Ok(Some((path, allowlist.index())))
+        }
         Err(error) => Err(CliError::message(error.to_string())),
     }
 }

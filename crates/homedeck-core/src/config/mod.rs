@@ -21,7 +21,9 @@ mod valid_sets;
 pub use legacy::migrate_legacy_settings;
 pub use normalize::{DEFAULT_UI_ZOOM, UI_ZOOM_MAX, UI_ZOOM_MIN};
 pub use presets::{AiPreset, ai_presets};
-pub use project::{PROJECT_CONFIG_FILE_NAME, ProjectConfig, ProjectConfigError};
+pub use project::{
+    LEGACY_PROJECT_CONFIG_FILE_NAME, PROJECT_CONFIG_FILE_NAME, ProjectConfig, ProjectConfigError,
+};
 pub use valid_sets::{
     AI_API_PROVIDERS, ARCHIVE_FORMATS, DEFAULT_AI_API_PROVIDER, DEFAULT_ARCHIVE_FORMAT,
     DEFAULT_DIFF_EXPORT_MODE, DEFAULT_EXPORT_PROFILE, DEFAULT_LANGUAGE, DEFAULT_LOCAL_AI_AGENT,

@@ -37,6 +37,9 @@ use super::Config;
 /// The file name looked for in the project root.
 pub const PROJECT_CONFIG_FILE_NAME: &str = ".homedeck.toml";
 
+/// The name this file had before the product was renamed; read when the new one is absent.
+pub const LEGACY_PROJECT_CONFIG_FILE_NAME: &str = ".codepack.toml";
+
 /// Why a `.homedeck.toml` could not be used.
 ///
 /// Separate from the crate's general `CoreError` so each front end can render it in its
@@ -126,14 +129,18 @@ pub struct ProjectConfig {
 }
 
 impl ProjectConfig {
-    /// Reads `.homedeck.toml` from `project_root`. A missing file yields `None`.
+    /// Reads `.homedeck.toml` from `project_root`, or the older `.codepack.toml` when the
+    /// new name is absent. A missing file yields `None`.
     pub fn load(
         project_root: &Path,
     ) -> std::result::Result<Option<(PathBuf, Self)>, ProjectConfigError> {
-        let path = project_root.join(PROJECT_CONFIG_FILE_NAME);
-        if !path.is_file() {
+        let Some(path) = crate::project_file::locate(
+            project_root,
+            PROJECT_CONFIG_FILE_NAME,
+            LEGACY_PROJECT_CONFIG_FILE_NAME,
+        ) else {
             return Ok(None);
-        }
+        };
         let text = std::fs::read_to_string(&path).map_err(|source| ProjectConfigError::Read {
             path: path.clone(),
             source,
@@ -150,6 +157,16 @@ impl ProjectConfig {
             }
         })?;
         Ok(Some((path, parsed)))
+    }
+
+    /// The older `.codepack.toml` when it sits beside a `.homedeck.toml` and is therefore
+    /// not read, so a front end can say so.
+    pub fn shadowed_legacy_file(project_root: &Path) -> Option<PathBuf> {
+        crate::project_file::shadowed(
+            project_root,
+            PROJECT_CONFIG_FILE_NAME,
+            LEGACY_PROJECT_CONFIG_FILE_NAME,
+        )
     }
 
     /// Applies every field this file actually sets onto `config`, leaving the rest.
@@ -205,6 +222,34 @@ mod tests {
     fn a_project_without_the_file_has_no_opinion_and_that_is_not_an_error() {
         let dir = tempfile::tempdir().unwrap();
         assert!(ProjectConfig::load(dir.path()).unwrap().is_none());
+    }
+
+    #[test]
+    fn a_pre_rename_file_is_read_when_the_new_one_is_absent() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join(LEGACY_PROJECT_CONFIG_FILE_NAME),
+            "safe_export_mode = \"full\"\n",
+        )
+        .unwrap();
+        let (path, project) = ProjectConfig::load(dir.path()).unwrap().unwrap();
+        assert!(path.ends_with(LEGACY_PROJECT_CONFIG_FILE_NAME));
+        assert_eq!(project.safe_export_mode.as_deref(), Some("full"));
+        assert!(ProjectConfig::shadowed_legacy_file(dir.path()).is_none());
+    }
+
+    #[test]
+    fn the_new_file_wins_over_a_pre_rename_one_and_the_old_one_is_reported() {
+        let dir = project_with("safe_export_mode = \"strict\"\n");
+        std::fs::write(
+            dir.path().join(LEGACY_PROJECT_CONFIG_FILE_NAME),
+            "safe_export_mode = \"full\"\n",
+        )
+        .unwrap();
+        let (path, project) = ProjectConfig::load(dir.path()).unwrap().unwrap();
+        assert!(path.ends_with(PROJECT_CONFIG_FILE_NAME));
+        assert_eq!(project.safe_export_mode.as_deref(), Some("strict"));
+        assert!(ProjectConfig::shadowed_legacy_file(dir.path()).is_some());
     }
 
     #[test]

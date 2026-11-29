@@ -25,6 +25,8 @@ use crate::error::{ArchiveError, Result};
 
 /// Overrides discovery with an explicit path to the `rar` executable.
 pub const RAR_PATH_ENV: &str = "HOMEDECK_RAR";
+/// The pre-rename spelling of [`RAR_PATH_ENV`], consulted only when the new one is unset.
+pub const LEGACY_RAR_PATH_ENV: &str = "CODEPACK_RAR";
 /// How often a running `rar` is checked for completion and cancellation.
 pub(crate) const POLL_INTERVAL: Duration = Duration::from_millis(50);
 /// Normal compression (`-m3`), RAR5 format (`-ma5`), no interactive questions. The
@@ -67,6 +69,17 @@ fn well_known_dirs() -> Vec<PathBuf> {
     .collect()
 }
 
+fn override_from(current: Option<OsString>, legacy: Option<OsString>) -> Option<OsString> {
+    current.filter(|value| !value.is_empty()).or(legacy)
+}
+
+fn rar_override() -> Option<OsString> {
+    override_from(
+        std::env::var_os(RAR_PATH_ENV),
+        std::env::var_os(LEGACY_RAR_PATH_ENV),
+    )
+}
+
 /// Whether RAR can be written on this machine, and with what.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RarAvailability {
@@ -77,11 +90,7 @@ impl RarAvailability {
     #[must_use]
     pub fn detect() -> Self {
         Self {
-            tool: locate_rar_tool(
-                std::env::var_os(RAR_PATH_ENV),
-                std::env::var_os("PATH"),
-                &well_known_dirs(),
-            ),
+            tool: locate_rar_tool(rar_override(), std::env::var_os("PATH"), &well_known_dirs()),
         }
     }
 }
@@ -99,7 +108,7 @@ pub fn locate_rar_tool(
 /// A tool that can list and print an archive.
 pub(crate) fn locate_reader_tool() -> Option<PathBuf> {
     locate_tool(
-        std::env::var_os(RAR_PATH_ENV),
+        rar_override(),
         std::env::var_os("PATH"),
         &well_known_dirs(),
         READER_NAMES,

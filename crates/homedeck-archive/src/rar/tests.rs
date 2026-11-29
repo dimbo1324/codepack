@@ -173,3 +173,13 @@ fn unicode_names_survive_a_real_rar_tool() {
     let names = String::from_utf8_lossy(&listing.stdout).replace('\\', "/");
     assert!(names.contains("вложенная/файл.txt"), "{names}");
 }
+
+#[test]
+fn the_new_variable_wins_and_the_old_one_is_the_fallback() {
+    let new = Some(OsString::from("new"));
+    let old = Some(OsString::from("old"));
+    assert_eq!(override_from(new.clone(), old.clone()), new);
+    assert_eq!(override_from(None, old.clone()), old);
+    assert_eq!(override_from(Some(OsString::new()), old.clone()), old);
+    assert_eq!(override_from(None, None), None);
+}

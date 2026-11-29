@@ -63,6 +63,13 @@ pub(crate) fn resolve(
     let mut trace = ResolutionTrace::default();
 
     if let Some((path, project)) = ProjectConfig::load(project_root).map_err(to_cli_error)? {
+        if let Some(old) = ProjectConfig::shadowed_legacy_file(project_root) {
+            crate::output::note(format!(
+                "warning: {} is ignored because {} exists; merge the settings you still need.",
+                old.display(),
+                path.display()
+            ));
+        }
         project.apply_to(&mut config);
         trace.project_config = Some(path.display().to_string());
     }

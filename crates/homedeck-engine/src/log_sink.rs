@@ -334,6 +334,10 @@ fn lock(mutex: &Mutex<SinkState>) -> std::sync::MutexGuard<'_, SinkState> {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
+/// What log files were called before the product was renamed. They age out like any other
+/// instead of lingering in the log directory for good.
+const LEGACY_LOG_PREFIX: &str = "codepack-";
+
 /// Deletes log files past `retention_days` (a file's own mtime, not the date in its
 /// name, so a file copied or restored still ages out honestly), then — regardless of
 /// age — deletes the oldest survivors until the total is under `total_cap_mb`.
@@ -345,7 +349,8 @@ fn sweep(dir: &Path, retention_days: u32, total_cap_mb: u32) -> std::io::Result<
         let entry = entry?;
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if !name.starts_with("homedeck-") || !name.contains(".log") {
+        let ours = name.starts_with("homedeck-") || name.starts_with(LEGACY_LOG_PREFIX);
+        if !ours || !name.contains(".log") {
             continue;
         }
         let metadata = entry.metadata()?;
@@ -579,6 +584,20 @@ mod tests {
         fs::write(dir.path().join("homedeck-2020-01-01.log"), "old").unwrap();
         LogSink::open(dir.path(), 50, 0, 200).unwrap();
         assert!(fs::read_dir(dir.path()).unwrap().next().is_none());
+    }
+
+    #[test]
+    fn logs_written_under_the_old_product_name_are_swept_too() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("codepack-2020-01-01.log"), "old").unwrap();
+        fs::write(dir.path().join("codepack-panics.log"), "old").unwrap();
+        fs::write(dir.path().join("unrelated.txt"), "keep").unwrap();
+        LogSink::open(dir.path(), 50, 0, 200).unwrap();
+        let left: Vec<_> = fs::read_dir(dir.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        assert_eq!(left, vec![std::ffi::OsString::from("unrelated.txt")]);
     }
 
     #[test]

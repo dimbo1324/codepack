@@ -5,6 +5,7 @@ mod error;
 pub mod file_groups;
 mod paths;
 mod progress;
+mod project_file;
 pub mod time;
 mod types;
 
@@ -13,7 +14,9 @@ mod desktop;
 pub mod display;
 pub mod profiles;
 
-pub use allowlist::{ALLOWLIST_FILE_NAME, AllowEntry, Allowlist, AllowlistError};
+pub use allowlist::{
+    ALLOWLIST_FILE_NAME, AllowEntry, Allowlist, AllowlistError, LEGACY_ALLOWLIST_FILE_NAME,
+};
 pub use cancellation::CancellationToken;
 pub use classify::{
     BINARY_EXTENSIONS, BINARY_SAMPLE_BYTES, TEXT_EXTENSIONS, TEXT_FILENAMES_WITHOUT_EXTENSION,
