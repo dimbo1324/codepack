@@ -6,6 +6,7 @@ mod support;
 use std::path::Path;
 use std::sync::Arc;
 
+use codepack_desktop::commands::process::control::journal::{Journal, JournalEntry, Loaded};
 use codepack_desktop::commands::process::{
     ALREADY_SUSPENDED, ManagedProcess, NOT_SUSPENDED, ProcessControl, ResumePolicy,
 };
@@ -399,4 +400,155 @@ fn a_target_that_cannot_be_ended_is_reported_and_does_not_stop_the_rest() {
 
     child.kill().unwrap();
     child.wait().unwrap();
+}
+
+fn control_with_journal(log: &Path, journal: &Path) -> ProcessControl {
+    control_logging_to(log, ResumePolicy::of_host()).with_journal(Journal::in_dir(journal))
+}
+
+fn journal_entries(journal: &Path) -> Vec<JournalEntry> {
+    match Journal::in_dir(journal).read() {
+        Loaded::Entries(entries) => entries,
+        Loaded::Unreadable { reason, .. } => panic!("{reason}"),
+    }
+}
+
+#[test]
+fn a_pause_left_by_a_run_that_never_cleaned_up_is_lifted_by_the_next_start() {
+    let log = tempfile::tempdir().unwrap();
+    let journal = tempfile::tempdir().unwrap();
+    let (mut helpers, identity) = Helpers::detached("tick");
+    helpers.wait_for("tick");
+
+    let crashed = control_with_journal(log.path(), journal.path());
+    crashed.perform(identity, ProcessAction::Suspend).unwrap();
+    helpers.assert_frozen();
+    let recorded = journal_entries(journal.path());
+    assert_eq!(recorded.len(), 1, "{recorded:?}");
+    assert_eq!(
+        (recorded[0].pid, recorded[0].started_at_ms),
+        (identity.pid, identity.started_at_ms)
+    );
+    // Dropped without `resume_all_suspended`: what a crash, a forced kill or a logoff does.
+    drop(crashed);
+    helpers.assert_frozen();
+
+    let restarted = control_with_journal(log.path(), journal.path());
+    assert!(restarted.recover_after_restart().is_empty());
+
+    helpers.assert_ticking();
+    assert!(journal_entries(journal.path()).is_empty());
+    assert!(restarted.managed().is_empty());
+    let text = log_text(log.path());
+    assert!(
+        text.contains(&format!(
+            "process resume_on_start: pid {}, name \"process_control",
+            identity.pid
+        )),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_journal_entry_whose_pid_now_belongs_to_another_process_is_dropped_untouched() {
+    let log = tempfile::tempdir().unwrap();
+    let journal = tempfile::tempdir().unwrap();
+    let (mut helpers, identity) = Helpers::detached("tick");
+    let reused = JournalEntry::new(
+        identity.pid,
+        identity.started_at_ms + 1,
+        "an earlier owner",
+        1,
+    );
+    Journal::in_dir(journal.path()).write(&[reused]).unwrap();
+    helpers.wait_for("tick");
+
+    let control = control_with_journal(log.path(), journal.path());
+    assert!(control.recover_after_restart().is_empty());
+
+    helpers.assert_ticking();
+    assert!(journal_entries(journal.path()).is_empty());
+    let text = log_text(log.path());
+    assert!(text.contains("outcome failed (identity_changed"), "{text}");
+}
+
+#[test]
+fn the_journal_is_emptied_when_the_application_resumes_what_it_paused() {
+    let log = tempfile::tempdir().unwrap();
+    let journal = tempfile::tempdir().unwrap();
+    let (mut helpers, identity) = Helpers::detached("tick");
+    let control = control_with_journal(log.path(), journal.path());
+
+    control.perform(identity, ProcessAction::Suspend).unwrap();
+    assert_eq!(journal_entries(journal.path()).len(), 1);
+    control.resume_all_suspended();
+
+    helpers.assert_ticking();
+    assert!(journal_entries(journal.path()).is_empty());
+}
+
+#[test]
+fn lowering_what_is_already_low_records_nothing_to_undo() {
+    let first = fixture(ResumePolicy::of_host());
+    let (_helpers, identity) = Helpers::detached("sleep");
+    first
+        .control
+        .perform(identity, ProcessAction::LowerPriority)
+        .unwrap();
+    // A second application instance, or a restart: it has no memory of the first change.
+    let later = fixture(ResumePolicy::of_host());
+    later
+        .control
+        .perform(identity, ProcessAction::LowerPriority)
+        .unwrap();
+    assert!(later.control.managed().is_empty());
+}
+
+#[cfg(windows)]
+mod windows_priority {
+    use std::process::Command;
+
+    use super::*;
+
+    fn class(identity: ProcessIdentity) -> String {
+        let script = format!("(Get-Process -Id {}).PriorityClass", identity.pid);
+        let output = Command::new("powershell")
+            .args(["-NoProfile", "-Command", &script])
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&output.stdout).trim().to_string()
+    }
+
+    fn set_class(identity: ProcessIdentity, class: &str) {
+        let script = format!(
+            "(Get-Process -Id {}).PriorityClass = '{class}'",
+            identity.pid
+        );
+        let status = Command::new("powershell")
+            .args(["-NoProfile", "-Command", &script])
+            .status()
+            .unwrap();
+        assert!(status.success());
+    }
+
+    #[test]
+    fn restoring_puts_back_the_priority_the_process_had_not_normal() {
+        let fixture = fixture(ResumePolicy::of_host());
+        let (_helpers, identity) = Helpers::detached("sleep");
+        set_class(identity, "AboveNormal");
+        assert_eq!(class(identity), "AboveNormal");
+
+        fixture
+            .control
+            .perform(identity, ProcessAction::LowerPriority)
+            .unwrap();
+        assert_eq!(class(identity), "BelowNormal");
+        fixture
+            .control
+            .perform(identity, ProcessAction::RestorePriority)
+            .unwrap();
+
+        assert_eq!(class(identity), "AboveNormal");
+        assert!(fixture.control.managed().is_empty());
+    }
 }

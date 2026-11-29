@@ -97,6 +97,19 @@ pub fn run() {
             // configured size is a nuisance, and refusing to start over one would be
             // worse.
             let _ = window_fit::fit_main_window(app.handle());
+
+            // Whatever a run that never got to clean up left paused is resumed here,
+            // off the thread that shows the window: it lists every process.
+            let processes = app.state::<AppState>().processes.clone();
+            let recovery = std::thread::Builder::new()
+                .name("process-recovery".to_string())
+                .spawn(move || {
+                    // Each outcome is in the activity log; nothing here can act on one.
+                    let _still_suspended = processes.recover_after_restart();
+                });
+            if let Err(error) = recovery {
+                eprintln!("codepack: paused processes were not looked for: {error}");
+            }
             Ok(())
         })
         .on_window_event(|window, event| {

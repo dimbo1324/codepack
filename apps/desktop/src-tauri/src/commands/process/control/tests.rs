@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use super::*;
+use journal::Journal;
 
 const TARGET: ProcessIdentity = ProcessIdentity {
     pid: 900,
@@ -191,4 +192,150 @@ fn a_refused_action_changes_nothing_and_is_logged() {
     let text = log_text(directory.path());
     assert!(text.contains("process suspend: pid 0"), "{text}");
     assert!(text.contains("outcome failed (protected:"), "{text}");
+}
+
+fn with_journal(directory: &Path, policy: ResumePolicy) -> ProcessControl {
+    ProcessControl::new(policy, || None).with_journal(Journal::in_dir(directory))
+}
+
+fn journal_pids(directory: &Path) -> Vec<u32> {
+    match Journal::in_dir(directory).read() {
+        Loaded::Entries(entries) => entries.iter().map(|entry| entry.pid).collect(),
+        Loaded::Unreadable { reason, .. } => panic!("{reason}"),
+    }
+}
+
+#[test]
+fn the_journal_follows_the_pauses_in_the_ledger() {
+    let directory = tempfile::tempdir().unwrap();
+    let control = with_journal(directory.path(), ResumePolicy::Any);
+    let mut ledger = Ledger::default();
+
+    ledger.note(TARGET, ProcessAction::Suspend, "worker");
+    ledger.note(TARGET, ProcessAction::LowerPriority, "worker");
+    control.persist(&ledger);
+    let Loaded::Entries(entries) = Journal::in_dir(directory.path()).read() else {
+        panic!("the journal must be readable");
+    };
+    assert_eq!(entries.len(), 1);
+    assert_eq!(
+        (
+            entries[0].pid,
+            entries[0].started_at_ms,
+            entries[0].name.as_str()
+        ),
+        (TARGET.pid, TARGET.started_at_ms, "worker")
+    );
+    assert!(entries[0].suspended_at.ends_with('Z'), "{entries:?}");
+    assert!(
+        entries[0].suspended_at_unix_s > 1_700_000_000,
+        "{entries:?}"
+    );
+
+    ledger.note(TARGET, ProcessAction::Resume, "worker");
+    control.persist(&ledger);
+    assert!(journal_pids(directory.path()).is_empty());
+}
+
+#[test]
+fn a_pause_that_could_not_be_undone_is_kept_so_that_exit_and_the_next_start_retry_it() {
+    let directory = tempfile::tempdir().unwrap();
+    let control = with_journal(directory.path(), ResumePolicy::OwnOnly);
+    let mut ledger = Ledger::default();
+    let stuck = ActionError::LeftSuspended {
+        call: "rolling back a partial suspend",
+        source: std::io::Error::other("refused"),
+    };
+    let plain = ActionError::Os {
+        call: "suspending every thread",
+        source: std::io::Error::other("refused"),
+    };
+
+    control.keep_partial_suspend(&mut ledger, TARGET, ProcessAction::Suspend, "p", &plain);
+    assert!(!ledger.is_suspended(TARGET));
+    assert!(!directory.path().join(journal::FILE_NAME).exists());
+
+    control.keep_partial_suspend(&mut ledger, TARGET, ProcessAction::Suspend, "p", &stuck);
+    assert!(ledger.is_suspended(TARGET));
+    assert_eq!(journal_pids(directory.path()), [TARGET.pid]);
+    control
+        .refusal(&ledger, TARGET, ProcessAction::Resume)
+        .unwrap();
+}
+
+#[test]
+fn the_first_priority_recorded_is_the_one_kept_and_a_restore_forgets_it() {
+    let mut ledger = Ledger::default();
+    ledger.note(TARGET, ProcessAction::LowerPriority, "p");
+    ledger.remember_priority(TARGET, PriorityLevel(0x8000));
+    ledger.remember_priority(TARGET, PriorityLevel(0x4000));
+    assert_eq!(
+        ledger.original_priority(TARGET),
+        Some(PriorityLevel(0x8000))
+    );
+    ledger.note(TARGET, ProcessAction::RestorePriority, "p");
+    assert_eq!(ledger.original_priority(TARGET), None);
+    assert!(!ledger.is_lowered(TARGET));
+}
+
+#[test]
+fn an_unreadable_journal_is_set_aside_and_the_application_starts() {
+    let journal_dir = tempfile::tempdir().unwrap();
+    let log_dir = tempfile::tempdir().unwrap();
+    let path = journal_dir.path().join(journal::FILE_NAME);
+    std::fs::write(&path, "{ this is not json").unwrap();
+    let directory = log_dir.path().to_path_buf();
+    let control = ProcessControl::new(ResumePolicy::Any, move || {
+        LogSink::open(&directory, 1, 7, 10).ok()
+    })
+    .with_journal(Journal::in_dir(journal_dir.path()));
+
+    assert!(control.recover_after_restart().is_empty());
+
+    assert!(!path.exists());
+    let kept: Vec<_> = std::fs::read_dir(journal_dir.path())
+        .unwrap()
+        .map(|file| file.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(kept.len(), 1, "{kept:?}");
+    assert!(
+        kept[0].starts_with("suspended.json.unreadable-"),
+        "{kept:?}"
+    );
+    let text = log_text(log_dir.path());
+    assert!(
+        text.contains("process journal: suspended.json was not used"),
+        "{text}"
+    );
+    // It works afterwards.
+    let mut ledger = Ledger::default();
+    ledger.note(TARGET, ProcessAction::Suspend, "p");
+    control.persist(&ledger);
+    assert_eq!(journal_pids(journal_dir.path()), [TARGET.pid]);
+}
+
+#[test]
+fn an_entry_for_a_process_that_is_gone_is_dropped_and_logged() {
+    let journal_dir = tempfile::tempdir().unwrap();
+    let log_dir = tempfile::tempdir().unwrap();
+    // Beyond any pid an operating system hands out, so no real process is touched.
+    let gone = journal::JournalEntry::new(3_999_999_999, 5, "gone", 1_764_410_000);
+    Journal::in_dir(journal_dir.path()).write(&[gone]).unwrap();
+    let directory = log_dir.path().to_path_buf();
+    let control = ProcessControl::new(ResumePolicy::Any, move || {
+        LogSink::open(&directory, 1, 7, 10).ok()
+    })
+    .with_journal(Journal::in_dir(journal_dir.path()));
+
+    control.recover_after_restart();
+
+    assert!(journal_pids(journal_dir.path()).is_empty());
+    assert!(control.lock().suspended().is_empty());
+    let text = log_text(log_dir.path());
+    assert!(
+        text.contains(
+            "process resume_on_start: pid 3999999999, name \"gone\", outcome failed (not_found"
+        ),
+        "{text}"
+    );
 }
