@@ -1,0 +1,132 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { CONSENT_VERSION } from "@/lib/consent";
+import { usePreferences } from "@/store/preferences";
+import { installMock, renderApp, resetStores } from "@/test/harness";
+
+import { App } from "./App";
+
+beforeEach(() => resetStores());
+
+describe("consent gate", () => {
+  it("blocks the workspace until accepted, then remembers the version", async () => {
+    installMock();
+    render(<App />);
+    expect(await screen.findByRole("dialog", { name: "Before you start" })).toBeInTheDocument();
+    expect(screen.queryByTestId("dock-position")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "I agree and want to use codepack" }));
+    expect(await screen.findByTestId("dock-position")).toBeInTheDocument();
+    expect(usePreferences.getState().consentVersion).toBe(CONSENT_VERSION);
+  });
+
+  it("shows again when the accepted version is older", async () => {
+    installMock();
+    resetStores({ consentVersion: CONSENT_VERSION - 1 });
+    render(<App />);
+    expect(await screen.findByRole("dialog", { name: "Before you start" })).toBeInTheDocument();
+  });
+
+  it("explains that quitting needs the tab closed in the browser preview", async () => {
+    installMock();
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "Quit" }));
+    expect(await screen.findByText(/close the tab/)).toBeInTheDocument();
+  });
+
+  it("switches its own language", async () => {
+    installMock();
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "RU" }));
+    expect(
+      screen.getByRole("button", { name: "Я согласен и хочу пользоваться codepack" }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("modules", () => {
+  it("switching modules changes data-module and remembers each module's slide", async () => {
+    await renderApp();
+    expect(document.documentElement.dataset.module).toBe("pack");
+
+    await userEvent.click(screen.getByRole("button", { name: /^05 · Export/ }));
+    expect(screen.getByTestId("dock-position")).toHaveTextContent("05");
+
+    await userEvent.click(screen.getByTestId("module-system"));
+    expect(document.documentElement.dataset.module).toBe("system");
+    expect(document.documentElement.style.getPropertyValue("--module-hue")).toBe("236");
+    expect(screen.getByTestId("dock-position")).toHaveTextContent("01");
+
+    await userEvent.click(screen.getByRole("button", { name: /^03 · Ports/ }));
+    fireEvent.keyDown(window, { key: "1", code: "Digit1", altKey: true });
+    expect(document.documentElement.dataset.module).toBe("pack");
+    expect(screen.getByTestId("dock-position")).toHaveTextContent("05");
+
+    fireEvent.keyDown(window, { key: "2", code: "Digit2", altKey: true });
+    expect(screen.getByTestId("dock-position")).toHaveTextContent("03");
+  });
+
+  it("moves between slides with arrows and digits, wrapping around", async () => {
+    await renderApp();
+    fireEvent.keyDown(window, { key: "ArrowLeft", code: "ArrowLeft" });
+    expect(screen.getByTestId("dock-position")).toHaveTextContent("09");
+    fireEvent.keyDown(window, { key: "ArrowRight", code: "ArrowRight" });
+    expect(screen.getByTestId("dock-position")).toHaveTextContent("01");
+    fireEvent.keyDown(window, { key: "3", code: "Digit3" });
+    expect(screen.getByTestId("dock-position")).toHaveTextContent("03");
+  });
+
+  it("opens the map with M and jumps to a slide from it", async () => {
+    await renderApp();
+    fireEvent.keyDown(window, { key: "m", code: "KeyM" });
+    const map = await screen.findByRole("dialog", { name: "Map" });
+    expect(within(map).getByText("Modules")).toBeInTheDocument();
+    await userEvent.click(within(map).getByRole("button", { name: /History/ }));
+    expect(screen.queryByRole("dialog", { name: "Map" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("dock-position")).toHaveTextContent("08");
+  });
+
+  it("hides the chrome in focus mode and restores it with Escape", async () => {
+    await renderApp();
+    fireEvent.keyDown(window, { key: "f", code: "KeyF" });
+    expect(screen.queryByTestId("dock-position")).not.toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape", code: "Escape" });
+    expect(screen.getByTestId("dock-position")).toBeInTheDocument();
+  });
+});
+
+describe("appearance", () => {
+  it("swaps the logo and data-theme with the theme toggle", async () => {
+    await renderApp({}, { theme: "dark" });
+    expect(screen.getByTestId("brand-logo")).toHaveAttribute("src", "/brand/logo-dark.png");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+
+    await userEvent.click(screen.getByRole("radio", { name: "Light" }));
+    expect(screen.getByTestId("brand-logo")).toHaveAttribute("src", "/brand/logo-light.png");
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(usePreferences.getState().theme).toBe("light");
+  });
+
+  it("switches the interface language without a restart", async () => {
+    await renderApp();
+    await userEvent.click(screen.getByRole("button", { name: "Switch to Russian" }));
+    expect(screen.getByTestId("module-pack")).toHaveTextContent("Упаковка");
+    expect(document.documentElement.lang).toBe("ru");
+  });
+});
+
+describe("project", () => {
+  it("opens a dropped folder and lands on Settings", async () => {
+    const { mock } = await renderApp();
+    await waitFor(() =>
+      expect(mock.calls.some((call) => call.command === "get_app_info")).toBe(true),
+    );
+    await waitFor(() => mock.dragDrop("drop", ["C:\\code\\dropped"]));
+    await waitFor(() => expect(screen.getByTestId("dock-position")).toHaveTextContent("02"));
+    expect(mock.calls.find((call) => call.command === "open_project")?.args.path).toBe(
+      "C:\\code\\dropped",
+    );
+  });
+});
