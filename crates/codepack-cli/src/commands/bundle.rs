@@ -1,15 +1,68 @@
 //! Making an exported bundle available as a directory, for the commands that work on
-//! one after the fact.
-//!
-//! Two commands need this and need it to mean the same thing: `handoff`, which points a
-//! local agent at a folder, and `ask`, which sends a folder's AI context to a provider.
-//! It lived inside `handoff` until `ask` arrived; a second copy would have been a second
-//! answer to "what counts as a bundle", and the first symptom of drift would have been
-//! one command accepting an archive set the other refused.
+//! one after the fact: `handoff`, `ask` and `verify` must agree on what counts as a
+//! bundle, so the classification and unpacking live here once.
 
 use std::path::{Path, PathBuf};
 
 use crate::error::{CliError, Result};
+
+/// What a bundle path turned out to be. Decided by looking, not by a flag.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BundleKind {
+    /// An already-extracted bundle folder.
+    Directory,
+    /// A split set, recognised by its manifest.
+    ArchiveSet,
+    /// A single archive, already checked to be one this build can reopen.
+    Zip,
+}
+
+impl BundleKind {
+    pub(crate) fn of(bundle: &Path) -> Result<Self> {
+        if bundle.is_dir() {
+            // An archive set is a directory too, so the manifest is what tells them apart.
+            if bundle
+                .join(codepack_archive::ARCHIVE_SET_MANIFEST_FILE_NAME)
+                .is_file()
+            {
+                return Ok(Self::ArchiveSet);
+            }
+            return Ok(Self::Directory);
+        }
+        if bundle.is_file() {
+            codepack_archive::ArchiveFormat::ensure_reopenable(bundle)
+                .map_err(|error| CliError::message(error.to_string()))?;
+            return Ok(Self::Zip);
+        }
+        Err(CliError::message(format!(
+            "{} is not a file or a directory",
+            bundle.display()
+        )))
+    }
+
+    /// The label `verify` reports as `bundle_kind`.
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::Directory => "directory",
+            Self::ArchiveSet => "archive_set",
+            Self::Zip => "zip",
+        }
+    }
+}
+
+/// Unpacks an archive-shaped bundle into `destination`, through the traversal-checked
+/// extractors (invariant I7): a bundle can have come from somewhere else. A
+/// [`BundleKind::Directory`] has nothing to unpack.
+pub(crate) fn unpack(bundle: &Path, kind: BundleKind, destination: &Path) -> Result<()> {
+    let unpacked = match kind {
+        BundleKind::Directory => return Ok(()),
+        BundleKind::ArchiveSet => codepack_archive::restore_archive_set(bundle, destination),
+        BundleKind::Zip => codepack_archive::extract_zip_safely(bundle, destination),
+    };
+    unpacked
+        .map(drop)
+        .map_err(|error| CliError::message(error.to_string()))
+}
 
 #[derive(Debug)]
 pub(crate) struct OpenedBundle {
@@ -23,48 +76,31 @@ pub(crate) struct OpenedBundle {
 /// away: there, the answer is the report; here, the directory outlives the command —
 /// `handoff`'s agent has to open it afterwards, and `ask`'s answer is written into it.
 pub(crate) fn open_bundle(bundle: &Path) -> Result<OpenedBundle> {
-    if bundle.is_dir() {
-        if bundle.join("ARCHIVE_SET_MANIFEST.json").is_file() {
-            let destination = bundle.join("_extracted");
-            codepack_archive::restore_archive_set(bundle, &destination)
-                .map_err(|error| CliError::message(error.to_string()))?;
+    let kind = BundleKind::of(bundle)?;
+    let destination = match kind {
+        BundleKind::Directory => {
             return Ok(OpenedBundle {
-                directory: destination,
-                extracted: true,
+                directory: bundle.to_path_buf(),
+                extracted: false,
             });
         }
-        return Ok(OpenedBundle {
-            directory: bundle.to_path_buf(),
-            extracted: false,
-        });
-    }
-
-    if bundle.is_file() {
-        codepack_archive::ArchiveFormat::ensure_reopenable(bundle)
-            .map_err(|error| CliError::message(error.to_string()))?;
-        let parent = bundle.parent().ok_or_else(|| {
-            CliError::message(format!("{} has no parent directory", bundle.display()))
-        })?;
-        let stem = bundle
-            .file_stem()
-            .map(|stem| stem.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "bundle".to_string());
-        let destination = parent.join(format!("{stem}_extracted"));
-        // Traversal-checked extraction (invariant I7). A bundle can have come from
-        // somewhere else, and every file in it is about to be read — by a coding agent,
-        // or by the request assembler.
-        codepack_archive::extract_zip_safely(bundle, &destination)
-            .map_err(|error| CliError::message(error.to_string()))?;
-        return Ok(OpenedBundle {
-            directory: destination,
-            extracted: true,
-        });
-    }
-
-    Err(CliError::message(format!(
-        "{} is not a file or a directory",
-        bundle.display()
-    )))
+        BundleKind::ArchiveSet => bundle.join("_extracted"),
+        BundleKind::Zip => {
+            let parent = bundle.parent().ok_or_else(|| {
+                CliError::message(format!("{} has no parent directory", bundle.display()))
+            })?;
+            let stem = bundle
+                .file_stem()
+                .map(|stem| stem.to_string_lossy().into_owned())
+                .unwrap_or_else(|| "bundle".to_string());
+            parent.join(format!("{stem}_extracted"))
+        }
+    };
+    unpack(bundle, kind, &destination)?;
+    Ok(OpenedBundle {
+        directory: destination,
+        extracted: true,
+    })
 }
 
 #[cfg(test)]

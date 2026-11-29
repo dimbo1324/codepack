@@ -2,6 +2,8 @@ use std::path::{Path, PathBuf};
 
 use crate::error::{CliError, Result};
 
+use crate::commands::bundle::{self, BundleKind};
+
 /// Where the bundle's content was found, and what kind of thing it was.
 pub(super) enum Opened {
     /// Already on disk; nothing to clean up.
@@ -9,7 +11,7 @@ pub(super) enum Opened {
     /// Unpacked into a temporary directory that disappears when this is dropped.
     Extracted {
         directory: tempfile::TempDir,
-        kind: &'static str,
+        kind: BundleKind,
     },
 }
 
@@ -23,44 +25,21 @@ impl Opened {
 
     pub(super) fn kind(&self) -> &'static str {
         match self {
-            Self::Directory(_) => "directory",
-            Self::Extracted { kind, .. } => kind,
+            Self::Directory(_) => BundleKind::Directory.label(),
+            Self::Extracted { kind, .. } => kind.label(),
         }
     }
 }
 
 /// Decides what `bundle` is and makes its content available as a directory.
 pub(super) fn open(bundle: &Path) -> Result<Opened> {
-    if bundle.is_dir() {
-        // An archive set is a directory too, so the manifest is what tells them apart.
-        if bundle.join("ARCHIVE_SET_MANIFEST.json").is_file() {
-            let directory = temp_dir()?;
-            codepack_archive::restore_archive_set(bundle, directory.path())
-                .map_err(|error| CliError::message(error.to_string()))?;
-            return Ok(Opened::Extracted {
-                directory,
-                kind: "archive_set",
-            });
-        }
+    let kind = BundleKind::of(bundle)?;
+    if kind == BundleKind::Directory {
         return Ok(Opened::Directory(bundle.to_path_buf()));
     }
-
-    if bundle.is_file() {
-        codepack_archive::ArchiveFormat::ensure_reopenable(bundle)
-            .map_err(|error| CliError::message(error.to_string()))?;
-        let directory = temp_dir()?;
-        codepack_archive::extract_zip_safely(bundle, directory.path())
-            .map_err(|error| CliError::message(error.to_string()))?;
-        return Ok(Opened::Extracted {
-            directory,
-            kind: "zip",
-        });
-    }
-
-    Err(CliError::message(format!(
-        "{} is not a file or a directory",
-        bundle.display()
-    )))
+    let directory = temp_dir()?;
+    bundle::unpack(bundle, kind, directory.path())?;
+    Ok(Opened::Extracted { directory, kind })
 }
 
 fn temp_dir() -> Result<tempfile::TempDir> {
