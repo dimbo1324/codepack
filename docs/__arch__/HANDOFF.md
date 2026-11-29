@@ -90,7 +90,10 @@ has **not been launched** with these changes.
 
 ## 5. Remaining work, in order
 
-1. **Real-window E2E tests** (`tauri-driver`, Linux CI workflow). Not started.
+1. **Real-window E2E tests** (`tauri-driver`, Linux CI workflow). Done on Windows
+   (11 smoke tests, `apps/desktop/e2e`, run with the `e2e-real-window` script); the Linux
+   workflow `e2e-linux.yml` is written but has not run yet. No project can be opened from
+   a test (native folder dialog / OS drop only), so the export flow is not covered.
 2. **macOS packaging check:** add a `workflow_dispatch` or push-triggered macOS packaging
    workflow, because the release leg has never run and its failure would block a release.
 3. **Documentation** (all English):

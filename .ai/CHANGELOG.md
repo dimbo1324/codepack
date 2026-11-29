@@ -6,6 +6,18 @@ History of changes to the AI assistant rule system (`.ai/`, `CLAUDE.md`, `AGENTS
 
 Format: date, what changed, why, who decided. Newest first.
 
+## 2026-11-29 — real-window E2E tests documented
+
+**Changed.** `project/15-command-reference.md` gains a "Real-window E2E tests" section:
+the `e2e-real-window` script, the drivers each platform needs, the `custom-protocol`
+build trap, the single-instance refusal, the throwaway profile, and why no project is
+opened. Extended tier only; `AGENTS.md` regenerated.
+
+**Why.** A new routine job and a non-obvious build trap (a plain release build loads the
+dev-server URL).
+
+**Decided by** the owner's task (HANDOFF §5 item 1); wording by the implementing agent.
+
 ## 2026-11-29 — repository map to an extended module; rules for process control and packaging
 
 **Changed.**

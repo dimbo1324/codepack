@@ -60,3 +60,4 @@ apps/desktop/src-tauri/gen/
 
 # Claude Code agent worktrees (local, temporary).
 .claude/worktrees/
+apps/desktop/e2e/artifacts/

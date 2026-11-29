@@ -85,6 +85,24 @@ but both are untracked and git-ignored (owner instruction 2026-11-29, reversing 
 `installer artifact` gate section passes a checkout with neither; a stale pair that exists
 fails it, and the message says to rebuild or delete both.
 
+## Real-window E2E tests
+
+`python dev_tools_scripts_runner.py e2e-real-window` (`--skip-build` reuses the binary)
+drives the real release window through `tauri-driver`, with the WebdriverIO suite in
+`apps/desktop/e2e` (its own pnpm package; no Rust crate gains an HTTP client). It is not
+part of `cargo xtask gate`. Needs `cargo install tauri-driver --locked` plus the platform
+driver: `msedgedriver` matching the installed WebView2 runtime on Windows (on `PATH` or in
+`MSEDGEDRIVER`), `WebKitWebDriver` (`webkit2gtk-driver`) under `xvfb-run` on Linux, CI in
+`e2e-linux.yml`. macOS has no WebDriver for its web view, so it is not covered there.
+
+A plain `cargo build --release` loads the dev-server URL, not the embedded frontend: the
+binary must be built with `--features tauri/custom-protocol` after `pnpm --filter
+@codepack/ui build` (the script does both). The app is single-instance, so the run
+refuses to start while codepack is open. It runs on a throwaway profile (`APPDATA` and
+`LOCALAPPDATA` on Windows, `HOME`/`XDG_*` elsewhere; never `USERPROFILE`, which stops
+WebView2 from starting). No project is opened: the folder picker is a native dialog and a
+drop is an OS event, neither reachable by WebDriver, and the product has no other way in.
+
 ## Formatting, and the pre-commit hook
 
 `rustfmt` owns `.rs` (`rustfmt.toml`); Prettier owns the frontend and config files

@@ -12,6 +12,12 @@
     "desktop:dev": "cd apps/desktop && tauri dev",
     "desktop:build": "cd apps/desktop && tauri build"
   },
+  "pnpm": {
+    "neverBuiltDependencies": [
+      "edgedriver",
+      "geckodriver"
+    ]
+  },
   "devDependencies": {
     "@tauri-apps/cli": "2.11.4",
     "prettier": "3.9.6"

@@ -48,6 +48,23 @@
     "examples": ["--mode release", "--cleanup artifacts", "--skip-frontend"]
   },
   {
+    "title": "e2e-real-window",
+    "module": "scripts.e2e_real_window",
+    "category": "quality",
+    "aliases": ["e2e"],
+    "cadence_ref": "on_demand",
+    "platforms": ["win32", "linux"],
+    "summary": {
+      "en": "Drive the real desktop window with tauri-driver (smoke suite).",
+      "ru": "Прогнать смоук-тесты на настоящем окне приложения через tauri-driver."
+    },
+    "description": {
+      "en": "Builds the frontend and a release binary with the frontend embedded (`--features tauri/custom-protocol`: without it a release build loads the dev server URL), then runs the WebdriverIO suite in apps/desktop/e2e through tauri-driver. It needs tauri-driver (`cargo install tauri-driver --locked`) and the platform WebDriver: msedgedriver matching the installed WebView2 runtime on Windows (put it on PATH or set MSEDGEDRIVER), WebKitWebDriver from the webkit2gtk-driver package on Linux, under a display or xvfb-run. The app runs against a throwaway profile directory, only reads (no process actions, no project is opened) and the run refuses to start if codepack is already running, because the app is single-instance. macOS has no WebDriver for its web view, so it refuses there. Not part of `cargo xtask gate`; CI runs it in .github/workflows/e2e-linux.yml. --skip-build reuses the existing binary.",
+      "ru": "Собирает фронтенд и release-бинарь со встроенным фронтендом (`--features tauri/custom-protocol`: без него release-сборка грузит адрес dev-сервера), затем запускает набор WebdriverIO из apps/desktop/e2e через tauri-driver. Нужны tauri-driver (`cargo install tauri-driver --locked`) и системный WebDriver: на Windows msedgedriver под установленную версию WebView2 (в PATH или в переменной MSEDGEDRIVER), на Linux WebKitWebDriver из пакета webkit2gtk-driver, под дисплеем или xvfb-run. Приложение работает на одноразовом профиле, только читает (никаких действий над процессами, проект не открывается), а запуск отказывается стартовать, если codepack уже запущен: приложение одноэкземплярное. На macOS WebDriver для веб-вида нет, там скрипт отказывается. Не входит в `cargo xtask gate`; в CI идёт в .github/workflows/e2e-linux.yml. --skip-build использует готовый бинарь."
+    },
+    "examples": ["--skip-build"]
+  },
+  {
     "title": "build-installer",
     "module": "scripts.build_installer",
     "category": "build",

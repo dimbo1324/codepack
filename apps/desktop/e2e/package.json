@@ -1,0 +1,12 @@
+{
+  "name": "@codepack/e2e",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "test:e2e": "node run.mjs"
+  },
+  "devDependencies": {
+    "webdriverio": "9.33.1"
+  }
+}

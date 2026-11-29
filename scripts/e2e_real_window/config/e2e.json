@@ -1,0 +1,29 @@
+{
+  "_comment": "The real-window suite lives in apps/desktop/e2e. It is not part of `cargo xtask gate`: it needs a release binary and a WebDriver. Note the cargo feature: without tauri/custom-protocol a plain `cargo build --release` loads the dev server URL instead of the embedded frontend.",
+  "required_tools": ["pnpm", "cargo", "tauri-driver"],
+  "install_hints": {
+    "tauri-driver": "cargo install tauri-driver --locked"
+  },
+  "refusals": {
+    "darwin": "macOS has no WebDriver for WKWebView, so the real-window suite cannot run there."
+  },
+  "build_steps": [
+    {
+      "label": "frontend bundle",
+      "argv": ["pnpm", "--filter", "@codepack/ui", "build"]
+    },
+    {
+      "label": "release binary with the frontend embedded",
+      "argv": [
+        "cargo",
+        "build",
+        "--release",
+        "-p",
+        "codepack-desktop",
+        "--features",
+        "tauri/custom-protocol"
+      ]
+    }
+  ],
+  "test_argv": ["pnpm", "--filter", "@codepack/e2e", "test:e2e"]
+}
