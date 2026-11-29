@@ -74,6 +74,9 @@ pub fn start_sanitize(
             archive_path: archive,
             archive_format: archive_format
                 .map(|value| codepack_sanitize::ArchiveFormat::from_config_value(&value)),
+            // The save dialog that produced this path already asked the user whether to
+            // replace an existing file.
+            overwrite_archive: true,
             cancellation: cancel,
         };
 
@@ -167,6 +170,7 @@ mod tests {
             safety_mode: "safe".to_string(),
             archive_path: None,
             archive_format: None,
+            overwrite_archive: false,
             cancellation: codepack_core::CancellationToken::new(),
         }
     }

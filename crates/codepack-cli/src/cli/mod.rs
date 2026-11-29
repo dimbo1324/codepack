@@ -354,6 +354,11 @@ pub(crate) struct SanitizeArgs {
     #[arg(long, value_enum)]
     pub archive_format: Option<ArchiveFormat>,
 
+    /// Replace the file named by `--archive` if it already exists. Without this flag an
+    /// existing file is never touched and the run stops before doing any work.
+    #[arg(long, requires = "archive")]
+    pub force: bool,
+
     /// How aggressively to exclude sensitive files. Defaults to `safe`, matching every
     /// other command that reads a project.
     #[arg(long, value_enum)]

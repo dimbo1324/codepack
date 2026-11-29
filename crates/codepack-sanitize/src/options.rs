@@ -21,6 +21,10 @@ pub struct SterileCopyOptions {
     /// back to ZIP when the name says nothing — so `out.7z` does the obvious thing and
     /// `out.bundle` does the safe thing.
     pub archive_format: Option<codepack_archive::ArchiveFormat>,
+    /// Replace an archive that already exists at `archive_path`. `false` refuses with
+    /// [`crate::SanitizeError::ArchiveExists`] before any work is done, because the
+    /// packer would otherwise swap the old archive out silently.
+    pub overwrite_archive: bool,
     pub cancellation: CancellationToken,
 }
 

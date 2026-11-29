@@ -60,6 +60,14 @@ pub enum SanitizeError {
         archive: PathBuf,
     },
 
+    /// Refused before anything is written: packing renames over the target, so an
+    /// earlier archive of the same name would be lost without a word.
+    #[error(
+        "the archive {path} already exists; choose another path, or allow replacing it \
+         (the CLI's --force)"
+    )]
+    ArchiveExists { path: PathBuf },
+
     #[error("sterile copy cancelled")]
     Cancelled,
 }

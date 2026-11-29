@@ -35,6 +35,11 @@ pub fn run_sterile_copy(options: &SterileCopyOptions) -> Result<SterileCopyRepor
         validate_destination(&options.source_root, &options.destination_root)?;
     if let Some(archive_path) = &options.archive_path {
         validate_archive_path(&canonical_source, archive_path)?;
+        if !options.overwrite_archive && std::fs::symlink_metadata(archive_path).is_ok() {
+            return Err(SanitizeError::ArchiveExists {
+                path: archive_path.clone(),
+            });
+        }
     }
 
     let scan_options = ScanOptions {

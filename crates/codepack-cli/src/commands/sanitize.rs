@@ -92,6 +92,7 @@ pub(crate) fn run(args: &SanitizeArgs, format: Format) -> Result<Outcome> {
         archive_format: args.archive_format.map(|format| {
             codepack_sanitize::ArchiveFormat::from_config_value(format.as_config_value())
         }),
+        overwrite_archive: args.force,
         cancellation: CancellationToken::new(),
     };
     let result = run_sterile_copy(&options)?;

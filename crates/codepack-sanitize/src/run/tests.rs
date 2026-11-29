@@ -12,6 +12,7 @@ fn options(source: &Path, destination: &Path) -> SterileCopyOptions {
         safety_mode: "safe".to_string(),
         archive_path: None,
         archive_format: None,
+        overwrite_archive: false,
         cancellation: CancellationToken::new(),
     }
 }
@@ -364,4 +365,59 @@ fn the_report_artifact_is_written_into_the_destination() {
             .is_file()
     );
     assert!(destination.path().join("STERILE_COPY_REPORT.md").is_file());
+}
+
+#[test]
+fn an_existing_archive_is_refused_before_any_work_and_left_untouched() {
+    let source = source_with_code();
+    let destination = tempfile::tempdir().unwrap();
+    let archive_dir = tempfile::tempdir().unwrap();
+    let archive_path = archive_dir.path().join("sterile.zip");
+    fs::write(&archive_path, b"earlier archive").unwrap();
+
+    let mut options = options(source.path(), destination.path());
+    options.archive_path = Some(archive_path.clone());
+    let error = run_sterile_copy(&options).unwrap_err();
+
+    assert!(
+        matches!(&error, SanitizeError::ArchiveExists { path } if *path == archive_path),
+        "{error}"
+    );
+    assert!(error.to_string().contains("sterile.zip"), "{error}");
+    assert_eq!(fs::read(&archive_path).unwrap(), b"earlier archive");
+    assert!(
+        !destination.path().join("main.rs").exists(),
+        "a refused run must not have written the copy either"
+    );
+}
+
+#[test]
+fn an_existing_archive_is_replaced_when_overwriting_is_allowed() {
+    let source = source_with_code();
+    let destination = tempfile::tempdir().unwrap();
+    let archive_dir = tempfile::tempdir().unwrap();
+    let archive_path = archive_dir.path().join("sterile.zip");
+    fs::write(&archive_path, b"earlier archive").unwrap();
+
+    let mut options = options(source.path(), destination.path());
+    options.archive_path = Some(archive_path.clone());
+    options.overwrite_archive = true;
+    run_sterile_copy(&options).unwrap();
+
+    assert_ne!(fs::read(&archive_path).unwrap(), b"earlier archive");
+    assert!(codepack_archive::list_zip_entries(&archive_path).is_ok());
+}
+
+#[test]
+fn an_absent_archive_is_written_without_asking_to_overwrite() {
+    let source = source_with_code();
+    let destination = tempfile::tempdir().unwrap();
+    let archive_dir = tempfile::tempdir().unwrap();
+    let archive_path = archive_dir.path().join("sterile.zip");
+
+    let mut options = options(source.path(), destination.path());
+    options.archive_path = Some(archive_path.clone());
+    run_sterile_copy(&options).unwrap();
+
+    assert!(archive_path.is_file());
 }

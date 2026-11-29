@@ -283,6 +283,7 @@ codepack sanitize --source . --archive ../clean.zip
 ```
 
 For `sanitize`, the file extension picks the container; `--archive-format` overrides it.
+`sanitize --archive` refuses to replace a file that already exists; add `--force` to allow it.
 
 ## The whole project in one file
 

@@ -335,3 +335,75 @@ fn sanitize_refuses_an_archive_path_inside_the_source() {
         "the source project must be left as it was found (invariant I2)"
     );
 }
+
+fn sanitize_archive_args(sandbox: &Sandbox, archive: &std::path::Path) -> Vec<String> {
+    [
+        "sanitize",
+        "--source",
+        &sandbox.project().display().to_string(),
+        "--out",
+        &sandbox.out().display().to_string(),
+        "--archive",
+        &archive.display().to_string(),
+    ]
+    .map(str::to_owned)
+    .to_vec()
+}
+
+#[test]
+fn sanitize_refuses_to_overwrite_an_existing_archive() {
+    let sandbox = Sandbox::new();
+    let holder = tempfile::tempdir().unwrap();
+    let archive = holder.path().join("existing.zip");
+    std::fs::write(&archive, b"earlier archive").unwrap();
+    let args = sanitize_archive_args(&sandbox, &archive);
+    let output = sandbox.run(&args.iter().map(String::as_str).collect::<Vec<_>>());
+
+    assert_eq!(code(&output), 1);
+    assert!(
+        stderr(&output).contains("existing.zip") && stderr(&output).contains("--force"),
+        "{}",
+        stderr(&output)
+    );
+    assert_eq!(std::fs::read(&archive).unwrap(), b"earlier archive");
+}
+
+#[test]
+fn sanitize_force_overwrites_an_existing_archive() {
+    let sandbox = Sandbox::new();
+    let holder = tempfile::tempdir().unwrap();
+    let archive = holder.path().join("existing.zip");
+    std::fs::write(&archive, b"earlier archive").unwrap();
+    let mut args = sanitize_archive_args(&sandbox, &archive);
+    args.push("--force".to_string());
+    let output = sandbox.run(&args.iter().map(String::as_str).collect::<Vec<_>>());
+
+    assert_eq!(code(&output), 0, "{}", stderr(&output));
+    assert_ne!(std::fs::read(&archive).unwrap(), b"earlier archive");
+}
+
+#[test]
+fn sanitize_writes_a_new_archive_without_force() {
+    let sandbox = Sandbox::new();
+    let holder = tempfile::tempdir().unwrap();
+    let archive = holder.path().join("fresh.zip");
+    let args = sanitize_archive_args(&sandbox, &archive);
+    let output = sandbox.run(&args.iter().map(String::as_str).collect::<Vec<_>>());
+
+    assert_eq!(code(&output), 0, "{}", stderr(&output));
+    assert!(archive.is_file());
+}
+
+#[test]
+fn sanitize_force_without_an_archive_is_a_usage_error() {
+    let sandbox = Sandbox::new();
+    let output = sandbox.run(&[
+        "sanitize",
+        "--source",
+        &sandbox.project().display().to_string(),
+        "--out",
+        &sandbox.out().display().to_string(),
+        "--force",
+    ]);
+    assert_eq!(code(&output), 2);
+}
