@@ -297,6 +297,26 @@ fn a_cancelled_extraction_writes_nothing() {
 }
 
 #[test]
+fn cancelling_between_members_stops_the_walk() {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = solid_archive(dir.path(), &[("a.txt", b"first"), ("b.txt", b"second")]);
+    let cancel = CancellationToken::new();
+    let mut source = SevenZipSource::open(&archive, ExtractLimits::default()).unwrap();
+    let mut visited = 0;
+
+    let error = source
+        .walk(None, &cancel, &mut |_, _| {
+            visited += 1;
+            cancel.cancel();
+            Ok(Flow::Continue)
+        })
+        .unwrap_err();
+
+    assert!(matches!(error, ArchiveError::Cancelled), "{error:?}");
+    assert_eq!(visited, 1);
+}
+
+#[test]
 fn damaged_content_is_refused_and_leaves_an_earlier_copy_alone() {
     let dir = tempfile::tempdir().unwrap();
     let content = vec![b'a'; 4096];

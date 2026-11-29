@@ -75,6 +75,16 @@ fn build_split_fixture() -> (
     codepack_core::ExportPaths,
     codepack_core::ArchiveBuildResult,
 ) {
+    split_fixture(ArchiveFormat::Zip)
+}
+
+fn split_fixture(
+    format: ArchiveFormat,
+) -> (
+    tempfile::TempDir,
+    codepack_core::ExportPaths,
+    codepack_core::ArchiveBuildResult,
+) {
     let temp = tempfile::tempdir().expect("tempdir");
     let paths = make_paths(temp.path(), "demo");
     fs::create_dir_all(&paths.staging_dir).expect("mkdir staging");
@@ -91,7 +101,7 @@ fn build_split_fixture() -> (
     let options = ArchiveOptions {
         include_project: true,
         part_limit_bytes: 8 * 1024 * 1024 + 50 * 1024,
-        format: ArchiveFormat::Zip,
+        format,
     };
     let cancel = CancellationToken::new();
     let result = build_final_archives(&paths, &options, &cancel, &mut |_plan, _predicted| {})
@@ -280,4 +290,35 @@ fn an_executable_file_survives_the_archive_and_comes_back_executable() {
         0,
         "README.md came back executable: {readme_mode:o}"
     );
+}
+
+/// The pipeline's own split sets in the other containers, read back through the one
+/// entry point every consumer uses. RAR needs an installed tool.
+#[test]
+fn a_split_set_in_7z_or_rar_is_restored_through_the_bundle_entry_point() {
+    let mut formats = vec![ArchiveFormat::SevenZip];
+    if codepack_archive::RarAvailability::detect().tool.is_some() {
+        formats.push(ArchiveFormat::Rar);
+    } else {
+        eprintln!("skipping the rar case: no RAR tool installed on this machine");
+    }
+    for format in formats {
+        let (temp, paths, result) = split_fixture(format);
+        assert!(result.split && result.archives.len() > 1, "{format:?}");
+        let output_dir = result.output_dir.clone().expect("output dir");
+        let destination = temp.path().join("restored");
+
+        let extracted =
+            codepack_archive::extract_bundle(&output_dir, &destination, &CancellationToken::new())
+                .expect("restore");
+
+        assert_eq!(extracted, u64::from(result.file_count), "{format:?}");
+        for relative in ["reports/x1.json", "notes.txt", "demo/src/main.rs"] {
+            assert_eq!(
+                fs::read(destination.join(relative)).expect("restored"),
+                fs::read(paths.staging_dir.join(relative)).expect("original"),
+                "{format:?}: {relative}"
+            );
+        }
+    }
 }

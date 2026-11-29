@@ -4,7 +4,7 @@
 
 use std::fs;
 use std::io::{ErrorKind, Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use codepack_core::CancellationToken;
 
@@ -85,7 +85,7 @@ pub(super) fn extract(
     }
 
     verify(archive, staging.path(), &members, &written)?;
-    publish(staging, destination)?;
+    publish(staging.path(), destination)?;
     Ok(written.iter().filter(|done| **done).count() as u64)
 }
 
@@ -184,24 +184,20 @@ fn verify(archive: &Path, staging: &Path, members: &[Member], written: &[bool]) 
 
 /// Moves the verified tree into place, merging over an earlier extraction of the same
 /// bundle the way re-extracting a ZIP does.
-fn publish(staging: tempfile::TempDir, destination: &Path) -> Result<()> {
-    if fs::symlink_metadata(destination).is_err() && fs::rename(staging.path(), destination).is_ok()
-    {
-        // Nothing is left at the temporary path, so there is nothing to clean up.
-        let _moved: PathBuf = staging.keep();
-        return Ok(());
-    }
+fn publish(staging: &Path, destination: &Path) -> Result<()> {
+    // File by file rather than renaming the staging folder itself, which is private to
+    // its owner on Unix and would hand that mode to the destination.
     ensure_real_directory(destination)?;
-    for entry in walkdir::WalkDir::new(staging.path())
+    for entry in walkdir::WalkDir::new(staging)
         .follow_links(false)
         .min_depth(1)
         .sort_by_file_name()
     {
         let entry = entry.map_err(|source| ArchiveError::Walk {
-            path: staging.path().to_path_buf(),
+            path: staging.to_path_buf(),
             source,
         })?;
-        let Ok(relative) = entry.path().strip_prefix(staging.path()) else {
+        let Ok(relative) = entry.path().strip_prefix(staging) else {
             continue;
         };
         let target = destination.join(relative);
@@ -242,3 +238,6 @@ pub(super) fn unreadable(archive: &Path, reason: &str) -> ArchiveError {
         reason: reason.to_string(),
     }
 }
+
+#[cfg(test)]
+mod tests;
