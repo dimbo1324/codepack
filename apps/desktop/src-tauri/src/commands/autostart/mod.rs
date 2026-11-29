@@ -2,10 +2,9 @@
 //!
 //! `codepack-system` returns each command exactly as configured, and a configured command
 //! line is a common home for a token or a password. Nothing leaves this module before
-//! [`redact`] has been over it (invariant I3).
+//! [`redacted`] has been over it (invariant I3).
 
-mod redact;
-
+use codepack_security::command_line::{redact_command_line, redact_label};
 use codepack_system::AutostartEntry;
 
 use crate::error::CommandResult;
@@ -22,9 +21,9 @@ pub fn redacted(entries: Vec<AutostartEntry>) -> Vec<AutostartEntry> {
     entries
         .into_iter()
         .map(|entry| AutostartEntry {
-            name: redact::label(&entry.name),
-            command: redact::command(&entry.command),
-            location: redact::label(&entry.location),
+            name: redact_label(&entry.name),
+            command: redact_command_line(&entry.command),
+            location: redact_label(&entry.location),
             source: entry.source,
             scope: entry.scope,
             enabled: entry.enabled,

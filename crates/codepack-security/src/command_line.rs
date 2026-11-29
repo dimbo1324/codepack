@@ -1,6 +1,7 @@
-//! Deciding what of an autostart entry may be shown.
+//! Deciding what of a process command line, or a name or location beside one, may be
+//! shown. The autostart listing is the caller today.
 //!
-//! `codepack-security`'s redactor is the base: keyword assignments, authorization
+//! The shell-command redactor is the base: keyword assignments, authorization
 //! headers, passwords in URLs and provider signatures. It was written for source text,
 //! and a command line also carries secrets in shapes it does not parse: a value as the
 //! next argument (`--password x`), Windows switches (`/pwd:x`), connection strings,
@@ -10,11 +11,11 @@
 //! the secret out. Surgery on a command line whose quoting rules differ per program is
 //! how half a password survives; a hidden harmless flag costs nothing comparable.
 
-use codepack_security::patterns::entropy::entropy_findings;
-use codepack_security::redact_shell_command;
+use crate::patterns::entropy::entropy_findings;
+use crate::redact::redact_shell_command;
 
 /// What stands in for anything withheld.
-pub(super) const MASK: &str = "<REDACTED>";
+pub const MASK: &str = "<REDACTED>";
 
 /// Words that mark an argument name as holding a secret, matched anywhere in it.
 const SECRET_FRAGMENTS: &[&str] = &[
@@ -56,7 +57,7 @@ const HEX_MIN_LEN: usize = 32;
 const EXECUTABLE_SUFFIX: &str = ".exe";
 
 /// A command line as it may be shown: unchanged, or reduced to the program it starts.
-pub(super) fn command(command: &str) -> String {
+pub fn redact_command_line(command: &str) -> String {
     if !command_has_secret(command) {
         return command.to_string();
     }
@@ -71,7 +72,7 @@ pub(super) fn command(command: &str) -> String {
 }
 
 /// A name or a location, which are not command lines: shown whole or not at all.
-pub(super) fn label(text: &str) -> String {
+pub fn redact_label(text: &str) -> String {
     let opaque_segment = text.split(['\\', '/', ';']).any(|segment| {
         segment.len() >= OPAQUE_PATH_RUN_MIN_LEN && has_opaque_run(segment, OPAQUE_PATH_RUN_MIN_LEN)
     });

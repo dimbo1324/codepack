@@ -11,6 +11,7 @@
 pub mod allow;
 pub mod cache;
 pub mod classify;
+pub mod command_line;
 mod constants;
 pub mod error;
 mod fingerprint;
