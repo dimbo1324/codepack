@@ -36,9 +36,9 @@ export const packExportRu: Record<keyof typeof packExportEn, string> = {
   "archive.format.rar": "RAR",
   "archive.format.hint.zip": "По умолчанию. Открывается везде, без дополнительных программ.",
   "archive.format.hint.sevenZip":
-    "Меньше, собирается чуть дольше. В одну сторону: codepack не может заново открыть 7z-бандл, чтобы показать отчёты, — только ZIP.",
+    "Меньше, собирается чуть дольше. В одну сторону: homedeck не может заново открыть 7z-бандл, чтобы показать отчёты, — только ZIP.",
   "archive.format.hint.rar":
-    "Собирается с помощью {tool}. Как и 7z, codepack не откроет его заново.",
+    "Собирается с помощью {tool}. Как и 7z, homedeck не откроет его заново.",
   "archive.format.rar.unavailable":
     "Недоступно: установите WinRAR (или утилиту rar), чтобы включить RAR.",
   "pipeline.step.plan": "План",

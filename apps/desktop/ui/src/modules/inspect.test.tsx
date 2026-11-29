@@ -116,7 +116,7 @@ describe("autostart", () => {
   it("lists entries by source, says it is read-only, and filters", async () => {
     const { slide } = await open("autostart", "entries");
     expect(await within(slide()).findAllByTestId("autostart-row")).toHaveLength(5);
-    expect(slide()).toHaveTextContent(/Read-only\. codepack does not add, disable or remove/);
+    expect(slide()).toHaveTextContent(/Read-only\. homedeck does not add, disable or remove/);
     expect(within(slide()).getByRole("heading", { name: "Startup folder" })).toBeInTheDocument();
     expect(within(slide()).queryByRole("switch")).toBeNull();
 

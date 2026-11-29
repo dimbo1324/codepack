@@ -1,5 +1,5 @@
 {
-  "name": "@codepack/e2e",
+  "name": "@homedeck/e2e",
   "private": true,
   "license": "MIT OR Apache-2.0",
   "type": "module",

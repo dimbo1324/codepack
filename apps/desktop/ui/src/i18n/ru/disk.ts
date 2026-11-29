@@ -13,7 +13,7 @@ export const diskRu: Record<keyof typeof diskEn, string> = {
   "disk.slide.reclaim": "Можно освободить",
   "disk.slide.reclaim.subtitle": "То, что собирается заново",
   "disk.slide.reclaim.description": "Папки зависимостей и сборки, по видам.",
-  "disk.readOnly": "Только чтение. codepack здесь ничего не удаляет и не перемещает.",
+  "disk.readOnly": "Только чтение. homedeck здесь ничего не удаляет и не перемещает.",
   "disk.volumes.failed": "Не удалось прочитать тома",
   "disk.volumes.loading": "Читаем тома…",
   "disk.volumes.none": "Ни одного тома не получено",
@@ -45,7 +45,7 @@ export const diskRu: Record<keyof typeof diskEn, string> = {
   "disk.largest.title": "Крупные файлы",
   "disk.largest.subtitle": "Крупнейшие файлы ({count}) в {root}",
   "disk.reclaim.note":
-    "Эти папки обычно можно собрать заново их инструментами. codepack только показывает их: проверьте каждую и при желании удалите сами.",
+    "Эти папки обычно можно собрать заново их инструментами. homedeck только показывает их: проверьте каждую и при желании удалите сами.",
   "disk.reclaim.total": "Всего в списке",
   "disk.reclaim.directories": "Папки",
   "disk.reclaim.empty": "Папок зависимостей и сборки не найдено.",

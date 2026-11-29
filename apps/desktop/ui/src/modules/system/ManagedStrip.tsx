@@ -6,7 +6,7 @@ import { undoManaged, useProcessActions } from "@/store/processActions";
 import { useSystem } from "@/store/system";
 import { Badge } from "@/ui/layout";
 
-/** What codepack has changed and can put back, and what it is still waiting on. */
+/** What homedeck has changed and can put back, and what it is still waiting on. */
 export function ManagedStrip() {
   const t = useT();
   const managed = useSystem((state) => state.managed);

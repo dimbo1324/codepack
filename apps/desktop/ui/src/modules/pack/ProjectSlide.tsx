@@ -22,7 +22,7 @@ export function ProjectSlide() {
   const project = useSession((state) => state.project);
   const opening = useSession((state) => state.opening);
   const configFile = useShell(
-    (state) => state.appInfo?.project_config_file_name ?? ".codepack.toml",
+    (state) => state.appInfo?.project_config_file_name ?? ".homedeck.toml",
   );
 
   const copyRoot = async () => {

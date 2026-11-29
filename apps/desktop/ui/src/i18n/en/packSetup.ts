@@ -34,7 +34,7 @@ export const packSetupEn = {
   "project.drop": "…or drop a folder anywhere in this window.",
   "project.opening": "Opening…",
   "project.none": "No project selected yet.",
-  "project.configSource.none": "No .codepack.toml in this project — using your defaults.",
+  "project.configSource.none": "No .homedeck.toml in this project — using your defaults.",
   "project.configSource.found": "Settings loaded from",
   "project.resolution": "Where these settings came from",
   "project.resolution.preset": "AI preset",
@@ -50,7 +50,7 @@ export const packSetupEn = {
   "settings.group.application": "Application",
   "settings.group.ai": "Ask a model directly",
   "settings.group.ai.lede":
-    "Off by default. This is the only part of codepack that uses the network, and only when you ask it a question about a finished bundle.",
+    "Off by default. This is the only part of homedeck that uses the network, and only when you ask it a question about a finished bundle.",
   "settings.ai.enabled": "Allow sending to a provider",
   "settings.ai.enabled.hint":
     "While this is off, no part of the application can reach the network — the refusal happens before a bundle is read or a key is touched.",
@@ -68,7 +68,7 @@ export const packSetupEn = {
   "settings.ai.question": "Default question",
   "settings.ai.question.hint": "Used when you do not type one on the result slide.",
   "settings.ai.warning":
-    "A bundle sent to a provider leaves this machine and is subject to their terms. codepack refuses to send one that carries critical security findings.",
+    "A bundle sent to a provider leaves this machine and is subject to their terms. homedeck refuses to send one that carries critical security findings.",
   "settings.ai.statusFailed": "Could not read the integration's status",
   "settings.ai.keyStored": "The key is in the credential store",
   "settings.ai.keyCleared": "The key was removed",
@@ -126,7 +126,7 @@ export const packSetupEn = {
   "settings.artifactLanguage.hint":
     "The language the bundle is written in — separate from the interface language, because the reader is often somebody else.",
   "settings.watch": "Watch this project for changes",
-  "settings.watch.hint": "Tells you when files change while codepack is open.",
+  "settings.watch.hint": "Tells you when files change while homedeck is open.",
   "settings.watchClipboard": "Copy an updated summary automatically",
   "settings.watchClipboard.hint": "Applies while watching is on.",
   "settings.uiZoom": "Interface scale",
@@ -136,7 +136,7 @@ export const packSetupEn = {
     "Currently matched to this monitor and recalculated each launch. Moving the slider, or Ctrl + / Ctrl -, makes it your choice instead.",
   "settings.logVerbose": "Verbose activity log",
   "settings.logVerbose.hint":
-    "Keeps DEBUG-level lines in the log files under codepack's log directory, not just warnings and errors.",
+    "Keeps DEBUG-level lines in the log files under homedeck's log directory, not just warnings and errors.",
   "settings.save": "Save as my defaults",
   "settings.save.hint": "New projects will start from these settings.",
   "settings.saved": "Saved as your defaults.",

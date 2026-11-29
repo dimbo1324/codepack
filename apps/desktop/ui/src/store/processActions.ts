@@ -1,5 +1,5 @@
 // Acting on a process. Every route to a change goes through `requestAction`, and anything
-// beyond undoing codepack's own change waits for `confirmPending`: the function that
+// beyond undoing homedeck's own change waits for `confirmPending`: the function that
 // performs an action is private to this module, so no component can skip the question.
 import { create } from "zustand";
 
@@ -246,7 +246,7 @@ async function watchClose(
   }
 }
 
-/** Puts back everything codepack changed about one process. Needs no confirmation: it
+/** Puts back everything homedeck changed about one process. Needs no confirmation: it
  * only returns the process to how it was. */
 export async function undoManaged(entry: ManagedProcess, name: string): Promise<void> {
   const identity = { pid: entry.pid, startedAtMs: entry.started_at_ms };

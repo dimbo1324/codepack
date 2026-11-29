@@ -1,9 +1,9 @@
 export const systemActionsEn = {
-  "system.protection.system": "A system process. codepack never acts on it.",
-  "system.protection.own": "Part of codepack, or what launched it. codepack never acts on itself.",
-  "system.protection.other_user": "Belongs to another user. codepack acts only on your processes.",
+  "system.protection.system": "A system process. homedeck never acts on it.",
+  "system.protection.own": "Part of homedeck, or what launched it. homedeck never acts on itself.",
+  "system.protection.other_user": "Belongs to another user. homedeck acts only on your processes.",
   "system.protection.unidentified":
-    "It cannot be identified reliably, so codepack will not act on it.",
+    "It cannot be identified reliably, so homedeck will not act on it.",
   "system.menu.open": "Actions for {name} (PID {pid})",
   "system.menu.openProtected": "{name} (PID {pid}) is protected.",
   "system.menu.close": "Close the menu",
@@ -22,16 +22,16 @@ export const systemActionsEn = {
   "system.confirm.title.kill_tree": "Kill {name} and its child processes?",
   "system.confirm.title.freePort": "Free port {port}?",
   "system.confirm.text.lower_priority":
-    "Other programs get the processor first. Undo it from the “Changed by codepack” strip. On Linux and macOS, restoring a priority may be refused without administrator rights.",
+    "Other programs get the processor first. Undo it from the “Changed by homedeck” strip. On Linux and macOS, restoring a priority may be refused without administrator rights.",
   "system.confirm.text.suspend":
-    "The process stops responding until you resume it. codepack resumes it automatically when codepack exits.",
+    "The process stops responding until you resume it. homedeck resumes it automatically when homedeck exits.",
   "system.confirm.text.request_close":
     "The program is asked to close the usual way. It may ask you to save, or ignore the request.",
   "system.confirm.text.kill": "The process ends immediately, without a chance to save.",
   "system.confirm.text.kill_tree":
     "The process and everything it started end immediately, without a chance to save.",
   "system.confirm.text.freePort":
-    "{name} holds port {port}. codepack will ask it to close, which frees the port.",
+    "{name} holds port {port}. homedeck will ask it to close, which frees the port.",
   "system.confirm.unsaved": "Unsaved data in this process may be lost.",
   "system.confirm.noPath": "path unknown",
   "system.confirm.children": "Child processes in the current list: {count}",
@@ -58,16 +58,16 @@ export const systemActionsEn = {
   "system.error.no_window": "The process has no window to close.",
   "system.error.unsupported": "This action is not supported on this system.",
   "system.error.os": "The operating system reported an error.",
-  "system.error.already_suspended": "codepack has already suspended this process.",
-  "system.error.not_suspended": "codepack did not suspend this process, so it will not resume it.",
-  "system.error.elevated": "codepack is running as administrator; process actions are off.",
+  "system.error.already_suspended": "homedeck has already suspended this process.",
+  "system.error.not_suspended": "homedeck did not suspend this process, so it will not resume it.",
+  "system.error.elevated": "homedeck is running as administrator; process actions are off.",
   "system.error.unknown": "The action failed.",
-  "system.managed.title": "Changed by codepack",
+  "system.managed.title": "Changed by homedeck",
   "system.managed.suspended": "Suspended",
   "system.managed.lowered": "Lower priority",
   "system.managed.undo": "Undo",
   "system.managed.undoFor": "Undo the changes to {name} (PID {pid})",
-  "system.managed.onExit": "Suspended processes are resumed automatically when codepack exits.",
+  "system.managed.onExit": "Suspended processes are resumed automatically when homedeck exits.",
   "system.managed.waiting": "Waiting for {name} (PID {pid}) to close…",
-  "system.managed.loadFailed": "Could not read what codepack has changed",
+  "system.managed.loadFailed": "Could not read what homedeck has changed",
 } as const;

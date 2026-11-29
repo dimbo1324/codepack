@@ -16,5 +16,5 @@ export async function initTransport(): Promise<void> {
     setTransport(createMockTransport());
     return;
   }
-  throw new Error("codepack must run inside its desktop shell.");
+  throw new Error("homedeck must run inside its desktop shell.");
 }

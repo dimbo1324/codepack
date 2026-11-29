@@ -159,10 +159,10 @@ describe("process action menu", () => {
   it("shows a lock and the reason for a protected process, with every action disabled", async () => {
     const { mock, slide } = await openProcess(108);
     expect(trigger(slide(), 108)).toHaveAccessibleName(
-      /codepack-desktop\.exe \(PID 108\) is protected\. Part of codepack/,
+      /homedeck-desktop\.exe \(PID 108\) is protected\. Part of homedeck/,
     );
     const menu = await openMenu(slide(), 108);
-    expect(menu.parentElement).toHaveTextContent("codepack never acts on itself");
+    expect(menu.parentElement).toHaveTextContent("homedeck never acts on itself");
     const items = within(menu).getAllByRole("menuitem");
     expect(items).toHaveLength(5);
     for (const item of items) {
@@ -222,7 +222,7 @@ describe("escalation", () => {
   });
 });
 
-describe("changed by codepack", () => {
+describe("changed by homedeck", () => {
   it("lists a suspended process and undoes it with one click", async () => {
     const { mock, slide } = await openProcess(112);
     expect(within(slide()).queryByTestId("managed-row")).not.toBeInTheDocument();

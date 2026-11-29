@@ -66,7 +66,7 @@ async function main() {
   if (!existsSync(app)) {
     refuse(
       `no release binary at ${app}. Build the frontend, then: ` +
-        "cargo build --release -p codepack-desktop --features tauri/custom-protocol",
+        "cargo build --release -p homedeck-desktop --features tauri/custom-protocol",
     );
   }
   if (!onPath("tauri-driver")) {
@@ -78,7 +78,7 @@ async function main() {
   const driverArgs = nativeDriver();
 
   const profile = isolatedProfile();
-  const artifacts = process.env.CODEPACK_E2E_ARTIFACTS || join(E2E_DIR, "artifacts");
+  const artifacts = process.env.HOMEDECK_E2E_ARTIFACTS || join(E2E_DIR, "artifacts");
   mkdirSync(artifacts, { recursive: true });
 
   const driver = spawn("tauri-driver", ["--port", String(DRIVER_PORT), ...driverArgs], {
@@ -97,7 +97,7 @@ async function main() {
       {
         cwd: E2E_DIR,
         stdio: "inherit",
-        env: { ...process.env, CODEPACK_E2E_APP: app, CODEPACK_E2E_ARTIFACTS: artifacts },
+        env: { ...process.env, HOMEDECK_E2E_APP: app, HOMEDECK_E2E_ARTIFACTS: artifacts },
       },
     );
     exitCode = result.status ?? 1;

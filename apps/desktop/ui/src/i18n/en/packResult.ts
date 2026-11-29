@@ -63,7 +63,7 @@ export const packResultEn = {
   "result.ask.send": "Send and ask",
   "result.ask.sending": "Sending…",
   "result.ask.leaves":
-    "Pressing send transmits the context files listed above to the provider. Nothing else in codepack sends anything anywhere.",
+    "Pressing send transmits the context files listed above to the provider. Nothing else in homedeck sends anything anywhere.",
   "result.ask.stoppedEarly": "The provider stopped early: {reason}",
   "result.ask.copyAnswer": "Copy the answer",
   "result.ask.saved": "Appended to {path} in the bundle.",

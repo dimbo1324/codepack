@@ -7,13 +7,13 @@ import { fileURLToPath } from "node:url";
 export const E2E_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const REPO_ROOT = resolve(E2E_DIR, "..", "..", "..");
 export const DRIVER_PORT = 4444;
-export const SECRET_VARIABLE = "CODEPACK_E2E_API_TOKEN";
-export const SECRET_VALUE = "codepack-e2e-not-a-real-secret";
+export const SECRET_VARIABLE = "HOMEDECK_E2E_API_TOKEN";
+export const SECRET_VALUE = "homedeck-e2e-not-a-real-secret";
 export const APP_PROCESS =
-  process.platform === "win32" ? "codepack-desktop.exe" : "codepack-desktop";
+  process.platform === "win32" ? "homedeck-desktop.exe" : "homedeck-desktop";
 
 export function appBinary() {
-  if (process.env.CODEPACK_E2E_APP) return resolve(process.env.CODEPACK_E2E_APP);
+  if (process.env.HOMEDECK_E2E_APP) return resolve(process.env.HOMEDECK_E2E_APP);
   return join(REPO_ROOT, "target", "release", APP_PROCESS);
 }
 
@@ -54,7 +54,7 @@ export function stopApp() {
  * the real profile of whoever runs it.
  */
 export function isolatedProfile() {
-  const home = mkdtempSync(join(tmpdir(), "codepack-e2e-"));
+  const home = mkdtempSync(join(tmpdir(), "homedeck-e2e-"));
   // USERPROFILE is left alone on Windows: moving it makes WebView2 fail to start
   // ("DevToolsActivePort file doesn't exist"). The app keeps its files under APPDATA and
   // LOCALAPPDATA there, and WebView2's own profile lives under LOCALAPPDATA.

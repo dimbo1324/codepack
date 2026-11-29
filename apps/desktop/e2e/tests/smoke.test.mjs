@@ -40,7 +40,7 @@ async function zoomReadout() {
   return Number(match[1]);
 }
 
-describe("codepack window", () => {
+describe("homedeck window", () => {
   before(async () => {
     browser = await openApp();
     await acceptConsentIfShown(browser);
@@ -54,7 +54,7 @@ describe("codepack window", () => {
     await waitForModule(browser, "pack");
     await waitForSlide(browser, "01");
     const title = await browser.getTitle();
-    assert.equal(title, "codepack");
+    assert.equal(title, "homedeck");
   });
 
   check("the switcher lists the five modules in order", async () => {

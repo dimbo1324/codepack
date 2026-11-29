@@ -72,7 +72,7 @@ describe("action menu", () => {
     ]);
   });
 
-  it("offers to put back what codepack changed", () => {
+  it("offers to put back what homedeck changed", () => {
     const managed = { pid: 1, started_at_ms: 1, suspended: true, lowered: true };
     expect(menuActions(managed).slice(0, 2)).toEqual(["restore_priority", "resume"]);
   });

@@ -4,7 +4,7 @@ import { totalCpuPercent, usedMemoryBytes } from "@/lib/systemTables";
 import { HISTORY_LIMIT, useSystem } from "@/store/system";
 import { Sparkline } from "@/ui/Sparkline";
 
-/** The machine's processor and memory use, with how both have moved while codepack has
+/** The machine's processor and memory use, with how both have moved while homedeck has
  * been looking. */
 export function SystemHeader() {
   const t = useT();

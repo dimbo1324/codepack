@@ -28,7 +28,7 @@ export function pickSingleFileDestination(
 
 export function pickSettingsDestination(): Promise<string | null> {
   return transport().pickSaveFile({
-    defaultPath: "codepack-settings.json",
+    defaultPath: "homedeck-settings.json",
     filterName: "Settings",
     extensions: ["json"],
   });

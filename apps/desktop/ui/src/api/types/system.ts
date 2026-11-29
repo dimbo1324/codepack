@@ -1,4 +1,4 @@
-/** Why codepack refuses to act on a process. `null` means actions are allowed. */
+/** Why homedeck refuses to act on a process. `null` means actions are allowed. */
 export type Protection = "system" | "own" | "other_user" | "unidentified";
 
 export interface ProcessInfo {
@@ -75,7 +75,7 @@ export interface KillTreeResult {
   failed: ProcessFailure[];
 }
 
-/** Something codepack itself changed and can undo. */
+/** Something homedeck itself changed and can undo. */
 export interface ManagedProcess {
   pid: number;
   started_at_ms: number;

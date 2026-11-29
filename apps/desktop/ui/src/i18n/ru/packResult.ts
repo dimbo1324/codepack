@@ -64,7 +64,7 @@ export const packResultRu: Record<keyof typeof packResultEn, string> = {
   "result.ask.send": "Отправить и спросить",
   "result.ask.sending": "Отправляем…",
   "result.ask.leaves":
-    "Нажатие отправит провайдеру перечисленные выше контекстные файлы. Больше ничто в codepack никуда ничего не отправляет.",
+    "Нажатие отправит провайдеру перечисленные выше контекстные файлы. Больше ничто в homedeck никуда ничего не отправляет.",
   "result.ask.stoppedEarly": "Провайдер остановился раньше: {reason}",
   "result.ask.copyAnswer": "Скопировать ответ",
   "result.ask.saved": "Добавлено в {path} внутри бандла.",

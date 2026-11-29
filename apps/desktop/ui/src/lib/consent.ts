@@ -1,5 +1,5 @@
 /**
- * Bumped whenever what codepack does on this computer changes in a way the user should
+ * Bumped whenever what homedeck does on this computer changes in a way the user should
  * agree to again — a new module that reads something new, a new network path. Accepting
  * records this number; any stored number lower than it shows the gate again.
  */

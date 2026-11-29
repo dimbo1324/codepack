@@ -9,7 +9,7 @@ export const systemEn = {
   "system.ports.subtitle": "Who listens and who talks",
   "system.ports.description": "TCP and UDP sockets; free a port or open it in a browser.",
   "system.onlyOnRequest":
-    "codepack changes a process only when you ask it to, and asks again before anything risky.",
+    "homedeck changes a process only when you ask it to, and asks again before anything risky.",
   "system.refresh": "Refresh",
   "system.refreshing": "Refreshing…",
   "system.autoRefresh": "Auto-refresh every {seconds} s",

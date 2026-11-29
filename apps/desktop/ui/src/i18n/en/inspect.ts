@@ -9,7 +9,7 @@ export const inspectEn = {
   "env.slide.path": "PATH",
   "env.slide.path.subtitle": "Where commands are looked up",
   "env.slide.path.description": "PATH entries, with missing and duplicate ones marked.",
-  "env.readOnly": "Read-only. codepack changes no tool, variable or setting.",
+  "env.readOnly": "Read-only. homedeck changes no tool, variable or setting.",
   "env.platform": "{os} · {arch}",
   "env.loading": "Looking at the environment…",
   "env.none": "No report yet",
@@ -44,7 +44,7 @@ export const inspectEn = {
   "autostart.slide.entries.subtitle": "What starts with the system",
   "autostart.slide.entries.description": "Programs set to start automatically, by source.",
   "autostart.readOnly":
-    "Read-only. codepack does not add, disable or remove startup entries: use your system's own settings.",
+    "Read-only. homedeck does not add, disable or remove startup entries: use your system's own settings.",
   "autostart.search": "Search by name, command or location…",
   "autostart.scope": "Who it starts for",
   "autostart.scope.user": "User",

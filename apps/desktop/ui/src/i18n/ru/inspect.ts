@@ -10,7 +10,7 @@ export const inspectRu: Record<keyof typeof inspectEn, string> = {
   "env.slide.path": "PATH",
   "env.slide.path.subtitle": "Где ищутся команды",
   "env.slide.path.description": "Записи PATH с пометками отсутствующих и повторов.",
-  "env.readOnly": "Только чтение. codepack не меняет инструменты, переменные и настройки.",
+  "env.readOnly": "Только чтение. homedeck не меняет инструменты, переменные и настройки.",
   "env.platform": "{os} · {arch}",
   "env.loading": "Изучаем окружение…",
   "env.none": "Отчёта пока нет",
@@ -45,7 +45,7 @@ export const inspectRu: Record<keyof typeof inspectEn, string> = {
   "autostart.slide.entries.subtitle": "Что запускается вместе с системой",
   "autostart.slide.entries.description": "Программы с автозапуском, по источникам.",
   "autostart.readOnly":
-    "Только чтение. codepack не добавляет, не отключает и не удаляет записи автозапуска: для этого есть настройки вашей системы.",
+    "Только чтение. homedeck не добавляет, не отключает и не удаляет записи автозапуска: для этого есть настройки вашей системы.",
   "autostart.search": "Поиск по имени, команде или расположению…",
   "autostart.scope": "Для кого запускается",
   "autostart.scope.user": "Пользователь",

@@ -37,7 +37,7 @@ export const packSetupRu: Record<keyof typeof packSetupEn, string> = {
   "project.opening": "Открываем…",
   "project.none": "Проект ещё не выбран.",
   "project.configSource.none":
-    "Файла .codepack.toml в проекте нет — используются ваши настройки по умолчанию.",
+    "Файла .homedeck.toml в проекте нет — используются ваши настройки по умолчанию.",
   "project.configSource.found": "Настройки загружены из",
   "project.resolution": "Откуда взялись эти настройки",
   "project.resolution.preset": "AI-пресет",
@@ -53,7 +53,7 @@ export const packSetupRu: Record<keyof typeof packSetupEn, string> = {
   "settings.group.application": "Приложение",
   "settings.group.ai": "Спросить модель напрямую",
   "settings.group.ai.lede":
-    "По умолчанию выключено. Это единственная часть codepack, которая пользуется сетью, и только когда вы сами задаёте вопрос по готовому бандлу.",
+    "По умолчанию выключено. Это единственная часть homedeck, которая пользуется сетью, и только когда вы сами задаёте вопрос по готовому бандлу.",
   "settings.ai.enabled": "Разрешить отправку провайдеру",
   "settings.ai.enabled.hint":
     "Пока выключено, никакая часть приложения не может обратиться к сети: отказ происходит раньше, чем читается бандл и затрагивается ключ.",
@@ -71,7 +71,7 @@ export const packSetupRu: Record<keyof typeof packSetupEn, string> = {
   "settings.ai.question": "Вопрос по умолчанию",
   "settings.ai.question.hint": "Используется, если на слайде результата вы не введёте свой.",
   "settings.ai.warning":
-    "Отправленный провайдеру бандл покидает эту машину и подпадает под его условия. Бандл с критическими находками codepack отправить откажется.",
+    "Отправленный провайдеру бандл покидает эту машину и подпадает под его условия. Бандл с критическими находками homedeck отправить откажется.",
   "settings.ai.statusFailed": "Не удалось получить состояние интеграции",
   "settings.ai.keyStored": "Ключ в хранилище учётных данных",
   "settings.ai.keyCleared": "Ключ удалён",
@@ -129,7 +129,7 @@ export const packSetupRu: Record<keyof typeof packSetupEn, string> = {
   "settings.artifactLanguage.hint":
     "Язык самого бандла — отдельно от языка интерфейса: читать его часто будет кто-то другой.",
   "settings.watch": "Следить за изменениями в проекте",
-  "settings.watch.hint": "Сообщает об изменении файлов, пока codepack открыт.",
+  "settings.watch.hint": "Сообщает об изменении файлов, пока homedeck открыт.",
   "settings.watchClipboard": "Автоматически копировать обновлённую сводку",
   "settings.watchClipboard.hint": "Работает при включённом слежении.",
   "settings.uiZoom": "Масштаб интерфейса",

@@ -25,7 +25,7 @@ export async function closeApp(browser) {
 }
 
 export async function screenshotOnFailure(browser, name, error) {
-  const directory = process.env.CODEPACK_E2E_ARTIFACTS || join(E2E_DIR, "artifacts");
+  const directory = process.env.HOMEDECK_E2E_ARTIFACTS || join(E2E_DIR, "artifacts");
   mkdirSync(directory, { recursive: true });
   const file = join(directory, `${name.replace(/[^a-z0-9]+/gi, "-")}.png`);
   await browser.saveScreenshot(file).catch(() => undefined);

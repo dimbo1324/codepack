@@ -34,8 +34,8 @@ export const packExportEn = {
   "archive.format.rar": "RAR",
   "archive.format.hint.zip": "The default. Opens anywhere without extra software.",
   "archive.format.hint.sevenZip":
-    "Smaller, a little slower. One-directional: codepack cannot reopen a 7z bundle to show its reports — only ZIP.",
-  "archive.format.hint.rar": "Built with {tool}. Like 7z, codepack cannot reopen it.",
+    "Smaller, a little slower. One-directional: homedeck cannot reopen a 7z bundle to show its reports — only ZIP.",
+  "archive.format.hint.rar": "Built with {tool}. Like 7z, homedeck cannot reopen it.",
   "archive.format.rar.unavailable":
     "Unavailable: install WinRAR (or the rar command-line tool) to enable RAR.",
   "pipeline.step.plan": "Plan",

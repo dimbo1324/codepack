@@ -50,7 +50,7 @@ export function menuActions(managed: ManagedProcess | undefined): MenuAction[] {
   ];
 }
 
-/** Restoring and resuming only put back what codepack changed; everything else asks. */
+/** Restoring and resuming only put back what homedeck changed; everything else asks. */
 export function needsConfirmation(action: MenuAction): action is ConfirmedAction {
   return action !== "restore_priority" && action !== "resume";
 }

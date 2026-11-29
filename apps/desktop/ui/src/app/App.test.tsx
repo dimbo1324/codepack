@@ -17,7 +17,7 @@ describe("consent gate", () => {
     expect(await screen.findByRole("dialog", { name: "Before you start" })).toBeInTheDocument();
     expect(screen.queryByTestId("dock-position")).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "I agree and want to use codepack" }));
+    await userEvent.click(screen.getByRole("button", { name: "I agree and want to use homedeck" }));
     expect(await screen.findByTestId("dock-position")).toBeInTheDocument();
     expect(usePreferences.getState().consentVersion).toBe(CONSENT_VERSION);
   });
@@ -29,7 +29,7 @@ describe("consent gate", () => {
     expect(await screen.findByRole("dialog", { name: "Before you start" })).toBeInTheDocument();
   });
 
-  it("asks everyone who accepted the 2.2 text again, and says what codepack now does", async () => {
+  it("asks everyone who accepted the 2.2 text again, and says what homedeck now does", async () => {
     installMock();
     resetStores({ consentVersion: 1 });
     render(<App />);
@@ -54,7 +54,7 @@ describe("consent gate", () => {
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "RU" }));
     expect(
-      screen.getByRole("button", { name: "Я согласен и хочу пользоваться codepack" }),
+      screen.getByRole("button", { name: "Я согласен и хочу пользоваться homedeck" }),
     ).toBeInTheDocument();
   });
 });

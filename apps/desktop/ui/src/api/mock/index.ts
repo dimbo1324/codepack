@@ -95,7 +95,7 @@ export function createMockTransport(options: MockOptions = {}): MockTransport {
       options.pickSaveFile
         ? options.pickSaveFile(defaultPath)
         : `${MOCK_DESKTOP}\\${baseName(defaultPath)}`,
-    pickOpenFile: async () => `${MOCK_DESKTOP}\\codepack-settings.json`,
+    pickOpenFile: async () => `${MOCK_DESKTOP}\\homedeck-settings.json`,
     openPath: async () => undefined,
     revealPath: async (path) => {
       revealed.push(path);

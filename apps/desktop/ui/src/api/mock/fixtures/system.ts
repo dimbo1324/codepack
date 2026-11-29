@@ -29,7 +29,7 @@ const EPHEMERAL_BASE = 49_152;
 const EPHEMERAL_SPAN = 16_000;
 const WELL_KNOWN_PORTS = [80, 443, 135, 445, 3000, 5173, 5432, 6379, 8080, 9229];
 const BOOT_EPOCH_MS = 1_790_000_000_000;
-/** Where the mock puts codepack itself, in place of one ordinary process. */
+/** Where the mock puts homedeck itself, in place of one ordinary process. */
 const OWN_INDEX = 2;
 const OTHER_USER_EVERY = 97;
 const UNIDENTIFIED_INDEX = 191;
@@ -76,7 +76,7 @@ export function mockProcesses(seed = 7): ProcessSample[] {
   const next = prng(seed);
   return Array.from({ length: PROCESS_COUNT }, (_, index) => {
     const listed = PROCESS_NAMES[index % PROCESS_NAMES.length] ?? "process.exe";
-    const name = index === OWN_INDEX ? "codepack-desktop.exe" : listed;
+    const name = index === OWN_INDEX ? "homedeck-desktop.exe" : listed;
     const pid = index === 0 ? 4 : 100 + index * 4;
     const heavy = HEAVY[index];
     const memory = heavy

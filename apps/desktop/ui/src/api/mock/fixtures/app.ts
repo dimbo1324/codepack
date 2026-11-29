@@ -75,6 +75,6 @@ export const APP_INFO: AppInfo = {
     { key: "review", label: "Code review" },
     { key: "archive", label: "Plain archive" },
   ],
-  project_config_file_name: ".codepack.toml",
+  project_config_file_name: ".homedeck.toml",
   network_access: "none",
 };

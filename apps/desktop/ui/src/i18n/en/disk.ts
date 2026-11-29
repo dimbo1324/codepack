@@ -11,7 +11,7 @@ export const diskEn = {
   "disk.slide.reclaim": "Reclaimable",
   "disk.slide.reclaim.subtitle": "What can be rebuilt",
   "disk.slide.reclaim.description": "Dependency and build folders, grouped by kind.",
-  "disk.readOnly": "Read-only. codepack never deletes or moves anything here.",
+  "disk.readOnly": "Read-only. homedeck never deletes or moves anything here.",
   "disk.volumes.failed": "Could not read the volumes",
   "disk.volumes.loading": "Reading the volumes…",
   "disk.volumes.none": "No volume was reported",
@@ -42,7 +42,7 @@ export const diskEn = {
   "disk.largest.title": "Largest files",
   "disk.largest.subtitle": "The {count} largest files under {root}",
   "disk.reclaim.note":
-    "These folders can usually be rebuilt by their tools. codepack only shows them: check each one and delete it yourself if you want to.",
+    "These folders can usually be rebuilt by their tools. homedeck only shows them: check each one and delete it yourself if you want to.",
   "disk.reclaim.total": "Listed in total",
   "disk.reclaim.directories": "Folders",
   "disk.reclaim.empty": "No dependency or build folder was found.",

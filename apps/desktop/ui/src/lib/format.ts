@@ -8,7 +8,7 @@ const MS_PER_SECOND = 1000;
 
 const locale = (language: Language) => (language === "ru" ? "ru-RU" : "en-US");
 
-/** Binary units, mirroring `codepack_tokens::format_bytes`: same base, two decimals, whole
+/** Binary units, mirroring `homedeck_tokens::format_bytes`: same base, two decimals, whole
  * bytes truncated, so the window and the bundle's reports quote one number one way. */
 export function formatBytes(size: number): string {
   let value = size;

@@ -38,7 +38,7 @@ export interface PreferenceActions {
   rememberProject(path: string, patch: Partial<ProjectSettings>): void;
 }
 
-export const PREFERENCES_STORAGE_KEY = "codepack.ui.preferences.v1";
+export const PREFERENCES_STORAGE_KEY = "homedeck.ui.preferences.v1";
 
 export const DEFAULT_PREFERENCES: Preferences = {
   theme: "system",

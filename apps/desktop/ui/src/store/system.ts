@@ -1,4 +1,4 @@
-// The System module's data: a picture of processes and sockets, plus what codepack itself
+// The System module's data: a picture of processes and sockets, plus what homedeck itself
 // has changed. Acting on a process lives in `processActions.ts`.
 import { create } from "zustand";
 

@@ -147,7 +147,7 @@ export function setSingleFileTree(includeTree: boolean): void {
 
 export async function chooseSingleFileTarget(): Promise<void> {
   const { format, target } = useSingleFile.getState();
-  const chosen = await pickSingleFileDestination(target?.path ?? `codepack.${format}`, format);
+  const chosen = await pickSingleFileDestination(target?.path ?? `homedeck.${format}`, format);
   if (!chosen) return;
   const folder = dirName(chosen) || null;
   useSingleFile.setState({ target: { path: chosen, custom: true }, folder });

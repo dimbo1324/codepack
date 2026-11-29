@@ -11,7 +11,7 @@ export const systemRu: Record<keyof typeof systemEn, string> = {
   "system.ports.subtitle": "Кто слушает и кто соединён",
   "system.ports.description": "Сокеты TCP и UDP; освободить порт или открыть его в браузере.",
   "system.onlyOnRequest":
-    "codepack меняет процесс только по вашей команде и переспрашивает перед любым рискованным действием.",
+    "homedeck меняет процесс только по вашей команде и переспрашивает перед любым рискованным действием.",
   "system.refresh": "Обновить",
   "system.refreshing": "Обновление…",
   "system.autoRefresh": "Автообновление каждые {seconds} с",

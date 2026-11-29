@@ -1,4 +1,4 @@
-// What codepack remembers about each project, as pure rules: how many, in which order,
+// What homedeck remembers about each project, as pure rules: how many, in which order,
 // and what is accepted back from storage.
 import type {
   ArchiveFormat,

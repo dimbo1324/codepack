@@ -1,7 +1,7 @@
 export const shellEn = {
-  "app.title": "codepack",
+  "app.title": "homedeck",
   "app.tagline": "A clean, safe snapshot of your project",
-  "app.startupFailed": "codepack could not start",
+  "app.startupFailed": "homedeck could not start",
   "module.pack": "Pack",
   "module.pack.description": "Turn a project folder into a clean, safe bundle or a single file.",
   "module.system": "System",
@@ -61,19 +61,19 @@ export const shellEn = {
   "zoom.auto": "Matched to this monitor. Ctrl + / Ctrl - to change it.",
   "zoom.autoMark": "auto",
   "consent.title": "Before you start",
-  "consent.lede": "What codepack does on this computer, in plain words:",
+  "consent.lede": "What homedeck does on this computer, in plain words:",
   "consent.read":
     "Reads the project folders you choose — on this machine only. Nothing is uploaded.",
   "consent.write":
     "Writes exports only where you choose: your Desktop unless you pick another place. It never writes into the folder it reads.",
   "consent.system":
-    "The System module reads the list of running processes and open ports. Only when you ask and confirm, it can lower a process's priority, suspend it, ask it to close, or end it (with its child processes). Resuming takes one click, and so does restoring a priority on Windows; Linux and macOS may refuse that without administrator rights. Ending a process loses its unsaved data. System processes, other users' processes and codepack itself are refused.",
+    "The System module reads the list of running processes and open ports. Only when you ask and confirm, it can lower a process's priority, suspend it, ask it to close, or end it (with its child processes). Resuming takes one click, and so does restoring a priority on Windows; Linux and macOS may refuse that without administrator rights. Ending a process loses its unsaved data. System processes, other users' processes and homedeck itself are refused.",
   "consent.inspect":
     "The Disk, Environment and Autostart modules only read: folder sizes, installed developer tools (run with their version option), environment variables (secrets masked) and programs that start with the system. They never delete or change anything.",
   "consent.telemetry": "No telemetry, no analytics, no accounts.",
   "consent.network":
     "The network is used only by the optional AI API feature, and only when you explicitly send a question.",
-  "consent.accept": "I agree and want to use codepack",
+  "consent.accept": "I agree and want to use homedeck",
   "consent.quit": "Quit",
   "consent.quitUnavailable": "This preview runs in a browser — close the tab to quit.",
   "common.copy": "Copy",

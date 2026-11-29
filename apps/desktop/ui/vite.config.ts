@@ -20,7 +20,7 @@ const INLINE_REFRESH_PREAMBLE =
  */
 function externalRefreshPreamble(): Plugin {
   return {
-    name: "codepack:external-refresh-preamble",
+    name: "homedeck:external-refresh-preamble",
     apply: "serve",
     transformIndexHtml: {
       order: "post",

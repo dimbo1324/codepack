@@ -1,13 +1,13 @@
 import type { systemActionsEn } from "../en/systemActions";
 
 export const systemActionsRu: Record<keyof typeof systemActionsEn, string> = {
-  "system.protection.system": "Системный процесс. codepack никогда его не трогает.",
+  "system.protection.system": "Системный процесс. homedeck никогда его не трогает.",
   "system.protection.own":
-    "Часть codepack или то, что его запустило. codepack не действует на самого себя.",
+    "Часть homedeck или то, что его запустило. homedeck не действует на самого себя.",
   "system.protection.other_user":
-    "Принадлежит другому пользователю. codepack действует только на ваши процессы.",
+    "Принадлежит другому пользователю. homedeck действует только на ваши процессы.",
   "system.protection.unidentified":
-    "Его нельзя надёжно опознать, поэтому codepack не будет с ним ничего делать.",
+    "Его нельзя надёжно опознать, поэтому homedeck не будет с ним ничего делать.",
   "system.menu.open": "Действия с {name} (PID {pid})",
   "system.menu.openProtected": "{name} (PID {pid}) защищён.",
   "system.menu.close": "Закрыть меню",
@@ -26,16 +26,16 @@ export const systemActionsRu: Record<keyof typeof systemActionsEn, string> = {
   "system.confirm.title.kill_tree": "Завершить {name} и его дочерние процессы?",
   "system.confirm.title.freePort": "Освободить порт {port}?",
   "system.confirm.text.lower_priority":
-    "Другие программы будут получать процессор раньше. Отменить можно в полосе «Изменено codepack». В Linux и macOS система может не дать вернуть приоритет без прав администратора.",
+    "Другие программы будут получать процессор раньше. Отменить можно в полосе «Изменено homedeck». В Linux и macOS система может не дать вернуть приоритет без прав администратора.",
   "system.confirm.text.suspend":
-    "Процесс перестанет отвечать, пока вы его не возобновите. При выходе из codepack он возобновится автоматически.",
+    "Процесс перестанет отвечать, пока вы его не возобновите. При выходе из homedeck он возобновится автоматически.",
   "system.confirm.text.request_close":
     "Программу попросят закрыться обычным способом. Она может предложить сохранить изменения или проигнорировать просьбу.",
   "system.confirm.text.kill": "Процесс завершится немедленно, без возможности сохранить данные.",
   "system.confirm.text.kill_tree":
     "Процесс и всё, что он запустил, завершатся немедленно, без возможности сохранить данные.",
   "system.confirm.text.freePort":
-    "Порт {port} занят процессом {name}. codepack попросит его закрыться, и порт освободится.",
+    "Порт {port} занят процессом {name}. homedeck попросит его закрыться, и порт освободится.",
   "system.confirm.unsaved": "Несохранённые данные в этом процессе могут быть потеряны.",
   "system.confirm.noPath": "путь неизвестен",
   "system.confirm.children": "Дочерних процессов в текущем списке: {count}",
@@ -62,19 +62,19 @@ export const systemActionsRu: Record<keyof typeof systemActionsEn, string> = {
   "system.error.no_window": "У процесса нет окна, которое можно закрыть.",
   "system.error.unsupported": "Это действие не поддерживается в этой системе.",
   "system.error.os": "Операционная система сообщила об ошибке.",
-  "system.error.already_suspended": "codepack уже приостановил этот процесс.",
+  "system.error.already_suspended": "homedeck уже приостановил этот процесс.",
   "system.error.not_suspended":
-    "Этот процесс приостановил не codepack, поэтому он не будет его возобновлять.",
+    "Этот процесс приостановил не homedeck, поэтому он не будет его возобновлять.",
   "system.error.elevated":
-    "codepack запущен от имени администратора; действия над процессами отключены.",
+    "homedeck запущен от имени администратора; действия над процессами отключены.",
   "system.error.unknown": "Действие не выполнено.",
-  "system.managed.title": "Изменено codepack",
+  "system.managed.title": "Изменено homedeck",
   "system.managed.suspended": "Приостановлен",
   "system.managed.lowered": "Приоритет понижен",
   "system.managed.undo": "Отменить",
   "system.managed.undoFor": "Отменить изменения {name} (PID {pid})",
   "system.managed.onExit":
-    "Приостановленные процессы возобновляются автоматически при выходе из codepack.",
+    "Приостановленные процессы возобновляются автоматически при выходе из homedeck.",
   "system.managed.waiting": "Ждём, пока {name} (PID {pid}) закроется…",
-  "system.managed.loadFailed": "Не удалось узнать, что изменил codepack",
+  "system.managed.loadFailed": "Не удалось узнать, что изменил homedeck",
 };
