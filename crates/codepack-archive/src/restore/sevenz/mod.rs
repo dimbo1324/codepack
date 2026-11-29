@@ -236,7 +236,10 @@ fn member_of(entry: &ArchiveEntry) -> Result<Member> {
 /// the method id but not the properties, and the dictionary size lives in them. A
 /// rendering this cannot parse refuses the archive, and a test pins the format.
 fn coder_properties(coder: &Coder) -> Option<Vec<u8>> {
-    let rendered = format!("{coder:?}");
+    properties_in_rendering(&format!("{coder:?}"))
+}
+
+fn properties_in_rendering(rendered: &str) -> Option<Vec<u8>> {
     let (_, tail) = rendered.split_once("properties: [")?;
     let (list, _) = tail.split_once(']')?;
     list.split(',')

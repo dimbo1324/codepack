@@ -412,3 +412,45 @@ fn coder_properties_are_readable_from_a_real_archive() {
         assert_eq!(properties.len(), 1, "{coder:?}");
     }
 }
+
+/// 7-Zip's own LZMA2 coders (fixtures made by 7-Zip 25.01, see
+/// `tests/seven_zip_fixtures.rs`) must yield a one-byte dictionary code that decodes to a
+/// plausible size and passes the guard. A `Debug` shape change makes `coder_properties`
+/// return `None`, which fails here and, in `open`, refuses the archive.
+#[test]
+fn a_real_7zip_coder_yields_a_plausible_dictionary() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/7zip");
+    for name in ["solid.7z", "solid_folders.7z", "empty_and_nested.7z"] {
+        let path = fixtures.join(name);
+        let archive = Archive::open(&path).unwrap();
+        let mut lzma2 = 0;
+        for coder in archive.blocks.iter().flat_map(|block| &block.coders) {
+            let properties = coder_properties(coder).expect("a parseable rendering");
+            header::check_coder(&path, coder.encoder_method_id(), &properties).unwrap();
+            if coder.encoder_method_id() == [0x21] {
+                lzma2 += 1;
+                assert_eq!(properties.len(), 1, "{name}: {coder:?}");
+                let code = properties[0];
+                assert!(code < 40, "{name}: dictionary code {code}");
+            }
+        }
+        assert!(lzma2 > 0, "{name}: no LZMA2 coder was inspected");
+    }
+}
+
+#[test]
+fn an_unrecognised_rendering_reads_as_no_properties_so_the_archive_is_refused() {
+    assert_eq!(
+        properties_in_rendering("Coder { properties: [24] }"),
+        Some(vec![24])
+    );
+    for changed in [
+        "Coder { props: [24] }",
+        "Coder { properties: 0x18 }",
+        "Coder { properties: [0x18] }",
+        "Coder { properties: \"GA==\" }",
+        "",
+    ] {
+        assert_eq!(properties_in_rendering(changed), None, "{changed}");
+    }
+}
