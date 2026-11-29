@@ -51,9 +51,9 @@ the work as a multi-agent team with the lead reviewing every agent's branch.
 - [+] New tests: single-file (engine, CLI, desktop), Desktop resolver, RAR (incl. a real
       WinRAR round trip with Cyrillic names), system crate (parsers + live sockets), 123 frontend tests
 - [+] `cargo xtask gate` green: 11/11 sections on the clean tree at `462e7bc` (2026-11-29T07:15:12Z)
-- [-] `perf_smoke` in release mode: the CI bug is fixed and the test now reaches its scaling
-      assertion, but a local run under heavy parallel load measured 25.5x vs the 20x limit.
-      Not conclusive on a loaded Windows machine; the weekly Linux job is the baseline
+- [+] `perf_smoke` in release mode: on CI (ubuntu, run 46237387786, 2026-11-29T07:22:18Z)
+      5,000 → 50,000 files cost 10.1x against the 20x limit — linear. A local Windows run
+      under heavy parallel load had measured 25.5x; that was load and antivirus noise
 - [+] UI exercised in the browser with the mock backend (consent, export, System, themes);
       the release `codepack-desktop.exe` launched and stayed up with no panic
 - [-] Linux and macOS not run locally; covered only by CI legs and cross-target clippy

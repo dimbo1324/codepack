@@ -66,10 +66,8 @@ code signing is still to come.
   about an unknown publisher. A code-signing certificate is the remedy.
 - Reading a `.rar` bundle back (verify, handoff, MCP, the desktop app) is not supported,
   the same as `.7z`.
-- The weekly `perf_smoke` scaling check had never reached its assertion on CI before this
-  release; a local Windows run under heavy load measured 25.5x against a 20x limit, so the
-  first CI result is the real baseline.
-- Code signing, notarisation, a macOS bundle and auto-update remain future work.
+- The weekly `perf_smoke` scaling check now runs to its assertion for the first time:
+  5,000 → 50,000 files cost 10.1x on the CI runner, within the 20x limit.
 
 ## 2.1.0 — 2026-09-13
 
