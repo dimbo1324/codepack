@@ -171,8 +171,6 @@ the API key crosses the IPC boundary inbound only.
 - Nothing new has run on macOS (it type-checks); Linux ran `homedeck-system` in a
   container. The Disk module refuses a link as its root; a `.7z` made by 7-Zip itself is
   read, a folder entry inside a solid block may be refused.
-- The `last-export` scope in the desktop sees only exports recorded under the app's own
-  spelling of the project path, not runs recorded by the CLI.
 - Paths containing non-UTF-8 bytes or a literal backslash are excluded with a reason on
   Linux/macOS rather than exported.
 

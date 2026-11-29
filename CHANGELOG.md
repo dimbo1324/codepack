@@ -1,9 +1,112 @@
 # Changelog
 
-Releases of codepack. Newest first. Dates are the day the version was tagged.
+Releases of homedeck, which was called codepack until after 2.2.0. Newest first. Dates are
+the day the version was tagged; entries of past releases keep the name they were written
+under.
 
-This file is for people who use codepack. The rule-system changelog for the AI assistants
+This file is for people who use homedeck. The rule-system changelog for the AI assistants
 that build it is a separate file, `.ai/CHANGELOG.md`.
+
+## [Unreleased]
+
+Changes on `main` since 2.2.0. Nothing here is in a published release yet.
+
+### Renamed: codepack is now homedeck
+
+The product grew from an exporter into a set of tools for everyday work on a PC, and the
+name no longer described it: **homedeck** — *home* because everything stays on your
+machine, *deck* because the interface is a deck of modules of cards. Earlier entries in
+this file keep the name they were written under.
+
+- The command is `homedeck`, the desktop binary `homedeck-desktop`, the crates
+  `homedeck-*`, the MCP tools `homedeck_preview`, `homedeck_scan`, `homedeck_explain` and
+  `homedeck_export`. **Update your MCP client's configuration and any script that calls
+  the old names.**
+- Project files are `.homedeck.toml` and `.homedeck-allow`, and the RAR tool is found
+  through `HOMEDECK_RAR`. The old `.codepack.toml`, `.codepack-allow` and `CODEPACK_RAR`
+  are still read.
+- The installer's identifier is `dev.homedeck.desktop`, so it installs **beside** an old
+  codepack; uninstall codepack afterwards. Settings and history migrate automatically.
+- The repository moves to `github.com/dimbo1324/homedeck`.
+
+### Process control in the System module
+
+System was a read-only list; it can now act on a process: lower or restore its priority,
+suspend or resume it, ask it to close, end it, or end it with its children. Every action
+is confirmed, and priority changes and suspensions can be undone from a strip in the
+window.
+
+- Actions go only through a verified target — the exact process, identified by PID and
+  start time — so a reused PID is never hit by mistake.
+- System and critical processes, homedeck's own, other users' processes and processes
+  whose identity cannot be read are refused, as are all actions when homedeck itself runs
+  as administrator or root.
+- Processes homedeck suspended are recorded in a journal and resumed on exit, on window
+  close, on tray Quit, on `SIGTERM`/`SIGINT`/`SIGHUP`, and at the next start after a crash
+  or a forced kill.
+- Lowering a priority reports the priority it replaced and restores exactly that one; a
+  rollback that fails is named. Restoring a priority may be refused on Linux and macOS.
+- On Windows a resume removes one suspension from every thread, including a suspension
+  homedeck did not add.
+- Also new: CPU, memory and disk columns with sparklines, "What is slowing my PC?", and a
+  developer-port filter.
+
+### New modules: Disk, Environment, Autostart
+
+Three read-only modules beside Pack and System, reached from the top bar or `Alt` `3` to
+`Alt` `5`. **Disk** shows folder sizes, the largest files and reclaimable build output
+(including a Maven `target` beside a `pom.xml`). **Environment** lists developer tools with
+their versions, environment variables with secrets masked, and `PATH` entries.
+**Autostart** lists the programs that start with the system, with command lines redacted.
+They never delete or change anything. The interface now loads these modules on first use.
+
+### The single-file export grows
+
+`homedeck onefile` gains `--tree`, `--split-tokens N`, `--changed uncommitted|last-export`,
+`--include`, `--exclude` and `--dry-run`, and the desktop Pack module gains the same
+controls plus a copy-to-clipboard button. The clipboard copy is always redacted, whatever
+the safe mode, and the interface now says so.
+
+### Comparing two exports
+
+`homedeck history --compare BASE TARGET` lists the files added, removed and modified
+between two successful exports of the same project; the desktop shows the same
+comparison. The desktop and the CLI now record a project under one history key, so
+"since the last export" sees the other front end's runs.
+
+### Bundles in 7z and RAR can be reopened
+
+`verify`, `handoff`, the MCP server and the desktop app now read `.7z` and `.rar` bundles
+as they read `.zip`, through one extractor that refuses links, duplicate names and
+encrypted archives. RAR needs RARLAB's tool, as for writing.
+
+### Review checklist
+
+`REVIEW_CHECKLIST.md` names each changed file as `path:line`, the first changed line, when
+the diff supplies one.
+
+### Delivery
+
+- A macOS `.dmg` is built by the release workflow. Windows and macOS files are signed only
+  when the signing secrets exist; builds are still unsigned today.
+- `setup.exe` and `SETUP.txt` are no longer kept in the repository.
+- The installer's consent text covers process control and the new modules.
+- A real-window smoke suite (`apps/desktop/e2e`, over `tauri-driver`) runs on Windows
+  locally and in a Linux workflow.
+- The project is licensed `MIT OR Apache-2.0`.
+- The built-in model list is refreshed to the Claude 5.5 generation; Haiku 5.5 has a
+  1M-token context window, not Haiku 4.5's 200K.
+
+### Fixed
+
+- A copied source file is opened without following a link, closing the window between the
+  walk and the copy in which a swapped-in link could be read. A swapped parent directory
+  is still not covered.
+- Cancelling inside one large file now interrupts packing — the sterile copy's packer and
+  the export's ZIP and 7z writers — instead of waiting for the file to finish.
+- `sanitize --archive` refuses to overwrite an existing file unless `--force` is given.
+- The single-file export ignored the diff selection; it no longer does.
+- Several refusals in the copy step read as one sentence again.
 
 ## 2.2.0 — 2026-11-29
 
