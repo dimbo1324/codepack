@@ -1,11 +1,13 @@
-# BLUEPRINT — Project Exporter Desktop (codepack)
+# BLUEPRINT — Project Exporter Desktop (homedeck, formerly codepack)
 
 > **The product specification (single source of truth for intent).** What the previous
 > version does (Part A), what is added (Part B), and how the Rust + Tauri rewrite is
 > structured (Parts C–G). What is *actually built* lives in
 > `docs/architecture/overview.md`; what is done lives in `ROADMAP.md`.
 
-- **Product:** Project Exporter Desktop (repository codename and final name: `codepack`)
+- **Product:** Project Exporter Desktop. Final name: `homedeck` (formerly `codepack`; renamed
+  2026-11-29, see the decisions log). Names in this document that say `codepack` are the
+  names of the time of writing.
 - **Legacy version:** 1.0.1 — Python 3.11+ · PySide6 (Qt) · PyInstaller · Inno Setup · Windows only
 - **Target stack:** Rust core · Tauri desktop shell · web frontend · SQLite · Windows / macOS / Linux
 - **Written:** 2026-07-22 · **Translated to English:** 2026-11-28 (owner decision, Q52)
@@ -508,6 +510,9 @@ Opens CI/CD use (pre-commit, GitHub Actions, scripts). One engine for GUI and CL
 Reports and progress are hard-coded Russian (§A.10). Route them through the same i18n as
 the UI (at least RU/EN), with an "artifact language" separate from the interface language.
 
+> **Owner decision (Q12):** artifacts stay English; the interface is localized. The pilot
+> on `01_summary.txt` and the text-dump header stays as it is.
+
 ## B.7 (P2) Project config in the repository
 
 Besides the global settings file, a **versioned** `.codepack.toml`/`.yaml` at the project
@@ -530,6 +535,10 @@ The result is for people too:
 - **New** an onboarding track — "where to start reading" (key files + runbook + architecture map);
 - **New** an interactive dashboard — filters, search, sorting, a rendered dependency graph;
 - **New** diagram export (architecture map, dependency graph) to SVG/PNG.
+
+> **Owner decision (Q19):** diagrams stay as fenced ` ```mermaid ` blocks for Markdown
+> viewers (GitHub, GitLab, VS Code); no renderer is vendored into the dashboard, and diagram
+> export is out of scope.
 
 ## B.10 (P3) Engineering quality and ecosystem
 
