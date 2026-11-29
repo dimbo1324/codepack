@@ -60,10 +60,7 @@ function Gauge({ label, value, note, values, chartLabel, testId }: GaugeProps) {
         <span className="eyebrow truncate">{label}</span>
         {note && <span className="text-[length:var(--text-2xs)] text-fg-3">{note}</span>}
       </div>
-      <span
-        className="num truncate text-[length:var(--text-lg)] font-medium"
-        data-testid={testId}
-      >
+      <span className="num truncate text-[length:var(--text-lg)] font-medium" data-testid={testId}>
         {value}
       </span>
       <Sparkline values={values} capacity={HISTORY_LIMIT} label={chartLabel} />

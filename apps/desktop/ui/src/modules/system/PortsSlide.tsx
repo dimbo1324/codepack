@@ -45,8 +45,7 @@ export function PortsSlide() {
     [processes],
   );
   const rows = useMemo(
-    () =>
-      sortPorts(filterPorts(joined, { listeningOnly, developerOnly, protocol, query }), sort),
+    () => sortPorts(filterPorts(joined, { listeningOnly, developerOnly, protocol, query }), sort),
     [joined, listeningOnly, developerOnly, protocol, query, sort],
   );
   const onSort = (key: PortSortKey) => setSort((current) => toggleSort(current, key, NUMERIC));

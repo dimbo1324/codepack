@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { PortInfo, ProcessInfo } from "@/api/types";
+import type { PortInfo, ProcessSample } from "@/api/types";
 
 import {
   filterPorts,
@@ -18,14 +18,22 @@ const process = (
   pid: number,
   name: string,
   memory: number | null,
-  extra: Partial<ProcessInfo> = {},
-): ProcessInfo => ({
+  extra: Partial<ProcessSample> = {},
+): ProcessSample => ({
   pid,
   parent_pid: null,
   name,
   exe_path: `C:\\bin\\${name}`,
   memory_bytes: memory,
   threads: 4,
+  started_at_ms: pid * 1000,
+  cpu_time_ms: null,
+  disk_read_bytes: null,
+  disk_written_bytes: null,
+  protection: null,
+  cpu_percent: null,
+  disk_read_per_sec: null,
+  disk_write_per_sec: null,
   ...extra,
 });
 

@@ -16,9 +16,7 @@ export function VariablesSlide() {
   const [query, setQuery] = useState("");
   return (
     <EnvironmentFrame>
-      {(report) => (
-        <Variables variables={report.variables} query={query} onQuery={setQuery} />
-      )}
+      {(report) => <Variables variables={report.variables} query={query} onQuery={setQuery} />}
     </EnvironmentFrame>
   );
 }

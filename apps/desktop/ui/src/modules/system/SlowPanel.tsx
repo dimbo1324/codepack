@@ -100,10 +100,7 @@ function TopList({ title, empty, items, share, value }: TopListProps) {
                     <span className="num w-20 text-right">{value(process)}</span>
                   </span>
                   <span className="progress-track">
-                    <span
-                      className="progress-fill block"
-                      style={{ width: `${share(process)}%` }}
-                    />
+                    <span className="progress-fill block" style={{ width: `${share(process)}%` }} />
                   </span>
                 </button>
                 <ProcessActionButton target={target} />

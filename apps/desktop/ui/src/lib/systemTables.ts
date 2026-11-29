@@ -61,8 +61,7 @@ export function sortProcesses<T extends ProcessSample & { connections?: number }
   sort: Sort<ProcessSortKey>,
 ): T[] {
   return [...list].sort(
-    (a, b) =>
-      compare(a[sort.key] ?? null, b[sort.key] ?? null, sort.direction) || a.pid - b.pid,
+    (a, b) => compare(a[sort.key] ?? null, b[sort.key] ?? null, sort.direction) || a.pid - b.pid,
   );
 }
 

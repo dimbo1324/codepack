@@ -2,6 +2,8 @@ import { useEffect } from "react";
 
 import {
   onAiFinished,
+  onDiskFinished,
+  onDiskProgress,
   onExportFinished,
   onExportProgress,
   onSanitizeFinished,
@@ -16,6 +18,7 @@ import { copyText } from "@/lib/clipboard";
 import { formatWatchSummary } from "@/lib/watchSummary";
 import { MODULES } from "@/modules/registry";
 import { resolveActive } from "@/modules/resolve";
+import { receiveDiskFinished, receiveDiskProgress } from "@/store/disk";
 import { receiveAiFinished } from "@/store/pack/aiRun";
 import { receiveArchiveFinished, receiveArchiveProgress } from "@/store/pack/archiveRun";
 import { openProjectAt, useSession } from "@/store/pack/session";
@@ -61,6 +64,8 @@ export function subscribeBackendEvents(): () => void {
   keep(onSingleFileFinished(receiveSingleFileFinished));
   keep(onSanitizeFinished(receiveSanitizeFinished));
   keep(onAiFinished(receiveAiFinished));
+  keep(onDiskProgress(receiveDiskProgress));
+  keep(onDiskFinished(receiveDiskFinished));
   keep(onWatchChanged((event) => onWatch(event.changed_paths, event.truncated)));
   keep(
     onWatchDegraded((event) =>

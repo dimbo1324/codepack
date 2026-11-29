@@ -1,4 +1,11 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 
 import { cn } from "@/lib/cn";
@@ -57,8 +64,7 @@ export function Menu({ label, anchor, items, header, closeLabel, onClose }: Menu
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const entries = [...(ref.current?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? [])];
     const current = entries.indexOf(document.activeElement as HTMLElement);
-    const focusAt = (index: number) =>
-      entries[(index + entries.length) % entries.length]?.focus();
+    const focusAt = (index: number) => entries[(index + entries.length) % entries.length]?.focus();
     switch (event.key) {
       case "ArrowDown":
         focusAt(current + 1);

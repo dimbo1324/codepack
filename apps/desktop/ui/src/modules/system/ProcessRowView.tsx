@@ -18,11 +18,7 @@ export function ProcessRowView({ process, focused }: { process: ProcessRow; focu
   const none = t("common.none");
   const target = targetOf(process);
   const rate = (value: number | null) =>
-    value === null ? (
-      none
-    ) : (
-      <HeavyValue heavy={isHeavyDisk(value)}>{formatRate(value)}</HeavyValue>
-    );
+    value === null ? none : <HeavyValue heavy={isHeavyDisk(value)}>{formatRate(value)}</HeavyValue>;
 
   return (
     <div

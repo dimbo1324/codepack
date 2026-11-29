@@ -64,13 +64,15 @@ export function TopBar({ modules, activeIndex, resolvedTheme, onModule }: TopBar
               data-testid={`module-${module.id}`}
               onClick={() => onModule(index)}
               className={cn(
-                "relative flex items-center gap-2 px-3.5 text-[length:var(--text-sm)] font-medium transition-colors",
+                "relative flex items-center gap-2 px-2.5 text-[length:var(--text-sm)] font-medium transition-colors",
                 active ? "text-fg" : "text-fg-3 hover:text-fg",
               )}
             >
               <Icon className={cn("size-4", active && "text-accent")} aria-hidden />
-              {t(module.titleKey)}
-              <span className="kbd ml-0.5 hidden xl:inline-flex">Alt {index + 1}</span>
+              {/* Five modules do not fit beside the controls at the minimum window width,
+                  so there only the active one keeps its name; the rest keep their icon. */}
+              <span className={cn(!active && "sr-only lg:not-sr-only")}>{t(module.titleKey)}</span>
+              <span className="kbd ml-0.5 hidden 2xl:inline-flex">Alt {index + 1}</span>
               <span
                 aria-hidden
                 className={cn(
@@ -85,7 +87,7 @@ export function TopBar({ modules, activeIndex, resolvedTheme, onModule }: TopBar
 
       <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
         <span
-          className="num hidden min-w-0 truncate rounded-[var(--radius-xs)] border border-line px-2 py-0.5 text-[length:var(--text-xs)] text-fg-2 md:inline"
+          className="num hidden min-w-0 truncate rounded-[var(--radius-xs)] border border-line px-2 py-0.5 text-[length:var(--text-xs)] text-fg-2 xl:inline"
           title={project?.root}
         >
           {project ? baseName(project.root) : t("shell.noProject")}
@@ -140,7 +142,7 @@ export function TopBar({ modules, activeIndex, resolvedTheme, onModule }: TopBar
           title={t("shell.mapHint")}
         >
           <LayoutGrid className="size-3.5" aria-hidden />
-          {t("shell.map")}
+          <span className="sr-only xl:not-sr-only">{t("shell.map")}</span>
           <span className="kbd">M</span>
         </button>
       </div>

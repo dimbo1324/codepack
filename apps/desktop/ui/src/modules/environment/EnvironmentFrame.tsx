@@ -9,11 +9,7 @@ import { EmptyState, Panel } from "@/ui/layout";
 
 /** What every Environment slide shares: loading on first show, the refresh button, and
  * the states before there is a report. */
-export function EnvironmentFrame({
-  children,
-}: {
-  children(report: EnvironmentReport): ReactNode;
-}) {
+export function EnvironmentFrame({ children }: { children(report: EnvironmentReport): ReactNode }) {
   const t = useT();
   const active = useSlideActive();
   const report = useEnvironment((state) => state.report);

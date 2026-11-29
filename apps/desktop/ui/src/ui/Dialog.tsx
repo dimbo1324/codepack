@@ -11,7 +11,8 @@ interface ConfirmDialogProps {
   onCancel(): void;
 }
 
-const FOCUSABLE = "button:not([disabled]),[href],input,select,textarea,[tabindex]:not([tabindex='-1'])";
+const FOCUSABLE =
+  "button:not([disabled]),[href],input,select,textarea,[tabindex]:not([tabindex='-1'])";
 
 /**
  * A modal question. Focus starts on Cancel and cannot leave the dialog; Escape cancels;

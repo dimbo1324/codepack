@@ -74,17 +74,9 @@ function PathList({ entries, problemsOnly, onProblemsOnly }: PathListProps) {
             <p className="p-4 text-[length:var(--text-sm)] text-fg-3">{t("system.empty")}</p>
           )}
           {rows.map(({ entry, position }) => (
-            <div
-              role="row"
-              key={position}
-              data-testid="path-row"
-              className={`data-row ${COLUMNS}`}
-            >
+            <div role="row" key={position} data-testid="path-row" className={`data-row ${COLUMNS}`}>
               <span className="cell num text-fg-3">{position}</span>
-              <span
-                className="cell num selectable text-[length:var(--text-xs)]"
-                title={entry.path}
-              >
+              <span className="cell num selectable text-[length:var(--text-xs)]" title={entry.path}>
                 {entry.path}
               </span>
               <span className="cell flex gap-1">

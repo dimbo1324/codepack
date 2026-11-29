@@ -1,4 +1,7 @@
 import type { TranslationKey } from "../en";
+import { diskRu } from "./disk";
+import { inspectRu } from "./inspect";
+import { systemActionsRu } from "./systemActions";
 import { packExportRu } from "./packExport";
 import { packResultRu } from "./packResult";
 import { packSetupRu } from "./packSetup";
@@ -13,6 +16,9 @@ export const RU_PARTS = [
   singleFileRu,
   packResultRu,
   systemRu,
+  systemActionsRu,
+  diskRu,
+  inspectRu,
 ] as const;
 
 export const ru: Record<TranslationKey, string> = {
@@ -22,4 +28,7 @@ export const ru: Record<TranslationKey, string> = {
   ...singleFileRu,
   ...packResultRu,
   ...systemRu,
+  ...systemActionsRu,
+  ...diskRu,
+  ...inspectRu,
 };

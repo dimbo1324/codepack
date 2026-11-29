@@ -6,8 +6,14 @@ import { MODULES } from "./registry";
 import { assertUniqueIds, ordinal, resolveActive, slideIdAt, slideIndexOf } from "./resolve";
 
 describe("module registry", () => {
-  it("has Pack first and System second, each with its slides", () => {
-    expect(MODULES.map((module) => module.id)).toEqual(["pack", "system"]);
+  it("has the five modules in switcher order, each with its slides", () => {
+    expect(MODULES.map((module) => module.id)).toEqual([
+      "pack",
+      "system",
+      "disk",
+      "environment",
+      "autostart",
+    ]);
     expect(MODULES[0]?.slides.map((slide) => slide.id)).toEqual([
       "project",
       "settings",
@@ -19,7 +25,12 @@ describe("module registry", () => {
       "history",
       "sterile",
     ]);
-    expect(MODULES[1]?.slides.map((slide) => slide.id)).toEqual(["overview", "processes", "ports"]);
+    expect(MODULES.slice(1).map((module) => module.slides.map((slide) => slide.id))).toEqual([
+      ["overview", "processes", "ports"],
+      ["volumes", "scan", "largest", "reclaim"],
+      ["tools", "variables", "path"],
+      ["entries"],
+    ]);
   });
 
   it("fits every module and slide on the 1–9 hotkeys", () => {
@@ -40,6 +51,7 @@ describe("module registry", () => {
       expect(en[module.titleKey]).toBeTruthy();
       for (const slide of module.slides) {
         expect(en[slide.titleKey]).toBeTruthy();
+        expect(en[slide.subtitleKey]).toBeTruthy();
         expect(en[slide.descriptionKey]).toBeTruthy();
       }
     }
