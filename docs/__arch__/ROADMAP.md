@@ -1,1738 +1,615 @@
-# ROADMAP — этапы реализации codepack на стеке Rust + Tauri
+# ROADMAP — codepack on Rust + Tauri
 
-> **Назначение файла.** Это план: **что** строим, **в каком порядке** и **что уже готово**.
-> Спецификация «что это за продукт и как он устроен» — в [BLUEPRINT.md](BLUEPRINT.md).
-> Правила работы ИИ-агентов — в [AGENTS.md](AGENTS.md) / [CLAUDE.md](CLAUDE.md).
+> **Purpose.** The plan: **what** is built, **in what order**, and **what is done**. The
+> product specification is [BLUEPRINT.md](BLUEPRINT.md); owner decisions are
+> [open-questions.md](open-questions.md); agent rules are `AGENTS.md` / `CLAUDE.md`.
 >
-> **Этот файл — источник правды о прогрессе.** Любой агент в новой сессии определяет
-> текущую точку проекта именно отсюда.
+> **This file is the source of truth for progress.** An agent in a new session locates
+> the project's current point here.
+>
+> Translated to English and condensed on 2026-11-28 (owner decision, Q52). The
+> day-by-day narrative that used to live here is in the git history and in each
+> question's entry in `open-questions.md`; this file keeps what a future engineer needs.
 
-- **Проект:** codepack (ранее Project Exporter Desktop 1.0.1, Python/PySide6, только Windows)
-- **Новый стек:** Rust (ядро) · Tauri (десктоп) · TypeScript (UI) · SQLite
-- **Целевые платформы:** **Windows 10/11, macOS, Linux** (решение владельца 2026-09-06,
-  `open-questions.md`; отменяет сужение 2026-07-26). Гейт проходит на всех трёх ногах CI
-  начиная с 2026-09-06; маркеров `TODO(cross-platform)` в исходниках не осталось.
-  Упаковка пока только под Windows — установщик NSIS, остальное в S14
-- **Старая реализация:** `docs/__arch__/codepack-main.zip` — эталон поведения (см. §5)
-- **Режим разработки:** ~90% задач выполняют ИИ-агенты
+- **Project:** codepack (formerly Project Exporter Desktop 1.0.1, Python/PySide6, Windows only)
+- **Stack:** Rust core · Tauri desktop · TypeScript UI (React since 2026-11) · SQLite
+- **Platforms:** Windows 10/11, macOS, Linux (owner decision 2026-09-06, reversing the
+  2026-07-26 narrowing). The gate runs on all three CI legs. Packages: NSIS on Windows,
+  `.deb`/`.rpm`/`.AppImage` on Linux; no macOS bundle yet.
+- **Legacy reference:** `docs/__arch__/codepack-main.zip` (§5)
+- **Development mode:** about 90% of tasks are done by AI agents
 
 ---
 
-## 0. Как пользоваться этим файлом
+## 0. How to use this file
 
-### Конвенция статусов
+### Status convention
 
-У каждого этапа под заголовком может стоять строка статуса:
+A stage may carry a status line under its heading:
 
 ```text
-**Status.** <что именно сдано: крейты, модули, команды, тесты> — <дата>
+**Status.** <what shipped: crates, modules, commands, tests> — <date>
 ```
 
-- Этап **со строкой `**Status.**`** — сделан.
-- **Первый этап без строки `**Status.**`** — следующий в работе.
-- Частичная готовность отмечается так же, но с честным перечнем того, что **не** вошло.
+- A stage **with** a `**Status.**` line is done (possibly partially, with an honest list
+  of what is not included).
+- **The first stage without one is next.**
 
-### Порядок обязателен
+### Order is binding
 
-Этапы идут `S0 → S1 → … → S14`. Начинать поздний этап раньше его зависимостей —
-**только по явному решению владельца**, зафиксированному в
-`open-questions.md`.
+Stages run `S0 → S1 → … → S14`. Starting a later stage before its dependencies requires
+an **explicit owner decision** recorded in `open-questions.md`.
 
-### Что значит «этап сделан»
+### What "done" means
 
-Все пункты «Готово, когда» выполнены, качественный гейт зелёный, документы состояния
-обновлены (`docs/architecture/overview.md`), строка `**Status.**` добавлена сюда.
+Every acceptance item met, the quality gate green, state documents updated
+(`docs/architecture/overview.md`), and the `**Status.**` line added here.
 
 ---
 
-## 1. Сводная таблица этапов
+## 1. Stage table
 
-| # | Этап | Транш | Зависит от | Статус |
+| # | Stage | Tranche | Depends on | Status |
 |---|---|---|---|---|
-| S0 | Фундамент репозитория и гейт качества | Ядро | — | сделан |
-| S1 | Доменные типы и конфигурация (`codepack-core`) | Ядро | S0 | сделан |
-| S2 | Сканер: обход, ignore, детект стека (`codepack-scanner`) | Ядро | S1 | сделан |
-| S3 | **Безопасность** (`codepack-security`) | Ядро | S1 | сделан |
-| S4 | Diff и снапшоты (`codepack-diff`) | Ядро | S1 | сделан |
-| S5 | Хранилище SQLite (`codepack-storage`) | Ядро | S1 | сделан |
-| S6 | Байты, токены, бюджет (`codepack-tokens`) | Ядро | S1 | сделан |
-| S7 | Отчёты и аналитика (`codepack-reports`) | Ядро | S2, S3, S4, S6 | сделан |
-| S8 | Архивация (`codepack-archive`) | Ядро | S1 | сделан |
-| S9 | Движок-оркестратор (`codepack-engine`) | Ядро | S2–S8 | сделан |
-| S10 | CLI / headless | Интерфейс | S9 | сделан |
-| S11 | Tauri-оболочка и UI | Интерфейс | S9 | **готов** |
-| S12 | Человеко-ориентированные результаты | Ценность | S7, S11 | **готов (частично)** |
-| S13 | Прямая интеграция с ИИ | Ценность | S10 или S11 | **готов** — обе формы доступны из обеих точек входа; живого запроса к провайдеру не было (нужен ключ владельца) |
-| S14 | Упаковка, подпись, дистрибуция | Релиз | S11 | **частично** — установщик NSIS, пакеты `.deb`/`.rpm`/`.AppImage` для Linux и `SHA256SUMS.txt` рядом с каждым есть; `.deb`/`.rpm` начиная с 2026-09-07 (аудит L-1/L-10) несут ещё и CLI (`/usr/bin/codepack`), man-страницу и автодополнения bash/zsh/fish — AppImage и NSIS их не несут; с 2026-09-07 (аудит C-7) `.github/workflows/release.yml` публикует все три Linux-формата и Windows-установщик в GitHub Release по тегу `v*`, с SLSA-аттестацией через `actions/attest-build-provenance` — первый настоящий канал распространения помимо ручной сборки; подпись, нотаризация, авто-обновление и сборка macOS нет |
+| S0 | Repository foundation and quality gate | Core | — | done |
+| S1 | Domain types and configuration (`codepack-core`) | Core | S0 | done |
+| S2 | Scanner: walk, ignore, stack detection (`codepack-scanner`) | Core | S1 | done |
+| S3 | **Security** (`codepack-security`) | Core | S1 | done |
+| S4 | Diff and snapshots (`codepack-diff`) | Core | S1 | done |
+| S5 | SQLite storage (`codepack-storage`) | Core | S1 | done |
+| S6 | Bytes, tokens, budget (`codepack-tokens`) | Core | S1 | done |
+| S7 | Reports and analytics (`codepack-reports`) | Core | S2, S3, S4, S6 | done |
+| S8 | Archiving (`codepack-archive`) | Core | S1 | done |
+| S9 | Pipeline orchestrator (`codepack-engine`) | Core | S2–S8 | done |
+| S10 | CLI / headless | Interface | S9 | done |
+| S11 | Tauri shell and UI | Interface | S9 | done (frontend rewritten in React with a module system, 2026-11-28) |
+| S12 | Human-oriented results | Value | S7, S11 | done (partially — Q19, Q20 open) |
+| S13 | Direct AI integration | Value | S10 or S11 | done — both forms reachable from both front ends; no complete live exchange with a provider yet (needs the owner's key) |
+| S14 | Packaging, signing, distribution | Release | S11 | **partial** — NSIS (per-user, consent page), `.deb`/`.rpm`/`.AppImage`, `SHA256SUMS.txt`, CLI + man page + completions in `.deb`/`.rpm`, GitHub Releases with SLSA provenance on `v*` tags; not done: code signing, notarisation, auto-update, macOS bundle |
 
-**Транши.** `Ядро` — работоспособный движок без интерфейса. `Интерфейс` — способы им
-пользоваться. `Ценность` — новые возможности сверх паритета. `Релиз` — доставка пользователю.
+**Tranches.** *Core* — a working engine without an interface. *Interface* — ways to use
+it. *Value* — capabilities beyond parity. *Release* — delivery to users.
 
-> **Правило паритета.** Транш «Ядро» обязан воспроизвести поведение старой версии
-> (§5 — паритет функций). Новые фичи, помеченные 🎯, разрешено делать внутри этапа
-> **только** после достижения паритета в этом же этапе.
-
----
-
-## 2. Транш «Ядро»
-
-### S0 — Фундамент репозитория и гейт качества
-
-**Цель.** Пустой, но полностью «боевой» репозиторий: собирается, проверяется, работает в CI
-на трёх ОС. Ни строчки продуктовой логики.
-
-**Состав.**
-- Cargo workspace: корневой `Cargo.toml` с `[workspace]`, каталог `crates/`.
-- `rust-toolchain.toml` — закреплённая версия toolchain (воспроизводимость сборки).
-- `cargo xtask` — единая точка запуска проверок (`crates/xtask`): `gate`, `fmt`, `lint`,
-  `test`, `sync-agents`, `doctor`.
-- Гейт качества: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, `cargo deny`.
-- CI (GitHub Actions): матрица `windows-latest` / `macos-latest` / `ubuntu-latest`.
-- `.gitignore` под Rust/Tauri/Node; `.editorconfig`.
-- Перенос синхронизации `AGENTS.md` с временного Python-скрипта на `cargo xtask sync-agents`.
-
-**Готово, когда.**
-- `cargo xtask gate` зелёный локально и в CI на всех трёх ОС.
-- `cargo xtask sync-agents --check` проходит и включён в гейт.
-- README/докs состояния обновлены.
-
-**Status.** Cargo workspace (`Cargo.toml`, `rust-toolchain.toml` 1.97.1, `rustfmt.toml`,
-центральные workspace-линты) и десять крейтов-плейсхолдеров (`codepack-core` … `-engine`,
-`codepack-cli`) созданы. `cargo xtask` (`gate`, `fmt`, `lint`, `test`, `sync-agents
-[--check]`, `doctor`) реализован и полностью заменил временный Python-скрипт
-(`dev_tools_scripts_runner.py` и `scripts/dev_tools/sync_agents_md.py` удалены).
-`cargo xtask gate` зелёный локально: `fmt --check`, `clippy -D warnings`,
-`cargo test --workspace` (3 юнит-теста в `xtask`), `sync-agents --check`. Добавлен
-`.github/workflows/ci.yml` — матрица `ubuntu-latest` / `macos-latest` / `windows-latest`,
-запускает `cargo xtask gate`; прогон подтверждён живьём (run #36, коммит `d76d702`,
-все три ОС — `success`). Модули `.ai/universal/08-rules-evolution.md` и
-`.ai/project/14-legacy-reference.md` помечены `tier: extended`, чтобы вернуть
-`AGENTS.md` под бюджет 30 KiB (разросся до 31.7 KiB) — 2026-07-22.
+> **Parity rule.** The Core tranche must reproduce the legacy behaviour (§5). New
+> features may be added within a stage **only** after parity is reached in that stage.
 
 ---
 
-### S1 — Доменные типы и конфигурация (`codepack-core`)
+## 2. Core tranche
 
-**Цель.** Общий словарь для всех остальных крейтов.
+### S0 — Repository foundation and quality gate
 
-**Состав.**
-- Типы: `ExportPaths`, `CopyStats`, `TextDumpStats`, `RiskPreviewReport`, `ArchiveBuildResult`.
-- `Config` — **все 26 полей** старой версии (BLUEPRINT §A.3) с нормализацией и дефолтами.
-- Миграция legacy-настроек (`~/.project_exporter_desktop.json` → новый формат).
-- Абстракции сквозной инфраструктуры: канал прогресса/лога, токен отмены (`CancellationToken`).
-- Кроссплатформенные пути (BLUEPRINT §D.4).
-- Типы ошибок (`thiserror`), единая `Result`.
+**Goal.** An empty but production-ready repository: builds, checks, runs in CI on three OSes.
 
-**Готово, когда.**
-- Юнит-тесты на нормализацию всех полей и откат к безопасным дефолтам.
-- Round-trip сериализации конфигурации.
-- Импорт legacy-JSON проверен на реальном файле старой версии.
+**Scope.** Cargo workspace (`crates/`), pinned `rust-toolchain.toml`, `cargo xtask` as the
+single check runner (`gate`, `fmt`, `lint`, `test`, `sync-agents`, `doctor`), gate =
+`fmt --check` + `clippy -D warnings` + `test` + `deny`, GitHub Actions matrix on three
+OSes, `.gitignore`/`.editorconfig`, `AGENTS.md` sync moved from a temporary Python script
+to `cargo xtask sync-agents`.
 
-**Status.** `codepack-core` реализован: `Config` (все 26 полей legacy `config.py` +
-новое поле `schema_version`), `normalized_*`/`effective_*`-методы (включая связку
-`diff_export_mode` ↔ `incremental_export_enabled`), миграция
-`~/.project_exporter_desktop.json` (единственное реальное правило миграции —
-вывод `text_file_size_limit_enabled` из `max_text_file_mb`), 5 AI-пресетов
-(данные, без применения — это S7), 5 общих типов пайплайна, `AppPaths`,
-`CancellationToken`, канал `ProgressEvent`/`LogEvent` (`crossbeam-channel`),
-`CoreError`/`Result`. 50 юнит- и 6 интеграционных тестов (56 всего; 4 legacy-фикстуры +
-контракт JSON-формы). `cargo deny check` включён в гейт с этой стадии; прогон
-подтверждён живьём (run #38, коммит `67f2513`, все три ОС — `success`).
+**Acceptance.** `cargo xtask gate` green locally and in CI on all three OSes;
+`sync-agents --check` part of the gate.
 
-⚠️ Отклонение от BLUEPRINT §D.4 (⚙️-пометка про крейт `directories`/`dirs`):
-кроссплатформенные пути реализованы вручную через переменные окружения — крейт
-`directories` тянет MPL-2.0-зависимость (`option-ext`), владелец предпочёл избежать
-copyleft вместо разрешения лицензии (`open-questions.md`,
-2026-07-22). Итоговые пути по трём ОС совпадают с таблицей BLUEPRINT §D.4.
-
-Не вошло: `language`-нормализатор (`ru`/`en`) отсутствовал в legacy — добавлен как
-более строгое поведение, а не 1:1 порт; языки как валидный набор перенесены заново.
-Проектный конфиг в репозитории (`.codepack.toml`, BLUEPRINT §B.7) — открытый вопрос
-Q6, не входит в S1 (аналога в legacy нет, ROADMAP не называет его в составе S1).
-
-⚠️ Пробел, обнаруженный аудитом S0–S3 (2026-07-23), не зафиксированный ранее: второй
-legacy-файл настроек `~/.project_exporter_profiles.json` (пользовательские профили
-экспорта, BLUEPRINT §A.3) не перенесён — S1 реализовал только `Config`
-(`~/.project_exporter_desktop.json`). Зафиксировано как открытый вопрос Q8.
+**Status.** Workspace (toolchain 1.97.1, `rustfmt.toml`, central workspace lints) with ten
+placeholder crates; `cargo xtask` with all six commands replacing the Python script; CI
+matrix confirmed green on all three OSes (run #36, `d76d702`). Two rule modules marked
+`tier: extended` to bring `AGENTS.md` back under 30 KiB — 2026-07-22.
 
 ---
 
-### S2 — Сканер: обход, ignore, детект стека (`codepack-scanner`)
+### S1 — Domain types and configuration (`codepack-core`)
 
-**Цель.** Определить, **какие файлы вообще участвуют** в экспорте.
+**Goal.** A shared vocabulary for every other crate.
 
-**Состав.**
-- Параллельный обход дерева (`walkdir` + `rayon`), без следования симлинкам.
-- Базовый набор `IGNORED_DIR_NAMES` (18 имён, BLUEPRINT §A).
-- Парсер `.exportignore`: gitignore-подобный синтаксис, каталоги `dir/`, отрицания `!`,
-  glob-паттерны, `always_include` файлы/каталоги.
-- Детектор стека: **12 стеков** (Node, Python, Go, Rust, Maven, Gradle, .NET, Flutter,
-  Composer, Ruby, Swift, Android) + слияние их доп. исключений.
-- Классификация текст/бинарь: `TEXT_EXTENSIONS`, `BINARY_EXTENSIONS`,
-  `TEXT_FILENAMES_WITHOUT_EXTENSION`, эвристика по NUL/control-байтам.
-- Инвентаризация и построение плана экспорта (`28_export_plan.json/.md`).
+**Scope.** Pipeline types (`ExportPaths`, `CopyStats`, `TextDumpStats`,
+`RiskPreviewReport`, `ArchiveBuildResult`); `Config` with **all 26 legacy fields**
+(BLUEPRINT §A.3), normalization and defaults; legacy settings migration; progress/log
+channel and `CancellationToken`; cross-platform paths (§D.4); `thiserror` errors.
 
-**Готово, когда.**
-- Golden-тесты: план экспорта совпадает с эталоном старой версии на фикстурах
-  (минимум по одному проекту на стек).
-- Property-тесты правил ignore (включение всегда сильнее исключения).
+**Acceptance.** Normalization unit tests with safe-default fallback; config round-trip;
+legacy JSON import checked on a real legacy file.
 
-**Status.** `codepack-scanner` реализован **в границах этапа S2**: `build_export_plan()`
-применяет только базовое игнорирование (`IGNORED_DIR_NAMES`), директории от детектора
-стека и правила `.exportignore`/кастомные правила. Он **сознательно не** применяет
-safe-export-mode фильтрацию (это S3, `codepack-security`) и diff/incremental отбор (это
-S4, `codepack-diff`) — в текущем плане экспорта `severity` никогда не бывает
-`"high"`/`"critical"`, эти значения зарезервированы за S3.
-
-Состав: `constants.rs` (4 набора констант, сверены побайтово с архивом legacy —
-см. отклонение по числам ниже), `classify.rs` (`should_consider_text_file`,
-`looks_binary`), `stack.rs` (12 правил стека, `detect_stacks`,
-`merged_extra_ignored_dirs`), `ignore/` (`ExportIgnoreRules`, `ScanOptions` +
-`From<&codepack_core::config::Config>`, ручной `fnmatch.translate`-эквивалент на
-`regex` в `ignore/pattern.rs`, `should_skip_dir`/`should_skip_file` с точным legacy-
-приоритетом в `ignore/rules.rs`), `walk.rs` (`IgnoredDirMatcher`, `walk_project()` —
-`walkdir` без следования симлинкам + независимая проверка `path_is_symlink()`,
-проверка `CancellationToken` внутри цикла обхода, `rayon`-параллелизация постатовки
-файлов-кандидатов), `plan/` (директория-модуль: `build.rs`, `group.rs`, `render.rs`,
-`timestamp.rs` — `ExportPlan`/`PlannedFile` с зафиксированным порядком полей,
-`write_export_plan_files()` в JSON и Markdown). 85 юнит- + 13 интеграционных тестов
-(фикстуры `tests/fixtures/{node,python,monorepo}`, symlink-escape через
-`std::os::{unix,windows}::fs::symlink*` программно, JSON-контракт по инварианту I5).
-
-⚠️ Отклонения от планового описания этой стадии и от буквального legacy-поведения:
-- Обход реализован на `walkdir`, а не на крейте `ignore` (первоначально упомянутом в
-  черновике плана) — семантика `ignore`-краевого gitignore-движка (мульти-файловое
-  обнаружение, `**`, отрицания поверх исключённого предка) материально отличается от
-  legacy-парсера одного файла `.exportignore`; обоснование — в комментарии к
-  зависимости `regex` в корневом `Cargo.toml`. «Состав» выше уже отражает это решение.
-- `TEXT_EXTENSIONS`/`BINARY_EXTENSIONS` содержат **133/84** записи, а не заявленные в
-  планировании 135/89 — пересчитано напрямую по архиву
-  (`docs/__arch__/codepack-main.zip`), см. `.ai/project/14-legacy-reference.md`.
-- `*.egg-info` (единственная glob-запись среди директорий Python-стека) реально
-  glob-матчится по basename при обрезке дерева. В самой legacy-версии
-  `should_ignore_dir` делает лишь точное сравнение строк, поэтому эта запись там
-  фактически никогда не срабатывает — воспроизведён предполагаемый смысл, а не
-  буквальный (нерабочий) legacy-код.
-- `generated_at` форматируется в UTC вручную (без внешней библиотеки календаря/зон),
-  а не как локальное время `datetime.now().isoformat(...)` в legacy — поле
-  косметическое, не часть парсируемого контракта.
-- `estimated_included_size` (форматированная байтовая строка) и `skipped_dirs_count`
-  из legacy-словаря `summary` не перенесены: в `codepack-core` пока нет
-  байт-форматтера (появится в S6); `skipped_dirs_count` избыточен (уже есть
-  `skipped_dirs.len()`).
-- `cargo deny`: добавлен `[bans] allow-wildcard-paths = true` в `deny.toml` — первая
-  внутриворкспейсная path-зависимость (`codepack-scanner → codepack-core`) без
-  диапазона semver ранее не встречалась и ошибочно помечалась как «wildcard»; путевые
-  зависимости и так зафиксированы локальным путём, это не ослабление supply-chain
-  политики.
-
-Реализация делегирована сабагенту `codepack-core-engine`; при интеграции обнаружена и
-исправлена реальная ошибка — коммит добавил `walkdir`/`rayon`/`regex`/`codepack-core`
-в `Cargo.lock`, но не объявил их ни в одном `Cargo.toml`, из-за чего крейт не собирался
-с нуля. Независимое ревью (`codepack-quality-reviewer`) сверило все четыре набора
-констант, таблицу из 12 стеков и приоритет always-include-vs-base-ignore побайтово
-против архива legacy — расхождений не найдено; два найденных замечания (мёртвый
-вариант `ScannerError::Read`, недостающая запись в `open-questions.md` про
-`*.egg-info`) исправлены. `cargo xtask gate` зелёный локально и в CI (run #40,
-коммит `5d215ab`, все три ОС — `success`).
+**Status.** `Config` (26 legacy fields + `schema_version`), `normalized_*`/`effective_*`
+methods, migration of `~/.project_exporter_desktop.json`, five AI presets (data only),
+`AppPaths`, `CancellationToken`, `ProgressEvent`/`LogEvent` over `crossbeam-channel`,
+`CoreError`. 56 tests; `cargo deny check` in the gate from here on (run #38, `67f2513`).
+Paths are resolved by hand from environment variables instead of `directories` (MPL-2.0
+dependency avoided, decision 2026-07-22). Not included then: the legacy profiles file
+(later Q8) and `.codepack.toml` (later Q6) — 2026-07-22.
 
 ---
 
-### S3 — Безопасность (`codepack-security`) ⭐ ядро ценности продукта
+### S2 — Scanner: walk, ignore, stack detection (`codepack-scanner`)
 
-**Цель.** Не дать секретам утечь. Это главный этап всего проекта.
+**Goal.** Decide **which files take part** in an export.
 
-**Состав — сначала паритет.**
-- Три режима: `safe` / `balanced` / `full` с точными наборами суффиксов и имён (BLUEPRINT §A.4.1).
-- Правило `.env` vs `.env.example` / `.env.sample`.
-- Редактирование секретов в содержимом (`<REDACTED>`), действует и для буфера обмена.
-- Эвристический сканер v3: sensitive-файлы, secret-подобные строки (4 уровня уверенности),
-  рисковые паттерны кода (9 правил), самозащита сканера от собственных паттернов.
-- Выходы: человекочитаемый `.txt`, `.json`, **SARIF 2.1.0**.
+**Scope.** Tree walk without following symlinks; the 18-name `IGNORED_DIR_NAMES` base
+list; `.exportignore` (gitignore-like: `dir/`, `!` negation, globs, always-include);
+12-stack detector with merged extra exclusions; text/binary classification; export plan
+(`28_export_plan.json/.md`).
 
-**Состав — затем новое (🎯 BLUEPRINT §B.1).**
-- 🎯 Провайдер-специфичные сигнатуры: AWS `AKIA…`, GitHub `ghp_/gho_/github_pat_`,
-  Google `AIza…`, Slack `xox[baprs]-`, Stripe `sk_live_/rk_live_`, OpenAI `sk-`,
-  Anthropic `sk-ant-`, Telegram bot, JWT `eyJ…`, PEM-ключи.
-- 🎯 Энтропия Шеннона (BLUEPRINT §E.2): порог ~4.0 бит/символ для base64-подобных (длина ≥20),
-  ~3.0 для hex (длина ≥32) + проверка алфавита и контекста.
-- 🎯 Предфильтр `aho-corasick` перед регулярками (производительность).
-- **Никакой сетевой валидации секретов** — приватность абсолютна.
+**Acceptance.** Golden tests against legacy plans on per-stack fixtures; property tests
+for ignore rules.
 
-**Готово, когда.**
-- Паритет: находки на фикстурах совпадают с эталоном старой версии.
-- Корпус-тесты: precision/recall/F1 (BLUEPRINT §E.3) на наборе замаскированных
-  реальных форматов токенов; recall вырос, precision не упал.
-- SARIF валиден по схеме 2.1.0.
-
-**Status.** `codepack-security` реализован **в полном объёме этапа S3**: паритет с
-legacy плюс всё новое из BLUEPRINT §B.1. Состав: `constants.rs` (5 наборов констант,
-сверены байт-в-байт с архивом legacy дважды — реализацией и независимым ревью),
-`classify.rs` (дублированные `TEXT_EXTENSIONS`/`BINARY_EXTENSIONS`/
-`TEXT_FILENAMES_WITHOUT_EXTENSION`/`should_consider_text_file`/`looks_binary` —
-осознанный дубль из-за границы зависимостей S3→S1, не S2, см. Q7), `policy/`
-(`SafetyDecision`, `normalise_mode`, `is_env_example`, `classify_sensitive_file`,
-`should_skip_file_for_safety` — точный приоритет legacy `export_policy.py`),
-`redact.rs` (`redact_secrets` с безбэкреференсным переписыванием legacy-регекса —
-`regex`-крейт Rust не поддерживает бэкреференсы; переписано тремя альтернативами
-double/single/unquoted, поведенчески эквивалентно оригиналу, сверено отдельным
-тестом), `patterns/keyword.rs` + `patterns/risky_code.rs` (5-уровневый каскад
-уверенности, 9 risky-code правил дословно, включая намеренный дубль
-python-eval/js-eval), `patterns/provider.rs` (10 провайдер-сигнатур: AWS, GitHub,
-Google, Slack, Stripe, OpenAI, Anthropic `sk-ant-` — с приоритетом над `sk-` OpenAI,
-Telegram, JWT, PEM), `patterns/entropy.rs` (энтропия Шеннона, пороги 4.0/20 base64 и
-3.0/32 hex + контекстный буст), `patterns/prefilter.rs` (`aho-corasick`-предфильтр с
-доказанным свойством superset-safety), `scan/` (`scan_project()` по
-пользовательскому списку файлов, без обхода дерева; `.txt`/`.json`/`.sarif`-писатели
-1:1 с legacy-структурой; SARIF 2.1.0, `level` никогда не `"note"` — портирован и сам
-легаси-баг). 111 юнит- + 7 интеграционных тестов (`golden_fixture.rs`,
-`sarif_validity.rs` — 4 теста, `i3_no_secret_leak.rs`, `corpus.rs`).
-
-**Корпус-baseline (новый инвариант I9, легаси-эталона не существовало):** parity-режим
-(только keyword-каскад) TP=5 FP=0 FN=11 → precision=1.000, recall=0.312, F1=0.476;
-full-режим (+ провайдер-сигнатуры + энтропия) TP=16 FP=0 FN=0 → precision=1.000,
-recall=1.000, F1=1.000. `cargo xtask gate` зелёный локально (fmt, clippy `-D
-warnings`, тесты, `cargo deny check`, `sync-agents --check`); прогон подтверждён
-живьём (run #42, коммит `03dba9b`, все три ОС — `success`).
-
-Независимое ревью (`codepack-quality-reviewer`) нашло и (в этой же задаче) исправило
-реальное нарушение инварианта I3: `mask_non_keyword_secret_spans` при пересекающихся,
-но не вложенных друг в друга диапазонах двух детекторов отбрасывал более поздний
-диапазон целиком вместо расширения маскировки на него — хвост секрета мог просочиться
-в `Finding.message`. Исправлено (диапазон теперь расширяется, а не отбрасывается) и
-покрыто регрессионным тестом. Также добавлена поддержка отмены
-(`codepack_core::CancellationToken`, проверяется на каждый файл — по аналогии с
-`codepack-scanner::walk_project` из S2), которой изначально не было ни в плане, ни в
-реализации, хотя `.ai/project/12-domain-rules.md` требует её для любой длительной
-операции.
-
-⚠️ Отклонения от буквального legacy-поведения и от планового описания:
-- `redact.rs`: бэкреференсный регекс Python переписан без бэкреференсов (три
-  альтернативы: двойные кавычки / одинарные кавычки / без кавычек, каждая по-прежнему
-  запрещает пробелы внутри значения) — `regex`-крейт Rust не поддерживает
-  бэкреференсы в принципе, это не ослабление, а вынужденная синтаксическая замена,
-  поведенчески эквивалентная оригиналу (отдельный тест
-  `redact_span_matches_legacy_backreference_semantics`).
-- Легаси при чтении содержимого файла перебирает 6 кодировок (utf-8, utf-8-sig,
-  cp1251, cp866, utf-16, latin-1); S3 читает только UTF-8 с lossy-фолбэком. Полная
-  цепочка кодировок принадлежит шагу текстового дампа S9 — тянуть библиотеку
-  детекции кодировок ради одного S3 было бы расползанием объёма задачи.
-- `TEXT_EXTENSIONS`/`BINARY_EXTENSIONS`/классификация текст-бинарь продублированы из
-  `codepack-scanner` (S2), а не переиспользованы, поскольку таблица зависимостей
-  ROADMAP §1 обязывает S3 зависеть только от S1. Кандидат на перенос в
-  `codepack-core` — открытый вопрос Q7, ожидаемый владелец решения — этап S9.
-- `patterns/provider.rs`: из 10 сигнатур только 4 (упомянутые в BLUEPRINT §B.1
-  буквально) взяты как заданные форматы; остальные 6 написаны по публичной
-  документации форматов провайдеров без сетевых обращений — авторские, а не
-  дословно портированные регексы, помечены как таковые комментариями в коде.
-- SARIF `level` никогда не принимает значение `"note"` — это баг/особенность самой
-  legacy-версии, воспроизведённая намеренно (паритет прежде новизны), а не новый
-  дефект.
-- Изменение `schema_version` не потребовалось: форматы `.json`/`.sarif` совпадают с
-  legacy-структурой поля-в-поле.
-
-Слияние в `main` выполнено (fast-forward) и запушено в `origin` по явному решению
-владельца; CI-прогон на трёх ОС подтверждён живьём (run #42, коммит `03dba9b`, все
-три ОС — `success`). Первая попытка push была отклонена GitHub push protection
-(синтетические Stripe-подобные тестовые фикстуры в `tests/corpus.rs` и
-`tests/i3_no_secret_leak.rs` совпали по формату с паттерном реального ключа) —
-исправлено разбиением литералов через `concat!()` без изменения проверяемого
-значения, затем перепушено успешно.
-
-Не вошло / отложено: BLUEPRINT §B.1 упоминает «AWS Secret (по контексту)» вторым
-провайдер-сигналом помимо Access Key ID — не реализован отдельным правилом (найдено
-аудитом S0–S3, 2026-07-23). Риск невысокий: подобный секрет, скорее всего, всё равно
-перехватывается энтропийным детектором, но отдельной сигнатуры для него нет.
+**Status.** `build_export_plan()` with base ignores, stack directories and
+`.exportignore`/custom rules (safety modes and diff selection are S3/S4). Constant sets
+verified byte-for-byte against the archive: `TEXT_EXTENSIONS`/`BINARY_EXTENSIONS` hold
+**133/84** entries (not the planned 135/89). Walk on `walkdir` (not `ignore`, whose
+gitignore semantics differ from legacy), hand-written `fnmatch.translate` equivalent,
+cancellation inside the walk loop, `rayon` for candidate stat. 98 tests (run #40,
+`5d215ab`). Deliberate deviations: `*.egg-info` really matches as a glob (legacy's was
+dead code); `generated_at` is UTC. Later additions: five systems stacks (Linux kernel,
+C/CMake, C/Meson, C/Autotools, C/Make, 2026-07-26) and root-relative ignore entries (Q23)
+— 2026-07-23.
 
 ---
 
-### S4 — Diff и снапшоты (`codepack-diff`)
+### S3 — Security (`codepack-security`) — the product's core value
 
-**Цель.** Экспортировать только изменения.
+**Goal.** Keep secrets from leaking.
 
-**Состав.**
-- 4 режима: `all`, `last_export`, `git_ref`, `uncommitted`.
-- Git через **`git2` (libgit2)** — без вызова внешнего процесса (устраняет зависимость
-  от установленного git и проблемы парсинга вывода).
-- Снапшот проекта: потоковый SHA-256 (чанки 1 МБ), `size`, `loc`, `mtime_ns`.
-- Корректная обработка переименований, удалений, путей с пробелами/юникодом.
-- Отчёт `29_export_comparison_report.md`.
+**Scope — parity first.** `safe`/`balanced`/`full` with the exact suffix/name sets
+(§A.4.1); the `.env` vs `.env.example`/`.env.sample` rule; `<REDACTED>` content
+redaction; heuristic scanner v3 (sensitive files, four confidence levels, nine risky-code
+rules, self-protection); `.txt`, `.json`, **SARIF 2.1.0** outputs.
 
-**Готово, когда.**
-- Тесты всех 4 режимов на временных git-репозиториях.
-- Отменённый/ошибочный прогон **не** перезаписывает базлайн (регрессионный тест).
+**Scope — then new (§B.1).** Provider signatures (AWS, GitHub, Google, Slack, Stripe,
+OpenAI, Anthropic, Telegram, JWT, PEM); Shannon entropy (4.0 bits/char at ≥20 for base64,
+3.0 at ≥32 for hex, plus context); an `aho-corasick` prefilter. **No network validation.**
 
-**Status.** `codepack-diff` реализован **в полном объёме этапа S4**. Состав:
-`error.rs` (`DiffError`, thiserror), `normalize.rs` (легаси-эквивалентная
-бэкслеш-нормализация относительных путей), `snapshot/` (`Snapshot`/`SnapshotFile` —
-поля 1:1 со схемой `SNAPSHOT_FILE` из BLUEPRINT §D.2; `hash.rs` — потоковый SHA-256
-чанками по 1 МиБ через `sha2`, а не внутреннее хеширование объектов `git2`, которое
-хеширует git-blob-формат, а не сырые байты файла; `walk.rs` — обход без следования
-симлинкам (независимая двойная проверка), множество исключаемых имён директорий и
-предикат «это учитываемый текстовый файл» **целиком передаются вызывающей стороной**
-— осознанное решение Q7-образного напряжения с константами, третьей копии
-`IGNORED_DIR_NAMES` не создано; `CancellationToken` проверяется и в
-последовательном, и в parallel-проходах, отменённый проход даёт `Err(Cancelled)`,
-никогда «частично полный» `Snapshot`), `selection/` (`DiffSelection`/`DiffFile`/
-`FileStatus`; `all` — без фильтра; `last_export` — `diff_against_snapshot(current,
-previous: Option<&Snapshot>)`, без снапшота-предшественника выбирает всё + легаси
-предупреждение; `git_ref`/`uncommitted` — через `git2`, диффы только для чтения;
-общий откат «не репозиторий/git-ошибка → режим `all` + предупреждение», никогда
-жёсткая ошибка), `report.rs` (Markdown-отчёт `29_export_comparison_report.md`,
-секции и обрезка на 500 записей — 1:1 с legacy), `options.rs` (`DiffOptions` +
-`From<&codepack_core::config::Config>`, по образцу `SecurityOptions`/`ScanOptions`
-из S2/S3). 40 юнит-тестов (интеграционной `tests/`-директории не потребовалось —
-всё покрыто колоцированными тестами, как в `codepack-core`).
+**Acceptance.** Fixture findings match legacy; precision/recall/F1 corpus tests (recall up,
+precision not down); SARIF valid against 2.1.0.
 
-`git2` подключён с `default-features = false, features = ["vendored-libgit2"]` —
-никаких `https`/`ssh`/`cred` (эти фичи существуют только для сетевых git-операций,
-которых этот крейт никогда не выполняет — инвариант I1). Статическая сборка
-libgit2 через `vendored-libgit2` не требует системного libgit2/pkg-config/cmake —
-крейт собирается на всех трёх ОС CI без дополнительной настройки. Это **первая
-C-библиотека в зависимостях воркспейса** (`libgit2-sys`). `cargo tree -p
-codepack-diff` подтверждён: ни одной сетевой зависимости (`openssl-sys`,
-`libssh2-sys`, `curl`, `reqwest`, `hyper` — отсутствуют), исходники крейта
-прогреплены на `Remote`/`fetch`/`push`/`clone`/`Cred` — ноль совпадений.
-`cargo xtask gate` зелёный локально (fmt, clippy `-D warnings`, тесты, `cargo deny
-check`, `sync-agents --check`); прогон в CI подтверждён живьём (run #44, коммит
-`0fcb648`, все три ОС — `success`).
-
-Независимое ревью (`codepack-quality-reviewer`) подтвердило: I1 (нет сети), I2
-(источник неизменен — все git2-вызовы только на чтение), I7 (символические ссылки
-не разыменовываются) — все три соблюдены; корректность классификации переименований
-в `uncommitted_selection` (реальная особенность `git2`: `StatusEntry::path()`
-возвращает *старый* путь при переименовании — обнаружено и исправлено ещё во время
-реализации через прямое чтение `DiffDelta`, ревью подтвердило исправление
-независимо); оба легаси-факта (мёртвый код `incremental.py`, мёртвое поле
-`diff_target_ref`) сверены напрямую с архивом, а не приняты на веру. Найден и
-исправлен один реальный пробел: тест на отмену изначально отменял токен *до*
-вызова `snapshot_project`, проверяя только первую итерацию цикла — добавлен
-`snapshot_project_cancelled_mid_pass_yields_cancelled_not_a_partial_snapshot`,
-отменяющий токен на середине parallel-прохода по файлам через
-caller-supplied-предикат, что подтверждает: отмена в середине обхода всё равно
-даёт `Err(Cancelled)`, а не молчаливо неполный `Snapshot`.
-
-⚠️ Отклонения от буквального legacy-поведения и от планового описания:
-- Легаси `incremental.py` (mtime/size-эвристика инкрементального отбора) — **мёртвый
-  код**: `resolve_incremental_selection`/`save_incremental_baseline` вызываются
-  только из собственного тестового файла (`test_incremental.py`); каждая реальная
-  точка вызова (`exporter.py`, `workers.py`) жёстко передаёт
-  `IncrementalSelection(enabled=False)`. Не портирован — портирование мёртвого кода
-  было бы расползанием объёма задачи, а не паритетом.
-- `diff_target_ref` — подтверждённое мёртвое поле легаси-конфига:
-  `_git_selection`/`resolve_diff_selection` принимают `_target_ref`, но никогда его
-  не читают; режим `git_ref` всегда сравнивает `base..HEAD`, никогда `base..target`.
-  Паритет здесь означает воспроизведение этого ограничения, а не «исправление» —
-  поле осознанно отсутствует в `DiffOptions`, а не просто не используется.
-  Зафиксировано как открытый вопрос Q9 (стоит ли когда-либо реализовать реальную
-  поддержку `diff_target_ref` как новую 🎯-возможность).
-- Инвариант I6 («отмена не портит базлайн») в границах S4 читается **уже**, чем в
-  общем виде: у этого этапа ещё нет хранилища базлайнов (это S5) — единственное,
-  что можно и нужно доказать сейчас: `snapshot_project()` при отмене возвращает
-  однозначно отличимый неполный результат, а не `Snapshot`, который выглядит
-  завершённым. Полноценная гарантия «отменённый прогон не портит сохранённый
-  базлайн» — ответственность S9 (только он решает, когда сохранять новый базлайн,
-  после проверки `!cancelled && !errors`), для которой S4 корректно подготавливает
-  почву, но не закрывает целиком — это не скрытая недоработка, а осознанно
-  зафиксированная граница этапа.
-- `TEXT_EXTENSIONS`-эквивалентная классификация (для подсчёта `loc`) не продублирована
-  третий раз — `count_loc_if_countable` принимает предикат вызывающей стороны,
-  та же логика, что и для набора исключаемых директорий (см. выше).
+**Status.** Full stage: `policy/`, `redact.rs` (the legacy back-reference regex rewritten
+without back-references, proven equivalent by test), keyword cascade + nine risky-code
+rules verbatim, ten provider signatures (Anthropic `sk-ant-` takes precedence over OpenAI
+`sk-`), entropy, prefilter, `scan/` with `.txt`/`.json`/`.sarif` writers 1:1 with legacy
+(SARIF `level` is never `"note"` — a reproduced legacy quirk). Cancellation checked per
+file. **Corpus baseline (invariant I9):** parity mode P=1.000 R=0.312 F1=0.476; full mode
+P=1.000 R=1.000 F1=1.000. Review found and fixed an I3 leak (overlapping spans dropped
+instead of merged). 118 tests (run #42, `03dba9b`). UTF-8 only with lossy fallback (the
+six-encoding chain belongs to S9's text dump). "AWS secret by context" was added later
+(Q15) — 2026-07-23.
 
 ---
 
-### S5 — Хранилище SQLite (`codepack-storage`)
+### S4 — Diff and snapshots (`codepack-diff`)
 
-**Цель.** Заменить плоские JSON на настоящую БД (BLUEPRINT §D).
+**Goal.** Export only what changed.
 
-**Состав.**
-- Схема: `project`, `export_run`, `run_file`, `finding`, `archive_part`, `snapshot`,
-  `snapshot_file` + `schema_version`.
-- `PRAGMA foreign_keys=ON`, `journal_mode=WAL`, батч-вставки снапшотов в одной транзакции.
-- Индексы по BLUEPRINT §D.3.
-- Миграции (нумерованные, необратимые не применяются без анализа рисков).
-- **Импорт legacy-истории** из JSON старой версии.
-- Политика ретеншна: хранить последние N прогонов на проект.
+**Scope.** Four modes (`all`, `last_export`, `git_ref`, `uncommitted`); git through
+**`git2`**, never a subprocess; streaming SHA-256 snapshots (1 MB chunks) with `size`,
+`loc`, `mtime_ns`; renames, deletions, spaces and Unicode in paths;
+`29_export_comparison_report.md`.
 
-**Готово, когда.**
-- Тесты миграций на чистой и на заполненной БД.
-- Импорт legacy-JSON проверен.
-- Конкурентный доступ (две сессии) не приводит к порче данных.
+**Acceptance.** All four modes tested on temporary repositories; a cancelled or failed run
+never overwrites the baseline.
 
-**Status.** `codepack-storage` реализован **в полном объёме этапа S5**. Схема — 7
-таблиц (`project`, `export_run`, `run_file`, `finding`, `archive_part`, `snapshot`,
-`snapshot_file`) + `schema_version`, все 4 индекса из BLUEPRINT §D.3, `ON DELETE
-CASCADE` на каждом внешнем ключе, `PRAGMA foreign_keys=ON`/`journal_mode=WAL`
-устанавливаются явно при каждом открытии соединения (rusqlite не сохраняет
-`foreign_keys` между соединениями). Миграции — встроенные пронумерованные SQL-строки
-+ таблица `schema_version`, без внешнего фреймворка; ранер идемпотентен (повторный
-прогон — no-op). `rusqlite` подключён с фичей `bundled` — статическая сборка SQLite
-через `cc`, системная libsqlite3 не нужна (та же логика, что `git2`/`vendored-libgit2`
-в S4); MIT/dual MIT-Apache-2.0, новых исключений в `deny.toml` не потребовалось.
-`cargo xtask gate` зелёный локально (fmt, clippy `-D warnings`, тесты, `cargo deny
-check`, `sync-agents --check`); прогон в CI подтверждён живьём (run #46, коммит
-`f01721e`, все три ОС — `success`).
-
-Состав: `migrations.rs` (DDL + ранер + `PRAGMA`-настройка на каждое соединение),
-`project.rs` (`find_or_create_project` по уникальному `root_path`), `run.rs`
-(`record_export_run` — одна транзакция, `export_run` пишется всегда, `snapshot`/
-`snapshot_file` — только если вызывающая сторона передала `Some`, **ни одного
-`UPDATE` по `snapshot`/`snapshot_file` во всём крейте** — именно отсутствие `UPDATE`
-структурно гарантирует инвариант I6: отменённый/ошибочный прогон, передающий `None`,
-физически не может испортить ранее записанный базлайн), `baseline.rs`
-(`latest_snapshot` — последний по `created_at`), `retention.rs` (`cleanup_old_runs` —
-целиком на `ON DELETE CASCADE`, без ручных удалений по таблицам), `import/`
-(`import_legacy_history` — явный opt-in вызов, не автоматический; проблемные
-отдельные записи истории пропускаются с предупреждением, импорт продолжается;
-нечитаемый/невалидный JSON на верхнем уровне — жёсткая ошибка, не пустой отчёт, см.
-отклонение ниже). Малая аддитивная правка `codepack-core::paths` — `legacy_history_file()`
-(по образцу `legacy_settings_file()`) и `db_file()`, для будущего вызывающего (S9),
-не для этого крейта самого (см. отклонение ниже). 22 теста в `codepack-storage`
-(19 юнит- + `round_trip.rs` + `wal_concurrency.rs` — 2 теста на реальных
-файлах-на-диске, не `:memory:`, включая многопоточный тест с `PRAGMA
-foreign_key_check`), плюс 2 новых юнит-теста в `codepack-core` для новых
-`AppPaths`-хелперов.
-
-Независимое ревью (`codepack-quality-reviewer`) нашло и (в этой же задаче)
-исправлено: (1) ветка разошлась с `main` не только отстав, но и разойдясь по
-истории — перебазирована на актуальный `main` перед мёржем; (2)
-`project.last_export_at` обновлялся при **любом** прогоне независимо от исхода без
-объяснения в коде — изменено: теперь обновляется только при прогоне, породившем
-снапшот (то есть при успешном прогоне), что соответствует трактовке BLUEPRINT §A.9
-«последний экспорт», плюс комментарий в коде и два теста (отменённый/ошибочный
-прогон не продвигает дату; успешный — продвигает); (3) `codepack-core` был объявлен
-зависимостью, но реально нигде в исходниках крейта не использовался — удалён,
-doc-комментарий `lib.rs` исправлен: крейт не зависит ни от одного `codepack-*`
-крейта, `open()` принимает обычный `&Path`, разрешение пути к БД — забота будущего
-вызывающего (S9); (4) у самодельного алгоритма `days_from_civil` не было теста на
-високосный год, хотя его собственный doc-комментарий называет это именно тем
-риском, который нужно проверять — добавлены три случая (год, кратный 4; год, кратный
-400; день сразу после високосного). Всё остальное, что проверило ревью (механизм
-I6, паритет с найденным legacy-багом, точность импорта, идемпотентность миграций,
-согласованность `PRAGMA`, подлинность concurrency-тестов, каскад ретеншна, границы
-зависимостей), было независимо пересчитано и подтверждено верным с первого раза.
-
-⚠️ Отклонения от буквального legacy-поведения и от планового описания:
-- Легаси-ретеншн (`MAX_HISTORY_ITEMS = 50`) — **глобальный кэп на все проекты сразу**,
-  не per-project и не настраиваемый, вопреки формулировке BLUEPRINT «configurable
-  retention policy» (тот же характер завышения, что `incremental.py` в S4). Новая
-  per-project ретеншн — осознанное улучшение, а не буквальный порт; `keep_last_n` —
-  обычный параметр функции, не поле `Config` (зафиксировано как открытый вопрос Q10).
-- Реальный legacy-баг: прогон, упавший на ошибках копирования, но не отменённый явно
-  пользователем, получает `cancelled: false` и `snapshot: {}` в записи истории;
-  `_last_history_snapshot` возвращает этот пустой словарь как валидный (хоть и
-  пустой) базлайн вместо отката к «базлайна нет». Импорт legacy-JSON **честно
-  воспроизводит** эту историческую форму как есть (не «чинит» чужие данные) — такая
-  запись импортируется как строка `snapshot` с нулём строк `snapshot_file`. Новый
-  API записи для *новых* прогонов делает этот баг структурно невозможным:
-  `Option<Snapshot>`, равный `None`, невозможно спутать с пустым, но существующим
-  снапшотом, в отличие от JSON `{}`.
-- Импортированные строки не заполняют `run_file`/`finding` (у legacy-истории никогда
-  не было данных на уровне отдельных файлов/находок) и оставляют `snapshot_file.mtime_ns
-  = NULL` (legacy никогда не сохранял его в историю, хотя live-снапшот его считает).
-  `archive_part` восстанавливается по одной строке на путь из плоского списка
-  `archives[]` legacy (`compressed_bytes`/`groups = NULL`) — приближённое, не точное
-  восстановление, и это явно так задокументировано.
-- Импорт: единичные проблемные записи истории пропускаются с предупреждением, импорт
-  продолжается (как в legacy, где `except Exception` в конкретной записи не должно
-  ронять всё остальное) — но полностью нечитаемый/невалидный JSON на верхнем уровне
-  файла — это `Err`, а не молчаливый пустой отчёт (сознательное усиление legacy
-  `except Exception: return []`, которое маскировало бы полностью повреждённый файл
-  как «истории никогда не было»).
-- `codepack-storage` в итоге не имеет ни одной рантайм-зависимости от `codepack-core`
-  (несмотря на табличную запись ROADMAP §1 «S5 → S1») — крейт полностью
-  развязан, принимает путь к БД обычным параметром; `AppPaths::db_file()`/
-  `legacy_history_file()` существуют в `codepack-core` для будущего вызывающего (S9).
-- Изменение `schema_version` не потребовалось: это первая версия схемы этого крейта.
+**Status.** `snapshot/` (hashing with `sha2` over raw bytes, symlink-safe walk with
+caller-supplied exclusions and text predicate, cancellation yields `Err(Cancelled)`,
+never a partial snapshot), `selection/` (non-repo or git error falls back to `all` with a
+warning), the comparison report (sections and 500-entry truncation as legacy).
+`git2` with `vendored-libgit2` and no `https`/`ssh` features — the first C library in the
+graph, no network code (I1). 40 tests (run #44, `0fcb648`). Legacy `incremental.py` is
+dead code and was not ported; `diff_target_ref` was dead in legacy (later made real, Q9).
+The full I6 guarantee belongs to S9 — 2026-07-23.
 
 ---
 
-### S6 — Байты, токены, бюджет (`codepack-tokens`)
+### S5 — SQLite storage (`codepack-storage`)
 
-**Цель.** Точная оценка объёма — и в байтах, и в токенах.
+**Goal.** Replace flat JSON with a real database (BLUEPRINT §D).
 
-> **Жёсткое требование владельца:** байты остаются везде, где они были.
-> Токены — **дополнение**, а не замена.
+**Scope.** Seven tables + `schema_version`; `foreign_keys=ON`, WAL, batched snapshot
+inserts; §D.3 indexes; numbered migrations; **legacy history import**; per-project retention.
 
-**Состав.**
-- Байтовые размеры и `format_bytes` — поведение сохраняется 1:1.
-- Оценка токенов: базовая формула `T ≈ B / 3.5` сохраняется как fallback.
-- 🎯 Уточнённая модель с калибровкой (BLUEPRINT §E.1): `T ≈ B / (b · k)`, где `b` —
-  байт/символ (ASCII ≈1.0, кириллица UTF-8 ≈1.9), `k` — символов/токен.
-- 🎯 Пофайловая оценка токенов (для предпросмотра).
-- 🎯 `MODEL_CONTEXT_LIMITS` выносится в **обновляемый JSON** (без пересборки приложения).
-- 🎯 Режим **Fit to budget** — жадный отбор по плотности ценности (BLUEPRINT §E.5).
+**Acceptance.** Migrations tested on empty and populated databases; legacy import
+checked; two concurrent sessions do not corrupt data.
 
-**Готово, когда.**
-- Байтовые значения побайтово совпадают со старой версией (регрессионный тест).
-- Отбор под бюджет детерминирован и объясним («почему включён этот файл»).
-
-**Status.** `codepack-tokens` реализован **в полном объёме этапа S6**, объединённом с
-S7 в одну задачу по прямому указанию владельца (см. общую пометку в начале S7 ниже).
-`format_bytes` — точный порт (единицы B/KB/MB/GB/TB, без PB, `.2f` для не-`B`),
-сверен побайтово с legacy на граничных значениях. `estimate_tokens_fallback`
-воспроизводит **реальную** формулу legacy `max(1, round(B/3.5))` — легаси использует
-`round`, а не `⌈B/3.5⌉`, как упрощённо сформулировано в BLUEPRINT §E.1; архив как
-эталон побеждает формулировку BLUEPRINT (`.ai/project/14-legacy-reference.md`).
-`estimate_tokens_refined` — калиброванная модель (ASCII/кириллица-UTF8), обе функции
-публичны и независимо протестированы, ни одна не подменяет другую (инвариант I4).
-`ModelContextLimits` — 4 записи legacy дословно (Claude 200K/GPT-4o 128K/GPT-4 Turbo
-128K/Gemini 1.5 Pro 1M), сериализуемая структура без механизма загрузки
-файла-переопределения в этой стадии (см. открытый вопрос Q11). `fit_to_budget` —
-жадный отбор по плотности `importance/tokens`, детерминированный tie-break,
-объяснимый `ExclusionReason`; `importance` всегда параметр вызывающей стороны — этот
-крейт никогда не вычисляет важность файла сам (это `codepack-reports`, S7).
-`tiktoken-rs` осознанно не подключён — ни один критерий готовности не требует точной
-BPE-токенизации. 18 тестов. Крейт **не имеет зависимости ни от `codepack-core`, ни от
-какого-либо другого `codepack-*` крейта** — чистая, конфиг-агностичная библиотека.
-`cargo xtask gate` зелёный локально; прогон в CI подтверждён живьём (run #48, коммит
-`cab79df`, все три ОС — `success`).
-
-Независимое ревью (`codepack-quality-reviewer`) не нашло дефектов в коде; два
-незначительных замечания (обновляемый JSON для `MODEL_CONTEXT_LIMITS` и решение
-round-vs-ceil ещё не были зафиксированы как открытые вопросы на момент ревью)
-устранены этим самым завершающим проходом — см. Q11 ниже.
+**Status.** Schema with every index and `ON DELETE CASCADE`, pragmas applied on every
+connection, embedded numbered migrations with an idempotent runner, `rusqlite` `bundled`.
+`record_export_run` writes in one transaction; **there is no `UPDATE` of
+`snapshot`/`snapshot_file` anywhere**, which structurally guarantees I6.
+`project.last_export_at` advances only for a successful run. Legacy import is opt-in;
+broken individual records are skipped with a warning, an unreadable file is an error.
+The crate depends on no other `codepack-*` crate. 22 tests including real-file WAL
+concurrency (run #46, `f01721e`). Later fixes: two first-open races (IMMEDIATE migration
+transaction; WAL switch retried because it bypasses the busy handler), 2026-09-06 —
+2026-07-24.
 
 ---
 
-### S7 — Отчёты и аналитика (`codepack-reports`)
+### S6 — Bytes, tokens, budget (`codepack-tokens`)
 
-**Цель.** Воспроизвести ~30 insight-отчётов и AI-пакеты.
+**Goal.** Accurate size, in bytes and in tokens.
 
-**Состав.**
-- Все отчёты из BLUEPRINT §A.7 (`01_summary` … `29_export_comparison_report`).
-- `PROJECT_PROFILE.json`, `INDEX.md`, `manifest.json`.
-- Папки `AI_CONTEXT/`, `AI_PROMPTS/`, `CUSTOM_PROMPT.md`.
-- `REPORT_DASHBOARD.html`, `14_dependency_graph.mmd` (Mermaid).
-- Профили экспорта (`quick`, `full`, `ai_review`, `security`, `minimal`) и гейтинг отчётов.
-- Отказоустойчивость: падение одного отчёта → `ERROR_<имя>.txt`, остальные продолжают.
-- 🎯 Локализация артефактов RU/EN (BLUEPRINT §B.6), отдельно от языка интерфейса.
-- 🎯 Публичный плагинный API отчётов (`REPORT_PLUGINS.json`).
+> **Owner requirement:** bytes stay wherever they were; tokens are an addition.
 
-**Готово, когда.**
-- Все файлы отчётов генерируются; golden-сравнение по структуре с эталоном.
-- Тест отказоустойчивости (принудительная ошибка одного отчёта).
+**Scope.** `format_bytes` 1:1; the `B/3.5` fallback; a calibrated model (§E.1); per-file
+estimates; `MODEL_CONTEXT_LIMITS` in an updatable JSON; **fit to budget** (§E.5).
 
-**Status.** ⚠️ **Этап объединён с S6 в одну ветку/задачу по прямому указанию
-владельца** — отклонение от обычного правила «один этап = одна ветка/задача»
-(`.ai/universal/07-multi-assistant.md`: явная инструкция владельца в текущем диалоге
-имеет приоритет над проектными и универсальными модулями). Оба этапа сохраняют
-собственные строки `**Status.**` и отдельные пункты в таблице §1.
+**Acceptance.** Byte values match legacy (regression test); budget selection is
+deterministic and explainable.
 
-`codepack-reports` реализован **в полном объёме этапа S7**, с честной корректировкой
-формулировки ROADMAP «Состав»: `28_export_plan` уже сделан `codepack-scanner` (S2),
-`29_export_comparison_report` — уже `codepack-diff` (S4), `27_archive_plan.md` в
-принципе не может существовать на этой стадии (S8 идёт после S7 — сам legacy-дашборд
-уже терпимо относится к его отсутствию на этом шаге пайплайна). S7 реально владеет
-26 пронумерованными отчётами (01–26) + `PROJECT_PROFILE.json` + `REPORT_PLUGINS.json`
-+ `AI_CONTEXT/` + `AI_PROMPTS/` + `REPORT_DASHBOARD.html` + писателями
-`manifest.json`/`INDEX.md`.
-
-Реализация выполнена семью последовательными группами (по зависимости данных, с
-гейтом/тестами между группами — 30-артефактный этап нереалистично делать одним
-непрерывным проходом): **G** (общая инфраструктура — `Inventory`, `ReportContext`,
-`ReportJob`/`run_reports` с гейтингом по профилю, `catch_unwind`+`Result`
-отказоустойчивостью, `ERROR_<имя>.txt` — включая воспроизведённый баг двойного
-расширения самого legacy, `REPORT_PLUGINS.json`, `PROJECT_PROFILE.json`); **A** (5
-простых отчётов на данных `ExportPlan`); **B** (`06_security_scan.*` — тонкая
-обёртка над уже готовым `codepack-security::scan`, без повторного сканирования);
-**D** (парсеры манифестов — `package.json`/`requirements*.txt`/`go.mod`/
-compose-YAML-subset без крейта YAML, как и legacy; `Cargo.toml` осознанно не
-парсится — подтверждённое паритетное решение legacy, не недосмотр); **C**
-(`05_git_deep`/`21_git_timeline_report` через `git2`, только для чтения, без единого
-вызова `git`-подпроцесса — подтверждено статической проверкой; оба отчёта корректно
-деградируют вне git-репозитория); **E** (11 эвристических/производных отчётов —
-общий примитив графа импортов + `11/14/15/16/17/18/19/20/22/23/24`; веса `_score_file`
-из `16_key_files_report` и формула `22_project_health_report` сверены с архивом
-дословно, независимым ревью тоже); **F** (AI-пакет — `12_ai_context_pack`,
-`13_runbook`, `AI_CONTEXT/` (11 файлов), `AI_PROMPTS/CUSTOM_PROMPT.md`;
-подтверждено, что `AI_PROMPTS/` в legacy реально производит только
-`CUSTOM_PROMPT.md` — остальные «промпт-файлы» из описания BLUEPRINT §B.10 в legacy
-никогда не существовали, не портированы как несуществующая функциональность);
-**G-finish** (`REPORT_DASHBOARD.html` — терпим к отсутствию `27_archive_plan.md`/
-`28_export_plan.md`, как и сам legacy-дашборд на этом шаге; чистые
-writer-функции `manifest.json`/`INDEX.md`, ожидающие реальных данных пайплайна от
-S9 — по образцу `codepack-diff::write_diff_report`; RU/EN-локализация запущена
-пилотно только на `01_summary.txt`, остальные ~25 отчётов сознательно отложены).
-
-139 тестов в `codepack-reports`. `git2` подключён с тем же набором фич, что в S4
-(`vendored-libgit2`, без `https`/`ssh`/`cred`). Зависимости крейта: `codepack-core`,
-`codepack-scanner`, `codepack-security`, `codepack-diff`, `codepack-tokens` (S6,
-только что реализованный в этой же ветке) плюс `git2`/`regex`/`serde`/`serde_json`/
-`thiserror`. **Табличная запись ROADMAP §1 «S7 зависит от S2, S3, S4» неполна** —
-реальная зависимость от `codepack-tokens` (S6) появилась как прямое следствие
-решения владельца объединить эти два этапа в одну задачу (байты/токены для
-`01_summary`/`16_key_files_report`/`22_project_health_report` — новая возможность
-поверх паритетного содержимого, легаси эти отчёты токены вообще не показывал).
-`cargo xtask gate` зелёный локально; прогон в CI подтверждён живьём (run #48,
-коммит `cab79df`, все три ОС — `success`).
-
-Независимое ревью (`codepack-quality-reviewer`, отдельный проход из-за размера
-этапа) нашло и (в этой же задаче) исправлено: **реальное, незадекларированное
-сужение инварианта I3** — `redact_line` вызывал более слабую
-`codepack_security::redact_secrets` (только `REDACT_KEYWORDS`) вместо более сильной
-`patterns::keyword::redacted_line` (`SCAN_KEYWORDS` — дополнительно ловит
-`DATABASE_URL`/`JWT_SECRET`/`ACCESS_KEY`/`CLIENT_SECRET`), которую сам legacy
-`docker_report.py` использовал именно для этой цели. Эмпирически подтверждена
-утечка строки `DATABASE_URL=...` в `10_docker.txt` до исправления — исправлено,
-покрыто регрессионным тестом с отдельным `DATABASE_URL`-секретом вдобавок к
-исходному `API_KEY`-секрету. Также найдено и **честно задокументировано (не
-исправлено)**: проверка отмены в `run_reports` происходит только между целыми
-отчётами, а не внутри собственного цикла по файлам каждого отчёта
-(`.ai/project/12-domain-rules.md`) — сознательное решение раскрыть как признанный
-технический долг (Q13 ниже), а не переделывать внутренние циклы ~19 модулей отчётов
-в последнем проходе перед мёржем, поскольку у крейта пока нет ни одного реального
-вызывающего (это заработает только когда S9 подключит живую отмену). Всё остальное,
-что проверило ревью (таблица гейтинга по 5 профилям — сверена по всем ~29 записям с
-`orchestrator.py`, веса `key_files`/`project_health`, факт о `AI_PROMPTS`, отсутствие
-git-подпроцессов, отказоустойчивость, границы зависимостей), было независимо
-пересчитано и подтверждено верным с первого раза.
-
-⚠️ Отклонения от буквального legacy-поведения и от планового описания:
-- `28_export_plan.md`/`29_export_comparison_report.md` не порождаются этим крейтом —
-  уже реализованы в S2/S4 соответственно; `27_archive_plan.md` в принципе не может
-  существовать на этой стадии (S8 идёт после S7).
-- `AI_PROMPTS/` производит только `CUSTOM_PROMPT.md` — воспроизведена реальная (не
-  описанная в BLUEPRINT §B.10 как более богатая) функциональность legacy.
-- Локализация (🎯) реализована только как пилот на одном отчёте, не по всему
-  каталогу — сознательно ограниченный объём этой стадии (Q12).
-- Проверка отмены — только между отчётами, не внутри циклов каждого отчёта —
-  признанный технический долг (Q13), а не скрытая недоработка.
-- Изменения `schema_version` не потребовалось: `PROJECT_PROFILE.json`/`manifest.json`
-  сохраняют поля legacy дословно.
+**Status.** `format_bytes` exact port (B/KB/MB/GB/TB, `.2f`); `estimate_tokens_fallback`
+is the **real** legacy formula `max(1, round(B/3.5))` (the archive wins over BLUEPRINT's
+ceiling); `estimate_tokens_refined` beside it (I4); `ModelContextLimits` with the four
+legacy entries; `fit_to_budget` greedy by importance/tokens with a deterministic
+tie-break and an explicit exclusion reason. No `tiktoken-rs`. No dependency on any other
+`codepack-*` crate. 18 tests (run #48, `cab79df`). Done in one task with S7 by owner
+instruction — 2026-07-24.
 
 ---
 
-### S8 — Архивация (`codepack-archive`)
+### S7 — Reports and analytics (`codepack-reports`)
 
-**Цель.** Собрать итоговый ZIP или набор частей.
+**Goal.** Reproduce the ~30 insight reports and the AI packs.
 
-**Состав.**
-- ZIP deflate уровень 6; жёсткий лимит части 512 МБ, цель 500 МБ, резерв 8 МБ.
-- Логическая группировка файлов (13 групп, BLUEPRINT §A.8).
-- Разбиение на части + пересборка, если одиночный ZIP превысил лимит после записи.
-- `ARCHIVE_SET_MANIFEST.json`, `RESTORE_INSTRUCTIONS.md`, скрипт восстановления
-  с **защитой от path-traversal**.
-- Отчёт `27_archive_plan.md/.json`.
-- 🎯 Опционально: First-Fit Decreasing вместо First-Fit (BLUEPRINT §E.4).
+**Scope.** Every §A.7 report, `PROJECT_PROFILE.json`, `INDEX.md`, `manifest.json`,
+`AI_CONTEXT/`, `AI_PROMPTS/`, `CUSTOM_PROMPT.md`, `REPORT_DASHBOARD.html`,
+`14_dependency_graph.mmd`, the five profiles and report gating, per-report failure
+isolation (`ERROR_<name>.txt`); new: artifact localization (§B.6) and the plugin catalogue.
 
-**Готово, когда.**
-- Тесты: одиночный ZIP, split-набор, round-trip восстановления.
-- Тест безопасности: злонамеренный путь в архиве отвергается.
+**Acceptance.** Every report generated; structural golden comparison; a forced-failure test.
 
-**Status.** `codepack-archive` реализован **в полном объёме этапа S8**. Состав:
-`entry.rs` (`ArchiveEntry`, `classify_archive_group` — точный порт 14 групп legacy, а
-не заявленных ROADMAP-паратезом «13»: `reports/`-префикс и test-компоненты
-проверяются раньше расширений, как в оригинале), `plan.rs` (`ArchivePartPlan`/
-`ArchivePlan`, First-Fit по группам, цель 500 МБ / жёсткий лимит 512 МБ / резерв
-8 МБ, крупный файл получает собственную часть, детерминированная сортировка
-`(group, arcname.casefold())`), `build.rs` (`build_final_archives` — 3-проходный
-re-plan с хуком `on_plan_ready` на двух точных легаси-точках вызова, запись
-единичного ZIP уровня deflate 6, пост-writе-проверка жёсткого лимита с fallback на
-split-перестройку, split-запись с проверкой отмены на каждом элементе), `report.rs`
-(`27_archive_plan.md/.json`, самодостаточный, без зависимости от
-`codepack-reports`), `restore.rs` (`safe_member_target` — лексическая проверка пути
-по компонентам без `canonicalize()`, `extract_zip_safely` — двойная проверка через
-`ZipFile::enclosed_name()` и собственную лексическую проверку, fail-closed на первой
-плохой записи; `ARCHIVE_SET_MANIFEST.json`/`RESTORE_INSTRUCTIONS.md` — Rust-функция
-заменяет легаси-скрипт `restore_archives.py`). 43 теста (единичный ZIP round-trip,
-split-набор, восстановление, retry при превышении лимита после записи, путь-
-трасверсал отвергается, отмена — pre-cancelled даёт честный неполный результат).
-Крейт зависит только от `codepack-core` + `zip` (сужено до `deflate-flate2-zlib-rs`
-бэкенда, неиспользуемый `zopfli` убран). `cargo xtask gate` зелёный локально (fmt,
-clippy `-D warnings`, тесты, `sync-agents --check`; `cargo deny check` недоступен в
-песочнице — см. отклонение ниже).
-
-Независимое ревью (`codepack-quality-reviewer`) нашло и исправило: (1) реальный
-пробел паритета — single→split retry-путь переиспользовал устаревший список записей
-до хука вместо повторного обхода после второго вызова `on_plan_ready`, что молча
-теряло содержимое, записанное самим этим вызовом — исправлено, теперь обход
-повторяется после обоих вызовов хука; (2) сужен набор фич крейта `zip` (убран
-неиспользуемый `zopfli`-бэкенд); (3) исправлена неточная формулировка в комментарии
-о защите от path-traversal (обе проверки — легитимная defense-in-depth, а не
-избыточность); (4) исправлена ошибочная ссылка на Q7 в doc-комментарии.
-
-⚠️ Отклонения от буквального legacy-поведения и от планового описания:
-- ROADMAP паратезировал состав как «13 групп» — фактически в legacy их 14
-  (`60_assets_and_binary_docs`/`70_data_and_exports` — точные имена, не сокращения
-  BLUEPRINT; плюс `80_other_project_files` и `90_other`, которые BLUEPRINT-е «…»
-  опустило).
-- First-Fit Decreasing (🎯, BLUEPRINT §E.4) не реализован — ни один критерий
-  готовности его не требует; тот же прецедент, что отказ от `tiktoken-rs` в S6.
-- Дашборд-refresh + manifest-refresh хук вокруг архивации собран в единственный
-  caller-supplied `on_plan_ready`-параметр вместо `codepack-archive →
-  codepack-reports`-зависимости — осознанное упрощение двух легаси-точек вызова в
-  одну, вызывающая сторона (S9) подключает реальные колбэки.
-- `cargo deny check` не запущен вживую в этой задаче — бинарь `cargo-deny`
-  недоступен в песочнице этой сессии; тот же пре-существующий пробел окружения,
-  зафиксированный и в S9 ниже.
+**Status.** Reports 01–26, `PROJECT_PROFILE.json`, `REPORT_PLUGINS.json`, `AI_CONTEXT/`
+(11 files), `AI_PROMPTS/CUSTOM_PROMPT.md` (legacy really produces only this one),
+the dashboard (tolerant of the not-yet-existing `27_archive_plan.md`), `manifest.json`
+and `INDEX.md` writers. `28_`/`29_` come from S2/S4; `27_` from S8. Git reports via
+`git2` only. Weights of `16_key_files_report` and the `22_project_health_report` formula
+verified verbatim. Localization piloted on `01_summary.txt` only (Q12). Review fixed an
+I3 narrowing (`10_docker.txt` used the weaker redactor and leaked `DATABASE_URL`).
+Cancellation is checked between reports only (Q13, accepted). 139 tests (run #48,
+`cab79df`) — 2026-07-24.
 
 ---
 
-### S9 — Движок-оркестратор (`codepack-engine`)
+### S8 — Archiving (`codepack-archive`)
 
-**Цель.** Собрать всё в конвейер из 8 шагов.
+**Goal.** Build the final ZIP or set of parts.
 
-**Состав.**
-- Пайплайн BLUEPRINT §A.2: план → копирование → структура → Git → текстовый дамп →
-  аналитика → манифест → архив.
-- Контекст разработчика в шапке текстового дампа.
-- Прогресс/лог через канал; отмена между шагами и внутри параллельных циклов.
-- Запись истории и снапшота (только при успешном прогоне).
-- Удаление staging (если не включено сохранение).
-- Пользовательские переопределения включения/исключения файлов.
+**Scope.** Deflate level 6; 512 MB hard / 500 MB target / 8 MB reserve; logical groups;
+split and rebuild when a single ZIP exceeds the limit; `ARCHIVE_SET_MANIFEST.json`,
+`RESTORE_INSTRUCTIONS.md`, path-traversal-safe restore; `27_archive_plan.md/.json`.
 
-**Готово, когда.**
-- Полный экспорт на наборе фикстур совпадает с эталоном старой версии (golden).
-- Отмена на каждом из 8 шагов корректно останавливает работу и не портит базлайн.
-- Прогон на «тяжёлом» проекте (≥50k файлов) укладывается в бюджет производительности.
+**Acceptance.** Single ZIP, split set, restore round-trip; a malicious member path is refused.
 
-**Status.** `codepack-engine` реализован **в полном объёме этапа S9**, объединённом с
-S8 в одну ветку/задачу по прямому указанию владельца (S9 имеет жёсткую
-последовательную зависимость от S8 — `ROADMAP.md` §1: S9 зависит от S2–S8). Крейт
-собирает восьмишаговый пайплайн (BLUEPRINT §A.2) в `orchestrator::run_export` —
-единственную публичную точку входа, которой будет пользоваться S10/S11. Три шага
-пайплайна не существовали ни в одном крейте до этой задачи и реализованы здесь
-впервые: копирование (`copy.rs`, фильтрация off уже готового
-`ExportPlan.included_files`, без второго независимого обхода дерева), структура/Git/
-текстовый дамп (`structure.rs` — ручная `os.walk`-эквивалентная рекурсия;
-`git_report.rs` — только чтение через `git2::Repository::discover`, редакция усилена
-до `codepack_security::patterns::keyword::redacted_line` по прецеденту S7;
-`text_dump.rs` — 6-кодировочная цепочка фолбэка через `encoding_rs`, честно
-задокументированная как приближение, не побитовый паритет с Python
-`UnicodeDecodeError`-цепочкой). Аналитика (`analytics.rs`) — единственная точка
-вызова `codepack_security::scan_project` во всём пайплайне, второй дешёвый
-`build_export_plan`-проход по уже скопированному дереву вместо расширения API уже
-отгруженного `codepack-reports`. `codepack-storage`-обвязка (`storage.rs`) —
-ручные `Snapshot ↔ New*/Stored*`-конвертеры (ни один `From`-impl не существовал ни
-на одной стороне границы `codepack-diff`/`codepack-storage`), `record_export_run`
-вызывается на каждом прогоне независимо от исхода, но снапшот-аргумент — только
-`Some` при `successful` (структурная гарантия I6). Шаги 7-8 (манифест + архив) и
-запись истории **всегда** выполняются, даже при отмене — точный порт легаси-
-гарантии «steps 7-8 always run»; проверка отмены — внутри циклов каждого шага, а не
-только между шагами (закрывает Q13 для реального вызывающего). `on_plan_ready`-хук
-из S8 подключён реальными колбэками: обновление `manifest.json`/`INDEX.md` и
-`REPORT_DASHBOARD.html` во время архивации. Успешность прогона — точный порт легаси
-`successful = !cancelled && !cancel.is_cancelled() && copy_stats.errors == 0`
-(фикс, найденный в собственном верификационном проходе задачи — более ранний порт
-терял свежую перепроверку токена после архивации). 79 не-`#[ignore]` тестов (62
-юнит + 8-сценарная батарея отмены на каждой из границ шагов + `last_export`-раунд-
-трип + shape-parity + смок-тест на ≥50k файлов под `#[ignore]`, вручную подтверждён
-дважды в `--release`: ~155-157с на 50 000 файлов). Крейт — самый широкий граф
-зависимостей воркспейса (все домен-крейты плюс `git2`/`encoding_rs`), но не шире
-необходимого: ни UI, ни сети. `cargo xtask gate`: `fmt`, `clippy -D warnings`,
-`cargo test --workspace`, `sync-agents --check` зелёные локально; `cargo deny check`
-недоступен в песочнице этой сессии (бинарь `cargo-deny` отсутствует — тот же пробел
-окружения, что и в S8, не устранён по инструкции, не блокирует остальной гейт).
-
-Независимое ревью (`codepack-quality-reviewer`) нашло и исправило один реальный
-дефект: очистка staging-каталога стояла только в хвосте `run_export`, после
-`record_export_run` — любой из многочисленных ранних `?`-выходов функции (ошибка
-копирования, записи структуры/Git/текстового дампа, манифеста, архивации или
-хранилища) пропускал очистку и оставлял staging-каталог на диске, что противоречило
-собственной заявленной гарантии «безусловно, кроме `keep_staging_folder`, на любом
-пути выполнения». Исправлено: RAII-guard `StagingCleanupGuard`, чей `Drop` срабатывает
-на любом выходе (успех, ранний `?`-возврат, размотка паники), покрыт тремя новыми
-юнит-тестами. Всё остальное, что проверило ревью (гейт успешности с реальной
-перепроверкой токена, структурная невозможность записи вводящего в заблуждение
-базлайна в `codepack-storage`, границы зависимостей, редакция секретов на всех трёх
-точках записи, честность батареи отмены и shape-parity теста), было независимо
-пересчитано и подтверждено верным.
-
-Два реальных бага, найденных и исправленных в собственном верификационном проходе
-задачи (до отдельного независимого ревью выше — см. `task-checklist.md` за деталями):
-(1) `successful` не перепроверял токен отмены свежо после архивации — исправлено,
-восстановлен точный легаси-порт; (2) гонка отмены во время шага 1 или 6 могла жёстко
-уронить весь экспорт вместо деградации — `codepack_scanner::build_export_plan`/
-`codepack_diff::resolve_diff_selection`/`codepack_security::scan_project` (S2-S4,
-уже отгруженные) жёстко ошибаются на уже отменённом токене; исправлено сопоставлением
-с `crate::error::is_cancellation_error` на обеих точках вызова, с честно-пустым
-результатом шага вместо распространения ошибки.
-
-⚠️ Отклонения от буквального legacy-поведения и от планового описания:
-- `text_dump.rs`: 6-кодировочная цепочка через `encoding_rs` — честное приближение,
-  не побитовый паритет с Python `UnicodeDecodeError`-driven fallthrough (см.
-  собственный doc-комментарий модуля).
-- Токен для истории всегда оценивается через `estimate_tokens_fallback` (легаси-
-  формула), никогда через `estimate_tokens_refined` — молчаливая замена была бы
-  недокументированным изменением поведения (I4), не улучшением.
-- `NewRunFile`/`NewFinding`/`NewArchivePart` заполняются реальными данными только
-  когда шаг 6 (аналитика) реально выполнился; честно пустые (`&[]`), когда экспорт
-  отменён до или во время шага 6 — нет переплана/скана/группировки архива, из
-  которых можно было бы их собрать. `NewArchivePart.groups` всегда `None`
-  (разбивка по группам уже есть в `27_archive_plan.md`/
-  `ARCHIVE_SET_MANIFEST.json`). `NewExportRun.redacted_count` всегда `None` —
-  легаси-история никогда не отслеживала это поле, честное унаследованное
-  отсутствие, не новый пробел.
-- Cancellation-гонка *во время* обхода шага 1 (а не только *до* него) — узкий,
-  по-настоящему таймингово-зависимый случай — обработана (не просто раскрыта): см.
-  фикс #2 выше.
-- `cargo deny check` не запущен вживую локально — тот же пре-существующий пробел
-  окружения, что и в S8; в CI он выполняется штатно (устанавливается через
-  `taiki-e/install-action`) и прошёл в подтверждённом прогоне ниже.
-- Изменение `schema_version` не потребовалось: все производимые артефакты уже были
-  определены предыдущими этапами (S2/S4/S7/S8); этот этап их только оркеструет.
-
-Слияние в `main` выполнено (fast-forward) и запушено в `origin` по явному решению
-владельца; ветка `feat/s8-s9-archive-and-engine` удалена. CI-прогон на трёх ОС
-подтверждён живьём: **run #50, коммит `8ef3159`, все три ОС — `success`** (включая
-`cargo deny check`, недоступный локально).
-
-**Открытые вопросы, закрытые или переподтверждённые этой задачей:**
-- Q13 (проверка отмены внутри циклов отчётов, S7) — **закрыт для реального
-  вызывающего**: `run_export` проверяет отмену внутри циклов каждого шага пайплайна
-  (не только между шагами), закрывая практический риск, ради которого вопрос был
-  поднят. Сам `codepack-reports::run_reports` по-прежнему проверяет отмену только
-  между отдельными отчётами, а не внутри цикла по файлам каждого отчёта — это
-  осталось как есть (переделка ~19 модулей отчётов не входила в объём этой задачи),
-  но теперь у крейта есть реальный вызывающий с обёрткой отмены на уровень выше.
-- Q7 (дублирование `TEXT_EXTENSIONS`/`BINARY_EXTENSIONS`/классификации
-  текст/бинарь между `codepack-scanner` и `codepack-security`) — **не закрыт**:
-  перенос в `codepack-core` не потребовался для реализации S9 (крейт использует
-  `codepack_scanner::should_consider_text_file` напрямую там, где нужна
-  классификация), поэтому решение и дальше открыто, переподтверждено, не забыто.
-- Q8 (второй legacy-файл настроек, профили экспорта) — **не закрыт**, S9 не стал
-  реальным потребителем `export_profile`-профилей за пределами уже существующего
-  `Config::normalized_export_profile()`; остаётся открытым для владельца.
-- Q9 (`diff_target_ref`) — **не закрыт**: S9 собирает `DiffOptions`/`DiffSelection`
-  из `Config` без реализации реальной поддержки `base..target`; вопрос
-  переподтверждён, решение по-прежнему за владельцем.
-- Q10 (`keep_last_n` как поле `Config`) — **не закрыт**: S9 вызывает
-  `codepack-storage`-ретеншн не был подключён к реальному вызову в этой задаче
-  (ретеншн — забота будущего вызывающего пайплайна, S10/S11, не самого
-  `run_export`); вопрос остаётся открытым.
-- Q11 (`ModelContextLimits` — обновляемый JSON) — **не закрыт**: S9 использует
-  захардкоженную таблицу как есть через `estimate_tokens_fallback`, механизм
-  загрузки файла-переопределения по-прежнему не реализован; кандидат-этап
-  (S9/S11) больше не актуален как кандидат в чистом виде — решение откладывается
-  на S11 (первый реальный потребитель настроек AI-интеграции).
+**Status.** `classify_archive_group` ports **14** legacy groups (not 13: includes
+`60_assets_and_binary_docs`, `70_data_and_exports`, `80_other_project_files`,
+`90_other`); First-Fit by group with deterministic ordering; three-pass re-plan with one
+`on_plan_ready` hook; post-write limit check falling back to split; cancellation per
+member; `restore.rs` with lexical component checks and `enclosed_name()` (a Rust function
+replaces `restore_archives.py`). 43 tests. First-Fit Decreasing not done (Q14). Later:
+user-selectable format (ZIP default, 7z, Q32), 7z declared one-directional (Q46), Unix
+modes preserved in ZIP (2026-09-06), RAR through RARLAB's tool (Q54) — 2026-07-24.
 
 ---
 
-## 3. Транш «Интерфейс»
+### S9 — Pipeline orchestrator (`codepack-engine`)
+
+**Goal.** Assemble the eight-step pipeline.
+
+**Scope.** Plan → copy → structure → git → text dump → analytics → manifest → archive;
+developer context header; progress over a channel; cancellation between and inside steps;
+history and snapshot only on success; staging cleanup; user include/exclude overrides.
+
+**Acceptance.** Full export matches legacy golden output; cancellation at each of the
+eight steps stops cleanly without corrupting the baseline; ≥50k files within the
+performance budget.
+
+**Status.** `orchestrator::run_export` is the single entry point. New steps: copy
+(filtering the plan, no second walk), structure, git report (read-only `git2`), text dump
+(six-encoding fallback via `encoding_rs`, an honest approximation). Analytics is the only
+place `scan_project` runs. Storage glue writes a run every time and a snapshot only when
+`successful = !cancelled && !token.is_cancelled() && copy_stats.errors == 0` (I6).
+Steps 7–8 and history always run, even after cancellation (legacy guarantee). Staging is
+cleaned by an RAII guard on every exit path. 79 tests plus a `#[ignore]` ≥50k-file smoke
+test (~155 s in release then) (run #50, `8ef3159`). Done in one task with S8 by owner
+instruction — 2026-07-24.
+
+---
+
+## 3. Interface tranche
 
 ### S10 — CLI / headless
 
-**Цель.** Ядро можно использовать без графики — открывает CI/CD и автоматизацию.
+**Goal.** Use the core without a GUI — CI/CD and automation.
 
-**Состав.**
-- Бинарь `codepack` (`clap`): `export`, `preview`, `scan`, `history`, `doctor`.
-- Флаги: `--preset`, `--profile`, `--safe-mode`, `--diff`, `--budget`, `--out`, `--json`.
-- Машиночитаемый вывод `--json` для интеграций.
-- Коды возврата: 0 успех, 1 ошибка, 2 неверные аргументы, 3 найдены critical-секреты.
+**Scope.** Binary `codepack` (`clap`): `export`, `preview`, `scan`, `history`, `doctor`;
+flags `--preset`, `--profile`, `--safe-mode`, `--diff`, `--budget`, `--out`, `--json`;
+exit codes 0 success, 1 error, 2 bad arguments, 3 critical secrets found.
 
-**Готово, когда.**
-- Headless-экспорт проходит в CI на трёх ОС.
-- `--json` стабилен по схеме (версионируется).
+**Acceptance.** Headless export passes in CI on three OSes; `--json` is schema-stable
+(versioned).
 
-**Status.** `codepack-cli` реализован **в полном объёме этапа S10**; открытый вопрос Q6
-(`.codepack.toml`) закрыт здесь же по решению владельца. Пять команд из §3 —
-`export`, `preview`, `scan`, `history`, `doctor` — поверх движка, готового с S9. Флаги:
-`--preset`, `--profile`, `--safe-mode`, `--diff`, `--budget`, `--out`, `--json`.
-
-**Дополнено сверх состава этапа (решения владельца, 2026-07-28 и 2026-07-29).** Команд
-стало девять: добавились `sanitize` (S-внеочередная «стерильная копия»), `completions`,
-`verify` (перепроверка уже собранного бандла — единственная проверка, доступная
-получателю), `explain <файл>` (почему конкретный файл попал или не попал в экспорт;
-четыре исхода, все — успех). `scan --staged` читает содержимое из git-индекса, а не из
-рабочего дерева. `.codepack-allow` — список разобранных находок; отпечаток считается по
-правилу, файлу и **уже отредактированному** сообщению, сам секрет в него не входит
-никогда (I3). `--budget` принимает имя модели, а не только число, и разрешает его через
-`codepack_tokens::ModelContextLimits` — у таблицы наконец появился потребитель.
-Пресетов стало шесть: добавлен `PR Review`. `sanitize --archive <файл>` отдаёт
-результат одним `.7z`, и тогда `--out` необязателен.
-
-Состав: `main.rs` (76 строк — правило точки входа соблюдено: разбор, диспетчеризация,
-код возврата), `cli.rs` (`clap`-определения; `--safe-mode`/`--diff` — перечисления, а не
-строки, чтобы неверное значение давало код 2 со списком допустимых, а не молча
-скатывалось к дефолту при нормализации `Config`), `exit.rs`, `output.rs`,
-`settings.rs`, `project_config.rs`, `commands/` (по модулю на команду).
-
-**Опубликованные контракты этапа** — каждый в своём модуле и со своими тестами, потому
-что от них будут зависеть чужие пайплайны:
-- Коды возврата `0`/`1`/`2`/`3`. Код `2` выдаётся явно, а не наследуется от умолчания
-  `clap`; **реальная ошибка всегда старше «найдены critical-секреты»** — вернуть `3` для
-  упавшего прогона значило бы сообщить пайплайну, что результату сканирования можно
-  верить, когда это не так.
-- `--json` несёт `schema_version` и дискриминатор `command`, payload «расплющен»
-  (потребитель читает `.files`, а не `.payload.files`). Машинный вывод — единственное,
-  что попадает в stdout; прогресс, предупреждения и ошибки идут в stderr, иначе
-  `codepack export --json | jq` ломался бы на первой же строке лога.
-
-Конфигурация разрешается четырьмя слоями, побеждает более узкая область: дефолты →
-глобальные настройки → `.codepack.toml` → флаги. Пресет стоит непосредственно перед
-флагами: это именованный набор флагов, и он не должен перебивать то, что пользователь
-набрал руками. Каждая команда сообщает, какие слои сработали.
-
-`scan` **намеренно форсирует safe-режим в `full`**. Сканирование того набора файлов,
-который произвёл бы экспорт, отвечало бы на вопрос «чист ли мой бандл?» — а ответ на
-него всегда «да»: safe-режим убрал опасные файлы до того, как сканер посмотрел. `.env` с
-живыми учётными данными в репозитории выдавал бы «находок нет», что хуже бесполезного
-для pre-commit-гейта, ради которого команда и существует. Дефект найден запуском команды
-на фикстуре, а не чтением кода.
-
-`preview` не пишет ничего и никуда — ради этого в движок добавлен `plan_export`
-(`run_export_plan` без записи двух файлов отчёта).
-
-Ядру потребовались ровно два новых API, вынесенные в отдельный коммит:
-`codepack_engine::plan_export` и `codepack_storage::list_export_runs`/`find_project_id`
-(хранилище с S5 имело полный путь записи и ровно один запрос на чтение — потребителя не
-существовало до этой стадии).
-
-26 сквозных тестов запускают **настоящий бинарь** (`tests/cli.rs`): всё, что они
-проверяют — свойства процесса, а не функции. Каждый тест уводит `HOME`/`APPDATA` во
-временный каталог, иначе набор читал бы и писал настоящие настройки и историю
-разработчика. Один из них поймал дефект этой же ветки: явная обработка ошибок аргументов
-сделала `--help` кодом 2, потому что `clap` сообщает справку как ошибку.
-
-Независимое ревью нашло и (в этой же задаче) исправило четыре существенных дефекта:
-**оба CI-шага приёмки не могли пройти никогда** — GitHub запускает `shell: bash` как
-`bash -eo pipefail`, а `set -uo pipefail` не снимает `-e`, поэтому каждый шаг обрывался
-ровно на том коде возврата, который существовал, чтобы его проверить (критерий готовности
-этапа не подтверждался ничем); `export` возвращал `0` для неудавшегося экспорта, то есть
-пайплайн опубликовал бы неполный бандл; `scan` не переопределял лимит размера текстового
-файла, и `--preset ChatGPT` выдавал «находок нет» на проекте с AWS-ключом в файле на
-1.75 МБ (сканер пропускает такой файл целиком, а не обрезает); ошибка разбора
-`.codepack.toml` печатала строку файла вместе со значением. Плюс `--profile` с опечаткой
-молча расширял экспорт до `full`, а два теста не проверяли то, что заявлено в их именах.
-
-CI получил два шага на всех трёх ОС — headless-экспорт release-сборкой на реальном
-чекауте с пофайловой проверкой `--json`-отчёта, и проверку контракта кодов возврата.
-Шаг экспорта считает код `3` успехом: этот репозиторий срабатывает на него намеренно
-(фикстуры `codepack-security` похожи на учётные данные — в этом их смысл), и падать там
-значило бы валить приёмку по причине, не связанной с headless-экспортом.
-
-⚠️ Отклонения и осознанные решения:
-- `--out` по умолчанию — **родительский каталог проекта**, а не рабочий стол и не
-  текущий каталог. Первая версия брала текущий каталог, и для задокументированного
-  вызова `cd project && codepack export` это сам проект — нарушение инварианта I2 («экспорт
-  никогда не пишет внутрь исходной папки»): два прогона оставляли в дереве два архива, и
-  второй вынужденно пропускал вывод первого как исходник. Явный `--out` внутрь проекта
-  отвергается, а не сопровождается предупреждением: I2 абсолютен, а предупреждение в
-  CI-логе никто не читает.
-- `--budget` принимает `200k`/`1M`, а не только целое: пример в BLUEPRINT §B.5 записан
-  именно так, и требование голого числа сделало бы задокументированный вызов
-  неработающим.
-- Неизвестный пресет — ошибка со списком допустимых, а не откат к дефолту: `--preset
-  clade` (опечатка), молча дающий обычный экспорт, — ровно тот тихий неверный ответ,
-  которого пайплайн никогда не заметит.
-- `codepack-cli` использует `thiserror`, хотя `.ai/project/12-domain-rules.md` резервирует
-  для бинарей `anyhow`: два места сопоставляются с вариантом, а не с текстом, и
-  `ProjectConfigSyntax` обязан управлять собственным рендерингом, чтобы содержимое
-  конфигурационного файла не попало в сообщение. `anyhow` не даёт ни того, ни другого без
-  downcast. Отклонение зафиксировано в doc-комментарии модуля.
-- `history --path` для никогда не экспортированного проекта показывает пусто и **не
-  создаёт запись** — для этого в хранилище добавлен `find_project_id` рядом с
-  `find_or_create_project`.
+**Status.** The five commands plus, by owner decisions 2026-07-28/29: `sanitize`,
+`completions`, `verify`, `explain`; later `handoff`, `mcp`, `init --hook`, `settings
+export|import`, `ask`, `key` (2026-08-06 to 2026-09-12) and `onefile` (2026-11-28, Q55).
+Published contracts with their own modules and tests: exit codes (a real failure always
+outranks "secrets found"; code 2 is explicit); `--json` with `schema_version` and a
+`command` discriminator, flattened payload, machine output on stdout only. Four
+configuration layers, narrowest wins: defaults → global settings → `.codepack.toml` (Q6) →
+flags, with a preset applied just before the flags.
+`scan` forces safe mode to `full` (it answers "are there secrets in my project", not "is
+my bundle clean"). `preview` writes nothing (`codepack_engine::plan_export`). `--budget`
+accepts `200k`/`1M` or a model name. Unknown presets and profiles are errors. `--out`
+inside the project is refused (I2). Since 2026-11-28 the default save location is the
+user's Desktop (Q56); before that the CLI defaulted to the project's parent directory. 26 end-to-end tests run
+the real binary with `HOME`/`APPDATA` redirected; CI runs a headless release export and
+an exit-code contract check on all three OSes — 2026-07-25.
 
 ---
 
-### S11 — Tauri-оболочка и UI
+### S11 — Tauri shell and UI
 
-**Цель.** Кроссплатформенный графический интерфейс.
+**Goal.** A cross-platform graphical interface.
 
-**Состав.**
-- Tauri v2; команды (`invoke`) и события прогресса/лога.
-- Страницы-мастер: Проект → Настройки → Безопасность → Предпросмотр → Журнал →
-  Результат → История → Аналитика.
-- Дерево предпросмотра со статусами included/excluded/warning и ручными переопределениями.
-- Системный трей, watch-режим, темы (светлая/тёмная/системная), масштаб UI.
-- i18n RU/EN интерфейса без перезапуска.
-- Изоляция: UI не имеет прямого доступа к ФС — только через команды Rust.
+**Scope.** Tauri v2 commands and progress/log events; the eight legacy wizard steps
+(Project → Settings → Security → Preview → Log → Result → History → Analytics); a preview
+tree with included/excluded/warning and manual overrides; tray, watch mode, themes, UI
+zoom; RU/EN without restart; no direct filesystem access from the UI.
 
-**Готово, когда.**
-- E2E-smoke на трёх ОС: выбрать проект → предпросмотр → экспорт → открыть результат.
-- Отмена длинного экспорта из UI работает и не оставляет мусора.
+**Acceptance.** E2E smoke on three OSes (pick project → preview → export → open result);
+cancelling a long export from the UI works and leaves nothing behind.
 
-**Status.** Сделано 2026-07-25. Создан `apps/desktop/src-tauri` (крейт
-`codepack-desktop`, бинарь `codepack-desktop`) — вторая точка входа над движком, **не** надстройка
-над `codepack-cli`: BLUEPRINT §C.2 ставит их рядом, а не цепочкой. 16 команд и 3 события,
-контракт задан фронтендом (`ui/src/lib/api/types.ts` — источник истины, кода-генерации
-нет). Фронтенд: Svelte 5 + Vite + TypeScript, 8 страниц мастера, дерево предпросмотра с
-ручными переопределениями, i18n RU/EN без перезапуска, темы, масштаб.
+**Status.** `apps/desktop/src-tauri` (crate and binary `codepack-desktop`), a second
+entry point over the engine, beside the CLI. Commands and events typed by the frontend's
+`ui/src/lib/api/types.ts`. Isolation is by **capabilities**: `capabilities/default.json`
+grants the webview no filesystem, shell or HTTP permission; the CSP admits no remote
+source. Exports run on a background thread with a run id registered before start, so
+cancellation works before the first step. `.codepack.toml` moved into
+`codepack-core::config::project` so both front ends read the same file. Bundle reports
+(dashboard, overview, …) are opened by extracting the bundle (path-traversal safe) next
+to the archive. 6 E2E tests cover both acceptance items (full wizard pass with real
+archive and history; cancellation leaves no staging and keeps the previous baseline).
+Tray is deliberately minimal (no legacy "quick export" without preview) — 2026-07-25.
 
-Изоляция обеспечена **возможностями, а не соглашением**: `capabilities/default.json` не
-выдаёт вебвью ни одного разрешения на ФС — он физически не может прочитать файл или
-запустить процесс. Два места, где пользователь всё же достаёт до ФС (выбор папки,
-открытие результата), идут через системные диалог и обработчик. CSP не содержит ни одного
-удалённого источника, поэтому инвариант I1 держится, даже если будущая страница попробует
-`fetch`.
-
-Экспорт идёт в фоновом потоке и сразу возвращает id прогона: блокирующая команда держала
-бы IPC-вызов минутами и не оставила бы места ни прогрессу, ни отмене. Прогресс
-пересылается отдельным потоком, а прогон регистрируется до старта — отменить можно ещё
-до первого шага.
-
-`.codepack.toml` перенесён из `codepack-cli` в `codepack-core::config::project`: пока CLI
-был единственным читателем, его место было верным, но со вторым фронтендом это контракт.
-Первый черновик десктопной стороны уже разошёлся — 11 полей из 20, то есть ключ,
-добавленный в одном месте, молча игнорировался бы в другом, и команда получала бы разные
-экспорты из GUI и из CI по одному и тому же закоммиченному файлу.
-
-Найдено и исправлено при написании E2E: `PROJECT_PROFILE.json` и `REPORT_DASHBOARD.html`
-не лежат рядом с архивом — пайплайн удаляет staging, и они существуют только **внутри**
-архива. Команды аналитики и дашборда извлекают бандл (`codepack-archive`, защита от
-path-traversal) в каталог рядом с архивом, иначе относительные ссылки дашборда не
-разрешались бы.
-
-Тесты: 820 → 890 (61 модульный + 6 E2E в `codepack-desktop`, плюс перенос `.codepack.toml`
-в ядро). E2E покрывают оба критерия готовности напрямую: полный проход мастера с реальным
-архивом и записью в историю, и отмена — staging не остаётся, а базлайн предыдущего
-успешного прогона не перезаписывается (инвариант I6 снаружи).
-
-Фронтенд-гейт: `typecheck` 102 файла / 0 ошибок / 0 предупреждений, `lint` чист, сборка
-87 КБ. Три поломки тулчейна исправлены: TypeScript был закреплён на 7.0.2, который не
-поддерживают ни `svelte-check`, ни `typescript-eslint` (нужен `<6.1.0`) — `typecheck`
-падал с `TypeError`, не проверив ничего; `vite.config.ts` называл минификатором `esbuild`,
-которого Vite 8 больше не поставляет; у ESLint был скрипт, но не было flat-конфига.
-
-**Не входило в этап (осознанно).** Реальный `tauri build` (нативный установщик) — это
-S14; критерии готовности S11 его не требуют. Трей намеренно минимален: у legacy там был
-«быстрый экспорт», записывавший бандл без предпросмотра — в продукте, смысл которого
-«посмотри, прежде чем делиться», такой ярлык вреден.
-
-**Переработка фронтенда — 2026-07-27** (по запросу владельца: интерфейс выглядел
-примитивно, нагромождённо и неадаптивно). Backend не тронут: те же команды, те же
-события, тот же `api/types.ts`. Появилась дизайн-система (`ui/src/styles/*.css`) и
-оболочка десктопного приложения — боковая навигация, шапка, статус-строка — вместо ряда
-из восьми кнопок; все восемь страниц переписаны на общий словарь компонентов; три
-брейкпоинта.
-
-Попутно закрыты четыре дефекта, которые были функциональными, а не косметическими:
-ползунок масштаба интерфейса не вызывал `set_ui_zoom` и сохранённый масштаб не
-применялся при старте; переключатель watch писал флаг в конфиг и не запускал
-`start_watch`; `ExportProgressEvent.step`/`step_finished` приходили от движка и
-отбрасывались, так что многоминутный экспорт показывал только бегущий лог; выбранная
-папка результата жила в состоянии страницы и терялась при переходе на другой шаг.
-
-Ещё пять нашла проверка в живом приложении и независимое ревью диффа: «развернуть всё» в
-дереве раскрывало ровно один уровень за нажатие (свёрнутое поддерево не имеет
-компонентов, которые получили бы команду); фильтр находил файл, но оставлял его за
-свёрнутым родителем; события, приходящие **до** того, как `start_export` вернул id
-прогона, отбрасывались фильтром по id — то есть терялся именно старт первого шага, ради
-которого индикатор и делался (теперь они буферизуются по id и переигрываются); отказ
-`apply_profile` оставлял в `<select>` профиль, которого нет в конфиге сеанса; ошибка
-запуска печаталась как `[object Object]`, потому что команды отклоняются структурой
-`CommandError`, а не строкой.
-
-Проверено прогоном приложения, а не только сборкой. Проверка шла в браузере против
-подставного IPC-слоя (реальные ответы команд, реальные события `export:progress`), потому
-что снять экран нативного окна инструментами агента нельзя: пройдены все восемь страниц в
-светлой и тёмной теме, на русском и английском, при ширине 1280 / 880 / 600 CSS-пикселей —
-горизонтального переполнения нет нигде. 880 — это `minWidth` окна, 600 достижимо
-масштабом интерфейса. Прогон экспорта отыгран событиями от первого шага до готового
-результата, включая события, приходящие **до** того, как `start_export` вернул id прогона.
-
-**Дополнение 2026-09-12 — окно подгоняется под монитор, зум стал доступен из окна.**
-Жалоба владельца: «всё большое и нагромождённое». Измерение до правок показало **три
-разных дефекта сразу**, а не один: окно по умолчанию 1100×760 при рабочей области
-1280×752 (масштаб Windows 150% на панели 1920×1200), то есть **выше, чем доступно**;
-раскладка просит 232 + до 1080 = 1312 логических пикселей против 1280, а рейка включалась
-только ниже 1000; и шрифт 13px рендерится как 19.5 физических — «большое» приходит от
-масштаба системы, а не от выбора шрифта.
-
-Сделано: `window_fit` считает заданный размер потолком, а не требованием (не больше
-рабочей области, не меньше минимума, по центру рабочей области — `Monitor::work_area` в
-Tauri 2.11 отдаёт её настоящей, панель задач не угадывается); `Ctrl +`/`Ctrl -`/`Ctrl 0`
-и `Ctrl`+колесо работают везде, кроме полей ввода, плюс индикатор с кнопками в статус-баре;
-`Config::ui_zoom_auto` (по умолчанию включён) выводит множитель из рабочей области каждый
-запуск и **никогда не увеличивает** — увеличивать значило бы переопределять масштаб,
-выбранный пользователем в ОС. Ничего не персистится на этом пути, поэтому другой монитор
-подстраивается сам. На найденном мониторе даёт 87%.
-
-**Три дефекта нашёл именно запуск, и ничто другое не нашло бы.** `set_size` задаёт
-внутренний размер, а `outer_size()` возвращает внешний — первая версия читала одно и
-писала другое, добавляя рамку каждый запуск (просил 752, окно выходило 789). Шаг зума
-вверх был немым на шести значениях диапазона, включая **0.70 — сам минимум**, потому что
-`1.2 / 0.05` в двоичной плавающей точке равно `23.999999999999996`; считается в целых
-сотых. И `Ctrl 0` не мог вернуться к подбору под монитор, потому что спрашивал
-`startup_zoom`, уважающий `ui_zoom_auto`, — то есть получал ровно тот сохранённый выбор,
-от которого сброс и отказывается.
-
-Попутно: у слайдера в настройках диапазон был 75–200% против принимаемых 70–150%, то есть
-самое нужное значение на маленьком экране было недостижимо, а 200% показывалось при
-фактических 150%. И `pnpm desktop:dev` **не работал вовсе** — `pnpm --dir apps/desktop
-exec` падает, потому что у `apps/desktop` нет `package.json`. Эта команда была
-задокументирована, один раз исправлена и всё равно не запускалась: команду, которую никто
-не выполняет, никто и не проверяет.
-
-Не проверено вводом: `Ctrl 0`, `Ctrl`+колесо и кнопки статус-бара — синтетические нажатия
-доходили до WebView2 через одно. Проверено измерением живого окна: 1115×752 внутри
-1280×752 на трёх запусках, `Ctrl -` 0.87 → 0.85 с записью `auto=false`, `Ctrl +` 0.85 → 0.90.
+**Addenda.**
+- 2026-07-27: frontend redesign (owner request) with a hand-written design system; four
+  functional defects fixed (zoom not applied, watch not started, step events dropped,
+  result folder lost) and five more found by running the app.
+- 2026-09-12: the window fits its monitor (`window_fit`: configured size is a ceiling,
+  centred in `Monitor::work_area`); `Config::ui_zoom_auto` derives a scale that only ever
+  shrinks; `Ctrl +/-/0`, `Ctrl`+wheel and status-bar controls. `pnpm desktop:dev` fixed
+  (it had never run).
+- **2026-11-28: frontend rewritten in React 19 + TypeScript + Vite + Tailwind CSS v4 +
+  zustand** (replacing Svelte 5), with a **module system**: a module switcher in the top
+  bar, each module a horizontal workspace of cards; module 1 "Pack" is the existing
+  export product, module 2 "System" shows read-only lists of running processes and
+  occupied ports from the new crate `codepack-system` (Q57). Dark and light monochrome
+  themes whose palette shifts slightly per module; a vitest suite run by `cargo xtask
+  gate`. The backend commands, events and the single typed client module are unchanged
+  in role.
 
 ---
 
-## 4. Транши «Ценность» и «Релиз»
+## 4. Value and Release tranches
 
-### S12 — Человеко-ориентированные результаты 🎯
+### S12 — Human-oriented results
 
-**Цель.** Результат полезен не только ИИ, но и людям — от джуна до нетехнического специалиста.
+**Goal.** Results useful to people, from juniors to non-technical stakeholders.
 
-**Состав** (BLUEPRINT §B.9).
-- Отчёт-обзор «Что это за проект» (HTML/PDF) для техлида и заказчика.
-- Секция «Объясни простыми словами» в дашборде.
-- Режим ревью для команды: акцент на изменениях + чек-лист ревьюера + ссылки `файл:строка`.
-- Онбординг-трек: маршрут «с чего начать читать проект».
-- Интерактивный дашборд: фильтры, поиск, отрисовка Mermaid-графа.
-- Экспорт диаграмм в SVG/PNG.
+**Scope (§B.9).** A "what is this project" overview (HTML/PDF); "explain in plain words"
+in the dashboard; a team review mode with a reviewer checklist and `file:line` links; an
+onboarding track; an interactive dashboard (filters, search, Mermaid); SVG/PNG diagram export.
 
-**Готово, когда.** Человек без доступа к коду понимает по отчёту, что за проект,
-насколько он здоров и где риски.
+**Acceptance.** A person without code access understands from the report what the
+project is, how healthy it is and where the risks are.
 
-**Status.** Сделано (частично) 2026-07-25. Общий модуль синтеза `codepack-reports::humanize`
-читает только счётчики `ScanResult::summary` и уже посчитанные структуры
-(`project_health.rs::compute_scores`, `key_files.rs::ranked_key_files`) — никогда сырой текст
-находок, чтобы не открывать второй, неаудированный путь к утечке (инвариант I3). Тот же модуль
-питает и `PROJECT_OVERVIEW.html` (новый `ReportJob`, самодостаточный HTML с инлайн-стилями,
-`@media print` вместо PDF-библиотеки), и новую секцию «Explain in plain words» в
-`REPORT_DASHBOARD.html` — цифры не могут разойтись между двумя поверхностями, потому что
-источник один.
-
-`ONBOARDING_GUIDE.md` — маршрут чтения на основе того же ранжирования key-files, со ссылками на
-`13_runbook.md` и `24_architecture_map.md` вместо повторного вывода их логики.
-`REVIEW_CHECKLIST.md` — статичный чек-лист ревьюера + diff-сводка на **файловом** уровне
-(`codepack_diff::DiffFile` не хранит номера строк нигде в крейте — проверено, не единственная
-строка кода могла бы это исправить). Все три подключены в `profile.rs`/`catalog.rs`/раннер
-отчётов; golden-тест получил именованное исключение (`S12_ADDITIVE_ARTIFACTS`) по прецеденту
-уже существовавшего исключения для `REPORT_PLUGINS.json`, поскольку legacy никогда не производил
-эти три файла.
-
-Дашборд получил инлайн-JS фильтр/поиск по карточкам (без библиотек, без CDN) — проверен вручную
-в реальном браузере через локальный статический сервер (`preview_start`): ввод `security`
-корректно скрывает 10 из 13 пунктов списка, оставляя только три относящихся к безопасности.
-`PROJECT_OVERVIEW.html` также проверен вживую: верные данные, ноль исходящих сетевых запросов,
-текст находок нигде не появляется, `@media print`-правила присутствуют и верно ограничены.
-
-Desktop: `open_dashboard` обобщена в `open_bundle_report`, переиспользуемую тремя новыми тонкими
-командами (`open_project_overview`, `open_onboarding_guide`, `open_review_checklist`) —
-без четвёртой копии извлечения бандла и диспетчеризации ОС-обработчика. Модуль
-`commands/export.rs` при этом перевалил за 600 строк и вынесен в директорию-модуль
-(`commands/export/mod.rs` + `tests.rs`), публичная поверхность не изменилась.
-
-Тесты: 890 → 913 (23 новых/перемещённых: `humanize.rs`, `overview.rs`, `onboarding.rs`,
-`review_checklist.rs`, 4 новых теста дашборда, 5 новых тестов desktop-команд). Гейт зелёный:
-`fmt`/`clippy -D warnings`/`test --workspace`/`golden` 3/3/`sync-agents --check`; `cargo deny`
-недоступен в песочнице (ожидаемо, проверяется в CI).
-
-**Не вошло в этап (осознанно, зафиксировано как открытые вопросы —
-`open-questions.md`).** Отрисовка Mermaid-графа в браузере и экспорт диаграмм в
-SVG/PNG — требует вендоринга JS-библиотеки инлайном в HTML, решение того же веса, что отказ от
-`tiktoken-rs` в S6; отдельная задача. Ссылки `файл:строка` в режиме ревью — `codepack-diff` не
-хранит номера строк ни в каком виде, нужна работа в другом крейте, не одна строка кода;
-отдельная задача. PDF-рендеринг — **не перенесено, закрыто навсегда**: `@media print` и есть ответ на требование
-BLUEPRINT, PDF-библиотека не появится в дереве зависимостей.
+**Status.** Partial. `codepack-reports::humanize` synthesizes only from counters and
+already-computed structures — never raw finding text (I3) — and feeds both
+`PROJECT_OVERVIEW.html` (self-contained, `@media print` instead of a PDF library) and the
+dashboard's "Explain in plain words" section. `ONBOARDING_GUIDE.md` and
+`REVIEW_CHECKLIST.md` (file-level diff summary). Inline JS filter/search on the
+dashboard, no libraries, no CDN. Desktop `open_bundle_report` with three thin commands.
+Not done: Mermaid rendering and SVG/PNG export (Q19), `file:line` links (Q20). PDF
+rendering is closed for good: `@media print` is the answer — 2026-07-25.
 
 ---
 
-### S13 — Прямая интеграция с ИИ 🎯
+### S13 — Direct AI integration
 
-**Цель.** Замкнуть цикл «экспорт → ответ ИИ» без ручного копипаста.
+**Goal.** Close the "export → AI answer" loop without copy-paste.
 
-**Состав** (BLUEPRINT §B.8).
-- Отправка собранного контекста в выбранную модель **по явному действию пользователя**.
-- Ключи API — только в защищённом хранилище ОС (`keyring`), никогда в файлах настроек.
-- Полностью отключаемо; приватность по умолчанию (без сети).
+**Scope (§B.8).** Send the assembled context to a model **only on an explicit user
+action**; API keys only in the OS store (`keyring`); fully switchable; private by default.
 
-**Готово, когда.** Сеть не используется ни при каком сценарии, кроме явно инициированной
-пользователем отправки; ключ не попадает в логи, историю и экспорт.
+**Acceptance.** No network in any scenario but an explicitly initiated send; the key never
+reaches logs, history or the export.
 
-**Status.** Сделано 2026-09-12. Доменный слой был готов и покрыт тестами с 2026-07-27;
-интерфейс — команда и экран — появился 2026-09-12 по решению владельца (см. дополнение в
-конце этого раздела). Живого запроса к провайдеру не было ни разу: нужен настоящий ключ,
-и это единственное утверждение об этом пути, которое нельзя считать проверенным.
+**Status.** Done 2026-09-12, in two forms (owner decision 2026-07-27):
+1. **Offline handoff** (`codepack-ai`, no network, no key): `codepack handoff <bundle>`
+   and a Result-page card write `AI_HANDOFF.md` and print the command for a local agent
+   (Claude Code, Codex).
+2. **API path** (`codepack-ai-api`, the one crate allowed to reach the network):
+   Anthropic Messages API behind a vendor-neutral `AiProvider` trait; `codepack ask
+   <bundle>` (`--dry-run` shows the plan; the answer is appended to `AI_ANSWER.md`) and
+   `codepack key set|status|clear` (key from stdin only, never a flag; no `key show`);
+   a settings section and an ask card in the app. Three gates before a send:
+   `ai_api_enabled` (off by default), a stored key, and no critical findings unless
+   explicitly overridden (refusal exit code 3); `None` ("not scanned") is never shown as
+   `Some(0)`. The check runs before the key is read.
 
-Создан крейт `codepack-ai` — **единственный в воркспейсе, которому разрешена сеть**. По
-решению владельца этап делается в двух формах: API-интеграция и передача бандла локальному
-агенту **без сети** (Claude Code, Codex — это агенты с доступом к ФС, отправлять им бандл
-по HTTP бессмысленно). Вторая форма не требует ни ключа, ни сетевого кода и, вероятно,
-будет основной в ежедневной работе, поэтому сделана полноценно, а не заметкой в документации.
-
-Провайдер один — Anthropic (Messages API, ручной HTTP: официального SDK для Rust нет), но
-за вендор-нейтральным трейтом `AiProvider`; второй добавляется модулем в `providers/`.
-Частично закрывает Q2.
-
-Инвариант I1 перестал быть только текстом: шаг `network isolation` в `cargo xtask gate`
-читает манифесты и падает, если HTTP-клиент объявлен вне `codepack-ai`. Проверено
-герметичными тестами — подкладывание `reqwest` в реальный репозиторий этого не доказывает,
-потому что такое дерево валит лицензионный шаг раньше.
-
-Перед отправкой: критические находки сканера — **жёсткий отказ**, обходимый только явным
-действием; отсутствие результатов сканера — предупреждение, но `None` («не проверяли») и
-`Some(0)` («проверили, чисто») не схлопываются. `check` выполняется до чтения ключа, поэтому
-отказанная отправка не наблюдается даже хранилищем учётных данных.
-
-TLS — системный (SChannel на Windows), не rustls: корпоративные прокси держат CA в
-хранилище ОС, а любой путь через rustls тянет список корней Mozilla под
-`CDLA-Permissive-2.0`, которой нет в разрешённом наборе. Лицензионную политику расширять
-не потребовалось.
-
-Тесты: 938 → 982 (32 в `codepack-ai`, 12 в `xtask`).
-
-**Не вошло в этап — интерфейс.** Полей в `Config`, команд Tauri и страницы фронтенда
-**нет**, поэтому из приложения возможность пока недоступна: слой готов, дверь к нему не
-прорублена. Реального вызова к API тоже не было — ключ не предоставлялся, сетевой путь
-проверен разбором ответов, а не живым запросом; это разные вещи, и вторая не заявляется.
-
-**Дополнение 2026-08-06 — дверь к офлайн-пути прорублена (решение владельца).** Доступен
-из обеих точек входа: команда `codepack handoff <бандл>` и карточка «Передать локальному
-агенту» на странице результата (команды `list_local_agents`/`prepare_handoff`). `Config`
-получил `ai_handoff_agent` и `ai_handoff_question`; список идентификаторов агентов живёт
-в `codepack-core::config::valid_sets` (зависимость направлена `ai → core`, не наоборот), а
-тест в `codepack-ai` не даёт двум спискам разойтись.
-
-Крейт `codepack-ai` разделён фичей `api`: офлайн-`handoff` компилируется всегда, HTTP-клиент
-(`ureq`) и хранилище ключей (`keyring`) — только с фичей. Обе точки входа берут крейт без
-default-фич, поэтому **ни один из бинарей не линкует транспорт вообще**. Это усиление I1 из
-текста в свойство сборки, и шаг `network isolation` в гейте теперь это проверяет: он падает,
-если зависимый крейт включает фичу `api` или если корневой манифест раздаёт `codepack-ai` с
-default-фичами. Заодно закрыта настоящая дыра проверки — `ureq`, единственный транспорт,
-реально собирающийся в этом воркспейсе, отсутствовал в её списке сетевых крейтов.
-
-**Дополнение 2026-09-12 — API-путь получил команду и экран (решение владельца).** Этап
-закрыт: дверь прорублена с обеих сторон, и та же самая дверь потребовала вернуть
-`codepack-ai-api` в workspace, отменив по существу решение Q41.
-
-**Инвариант I1 вернулся к своей исходной формулировке** — одно названное исключение,
-только по явному действию пользователя. С 2026-09-06 по 2026-09-12 проверка не допускала
-исключений вовсе, и это было возможно ровно потому, что путь был мёртв. Теперь шаг
-`network isolation` следит за двумя вещами, а не за одной: клиент вправе объявить только
-`codepack-ai-api`, и зависеть от него вправе только `codepack-cli` и `codepack-desktop`.
-Второе — важнее: транспорт, достижимый из `codepack-engine`, лежал бы *под* конвейером,
-через который проходит каждый экспорт и который не гейтит ни одно действие пользователя.
-Добавление имени в этот список — решение владельца, а не способ починить сборку.
-
-**CLI:** `codepack ask <бандл>` (план, гейт, отправка, ответ дописывается в `AI_ANSWER.md`)
-и `codepack key set|status|clear`. Ключ читается **со stdin и никогда из флага**: аргумент
-виден в `ps` и попадает в историю оболочки, а это программа убрать за собой не может.
-`--dry-run` показывает план и работает при выключенной интеграции, не читая ключа. Отказ
-из-за критических находок — код возврата **3**, тот самый, что уже означает «команда
-сработала и нашла критические секреты»; выключенная интеграция или сбой транспорта — **1**.
-
-**Приложение:** секция настроек (переключатель, модель, маскированное поле ключа) и
-карточка на странице результата. Ключ пересекает IPC-границу только внутрь — экран
-рисуется по булеву `key_stored`, на который `keys::has_key` отвечает, не читая секрета, и
-тест фиксирует сериализованную форму, чтобы поле нельзя было добавить «для удобства».
-Отправка требует трёх осознанных шагов: включённой интеграции (в свежей установке
-выключена), сохранённого ключа и просмотренного плана. `None` и `Some(0)` по всему пути не
-схлопываются: бандл без отчёта сканера показывается как «не проверено», а не как «чисто».
-
-**Не сделано и названо вслух:** живого запроса к провайдеру по-прежнему не было — нужен
-настоящий ключ, которого ни у одной сессии, строившей этот путь, не было; отмена отправки
-невозможна, потому что `ureq` не даёт ручки прервать запрос в полёте.
-
-**Ушло вместе с исключением:** `cargo xtask ai-api`, `ai-api-weekly.yml`, отдельная секция
-гейта `format (ai-api)`, тест на расхождение версий (крейт наследует `version.workspace`)
-и зачистка второго каталога `target/` в `clean-project`.
-
-**Дополнение 2026-08-06 — MCP-сервер, третья поверхность (решение владельца).**
-`codepack mcp` говорит по Model Context Protocol (JSON-RPC 2.0, по строке на сообщение)
-через stdin/stdout, поэтому агент, уже работающий на этой машине, сам задаёт те же
-вопросы, что человек в терминале: `codepack_preview`, `codepack_scan`, `codepack_explain`,
-`codepack_export`. Это замыкает цикл, ради которого существует S13, **без единого сетевого
-вызова**: stdio, а не HTTP; ни одной новой зависимости, ни один манифест не получил
-HTTP-клиента, шаг `network isolation` в гейте читает ровно то же, что читал.
-
-Отклонение от собственной оценки, названное вслух: планировался «тонкий крейт над
-`codepack-engine`», реализовано модулем внутри `codepack-cli`. Причина — `preview`/`scan`/
-`explain` не являются вызовами движка: это четырёхслойное разрешение конфигурации,
-осознанное принуждение safe-режима к `full` для сканирования, обработка бюджета и формы
-отчётов, на которые уже завязаны чужие пайплайны. Отдельный крейт был бы обязан всё это
-пересказать, и первым симптомом расхождения стал бы агент, противоречащий CLI о том же
-проекте. Транспорт живёт рядом с командами и зовёт те же builder-функции; `export::run`
-для этого разделён на `run` (печать и код возврата) и `build` (работа) — по образцу
-`preview`/`scan`/`explain`, у которых так было с самого начала.
-
-Не сделано сознательно: отмена (`notifications/cancelled` игнорируется — вызов инструмента
-держит цикл), ресурсы и промпты MCP (объявлять возможность, которой нет, значит звать
-клиента в пустоту), и передача агенту как инструмент (агент, зовущий handoff к самому
-себе, — круг).
+The `network isolation` gate step enforces I1: only `codepack-ai-api` may declare an HTTP
+client, and only `codepack-cli` and `codepack-desktop` may depend on it. A third surface,
+the **MCP server** (`codepack mcp`, stdio JSON-RPC, tools `codepack_preview`/`_scan`/
+`_explain`/`_export`), lives inside `codepack-cli` and uses no network (2026-08-06).
+TLS: `rustls` with roots from the OS store via `rustls-native-certs` (2026-09-13; the
+earlier `native-tls-no-default` choice selected no provider, so every HTTPS request would
+have panicked). Not done: a complete live exchange with a provider (needs a real key);
+cancelling a send (`ureq` has no in-flight abort).
 
 ---
 
-### S14 — Упаковка, подпись, дистрибуция
+### S14 — Packaging, signing, distribution
 
-**Цель.** Установка в один клик на трёх ОС.
+**Goal.** One-click installation on three OSes.
 
-**Состав.**
-- Tauri bundler: MSI/NSIS (Windows), DMG (macOS), AppImage/deb (Linux).
-- Подпись кода (Windows) и нотаризация (macOS) — снимает предупреждения ОС.
-- `SHA256SUMS.txt` и релизные артефакты.
-- Авто-обновление (опционально, по решению владельца).
+**Scope.** Tauri bundler: MSI/NSIS, DMG, AppImage/deb; Windows code signing and macOS
+notarisation; `SHA256SUMS.txt` and release artifacts; auto-update (optional, Q1).
 
-**Готово, когда.** Свежая машина каждой ОС ставит и запускает приложение без предупреждений
-безопасности; контрольные суммы опубликованы.
+**Acceptance.** A fresh machine of each OS installs and runs the app without security
+warnings; checksums published.
 
-**Частично вытянуто вперёд 2026-07-26 (решение владельца).** NSIS-установщик для Windows
-собирается сейчас: `cargo xtask package` → `target/release/bundle/nsis/*.exe`,
-`installMode = currentUser` (без прав администратора). Этап **не считается сданным** —
-из него взят один пункт. Осталось: подпись кода (без неё SmartScreen показывает
-«неизвестный издатель»), нотаризация, авто-обновление, а также сборки macOS/Linux.
-`SHA256SUMS.txt` с тех пор сделан — `cargo xtask package` пишет его рядом с установщиком
-в формате, который читает `sha256sum -c`. Контрольная сумма доказывает, что файл дошёл
-целым, а не кем он собран; второе говорит только сертификат.
+**Status.** Partial (pulled forward piece by piece by owner decisions):
+- **Windows NSIS** (2026-07-26): `cargo xtask package`, `installMode = currentUser` (no
+  elevation), Programs-list metadata (publisher, category, homepage, descriptions).
+  Since 2026-11-28 the installer shows a **consent page** the computer's owner must accept
+  before installation proceeds. `setup.exe` + `SETUP.txt` duplicated at the repository
+  root (Q44), guarded by the gate's `installer artifact` section.
+- **Linux** (2026-09-06): `.deb`, `.rpm`, `.AppImage` with per-distribution dependencies;
+  Unix modes preserved (setuid/setgid/sticky and group/world-write masked on extraction);
+  database under `$XDG_DATA_HOME`. Since 2026-09-07 the `.deb`/`.rpm` carry the CLI, its
+  man page and bash/zsh/fish completions; the CLI is cross-built in `debian:12` so it
+  runs on glibc 2.36. Packages are installed and run in `ubuntu:24.04`, `debian:12` and
+  `fedora:41` containers in CI.
+- **Checksums and releases:** `SHA256SUMS.txt` beside every bundle; `release.yml`
+  publishes a GitHub Release on `v*` tags with `actions/attest-build-provenance` (Q48 step 1).
+- **Antivirus hygiene** (2026-11-28): no executable packers, version metadata in the
+  binaries and installer, checksums published, code signing recommended.
+- **Icons** (2026-11-28): new light and dark brand variants under `assets/brand/`.
 
-**Дополнение 2026-08-06 (вне нумерации этапов, решение владельца).** Три возможности,
-не относящиеся к одному этапу, сделаны одной задачей вместе с дверью к S13 выше:
+Not done: code signing (needs the owner's certificate; SmartScreen warns about an unknown
+publisher), GPG-signed Linux packages (Q48), macOS bundle and notarisation, auto-update (Q1).
 
-1. **Сканирование git-истории** — `codepack scan --history [--since <ref>] [--max-commits N]`
-   (`codepack-cli::history_scan`, через `git2`, без вызова `git`). Обход коммитов от `HEAD`,
-   сравнение с первым родителем, дедупликация по blob-id: каждое различное содержимое
-   сканируется один раз, а находка называет коммит, который его внёс, с полной меткой
-   времени. Два предела (500 коммитов, 8 МиБ на версию файла) **отражаются в отчёте** —
-   усечённый ответ, выглядящий полным, здесь худший исход. Закрывает разрыв, который до
-   сих пор был у главной ценности продукта: удалённый из файла секрет остаётся в истории.
-2. **Устойчивые псевдонимы редакции** — `Config::redaction_labels` (по умолчанию `false`).
-   `codepack_security::Redactor` нумерует секреты в порядке первой встречи и пишет
-   `<REDACTED:s1>`; хеш от значения сознательно отвергнут — усечённый хеш рядом с
-   секретом это проверяемое обязательство к нему, то есть ослабление I3. Подключено к
-   `03_text_dump.txt` и git-отчётам — двум поверхностям, которые реально читает ассистент;
-   в ~30 insight-отчётов и в находки сканера не заведено, потому что это сдвинуло бы
-   `06_security_scan.json`/SARIF (I5). С выключенным флагом вывод байт-в-байт прежний, что
-   и позволило сделать это без сдвига golden-эталонов и без повышения `schema_version`.
-3. **Готовый pre-commit-хук и GitHub Action** — `codepack init --hook` ставит хук в чужой
-   проект (учитывает `core.hooksPath`, не перезаписывает чужой хук без `--force`, при
-   отсутствии бинаря громко предупреждает и **не** блокирует коммит); `scan --sarif <файл>`
-   отдаёт SARIF 2.1.0 тем же писателем, что и пайплайн; `scan --fail-on <severity>`
-   закрывает Q25 вариантом (а) — по умолчанию `critical`, то есть опубликованный контракт
-   кодов возврата не изменился. `action.yml` в корне — композитный action, собирающий
-   codepack из исходников (подписанных релизных бинарей ещё нет, S14).
-
-**Уточнение 2026-07-30 (формат архива и разделение документов).** Формат архива стал
-выбором пользователя: `.zip` по умолчанию везде, `7z` по запросу, `rar` объявлен и
-отвергается с объяснением (Q32). Документы разделены на внутренние (`docs/__arch__/`,
-по-русски) и внешние (`README.md`, `docs/architecture/*`, по-английски) — решение
-владельца, зафиксировано в `.ai/project/10-project-map.md` и `.ai/CHANGELOG.md`.
-Исправлена ошибка CI: `explain` сравнивал канонизированный путь файла с корнем проекта
-«как передан», а на раннере GitHub это `runneradmin` против `RUNNER~1`.
-
-**Уточнение 2026-07-29 (подготовка к рабочему использованию).** По решению владельца
-приложение доведено до состояния, в котором им можно пользоваться, и на этом
-зафиксировано: README переписан под реальный продукт (до этого он утверждал, что
-продуктового кода нет), состояние документов сверено с кодом, гейт зелёный.
-S14 при этом **по-прежнему не сдан** — подпись, нотаризация и авто-обновление не
-сделаны и в эту работу не входили.
-
-**Релиз 2.0.0, 2026-09-06 (решение владельца).** Первый релиз переписанной на Rust
-версии. Владелец попросил довести проект до логического завершения под Windows 10/11,
-прежде чем добавлять новые возможности. Сделано: версия `2.0.0-dev` → `2.0.0` во всех
-местах, где она записана; сняты предупреждения GitHub о Node.js 20 в CI; документы
-сверены с кодом; заведён `CHANGELOG.md` для внешнего читателя; гейт зелёный на трёх
-платформах, 1553 теста плюс перф-прогон на ~50 тысяч файлов; собран установщик.
-
-Что релиз **не** включает и почему: подпись кода и нотаризация (нужен сертификат,
-который покупает владелец), установщики под macOS и Linux, авто-обновление (Q1 открыт),
-API-путь S13 (сохранён вне workspace, интерфейса нет), Q19/Q20 и Q43. Ни один из этих
-пунктов не мешает пользоваться продуктом на Windows — это дистрибуция и отдельные
-возможности, а не незавершённая логика.
-
-**Релиз 2.1.0, 2026-09-13 (решение владельца).** Первый релиз, в котором у стадии S13
-есть интерфейс: `codepack ask` и `codepack key` в CLI, секция настроек и карточка на
-странице результата в приложении. Вместе с ним — подгонка окна под монитор и доступный из
-окна зум (дополнение к S11 выше). Минорный бамп: два добавления, ломающих изменений нет.
-
-Инвариант I1 при этом вернулся к своей исходной формулировке — одно названное исключение,
-только по явному действию пользователя, — и проверка стала строже в той части, которая
-теперь важна: зависеть от `codepack-ai-api` вправе только два фронтенда, потому что
-транспорт, достижимый из `codepack-engine`, лежал бы под конвейером, через который
-проходит каждый экспорт.
-
-Чего в релизе нет, и это названо в `CHANGELOG.md` для пользователя: живого запроса к
-провайдеру не делал никто из строивших этот путь — нужен настоящий ключ; отмена отправки
-невозможна, потому что у HTTP-клиента нет ручки прервать запрос в полёте.
-
-**Пакеты для Linux, 2026-09-06 (в тот же день, что релиз выше).** Три пункта, решённые
-одной задачей на ветке `feat/linux-distribution`:
-
-1. **Установщики Linux.** `tauri.conf.json` объявляет `bundle.targets` с `deb`, `rpm`,
-   `appimage` рядом с `nsis`; `bundle.linux.deb.depends`/`.rpm.depends` перечисляют
-   `libwebkit2gtk-4.1-0`/`webkit2gtk4.1`, `libgtk-3-0`/`gtk3`,
-   `libayatana-appindicator3-1`/`libayatana-appindicator-gtk3`, `librsvg2-2`/`librsvg2`,
-   `xdg-utils`. `xtask::frontend::package`/`report_bundles` больше не считают
-   единственно верным каталогом `bundle/nsis` — перечисляют то, что реально произвёл
-   бундлер, по каждому формату отдельно, с собственным `SHA256SUMS.txt`. CI получил
-   отдельную джобу `package-linux`, которая собирает пакеты и читает объявленные
-   зависимости, desktop-файл и иконки hicolor (128×128, 512×512) обратно из собранного
-   `.deb`, а не верит конфигурации на слово.
-2. **Права Unix при экспорте.** `codepack_engine::copy::preserve_mode` берёт режим файла
-   источника и добавляет `0o600` (чтобы шаги конвейера, которые читают staging-копию
-   позже, не потеряли доступ к ней); `codepack_archive::unix_mode` пишет этот режим в
-   ZIP-член и накладывает его при распаковке, снимая setuid/setgid/sticky маской
-   `0o777` — архив не может попросить привилегию. Исполняемый бит (`gradlew`,
-   `./configure`, шелл-скрипты) переживает путь источник → staging → архив →
-   распаковка, что раньше было верно только на бумаге.
-3. **База истории по XDG.** `AppPaths` разделяет каталог настроек и каталог данных: на
-   Linux `$XDG_DATA_HOME/codepack` (по умолчанию `~/.local/share/codepack`) для
-   `codepack.db`, а не `$XDG_CONFIG_HOME/codepack`, где она лежала раньше рядом с
-   `settings.json`. `migrated_db_file` переносит существующую базу вместе с `-wal`/`-shm`
-   при первом запуске после обновления; при любой неудаче переноса (нет прав, разные
-   файловые системы) остаётся на старом месте, а не теряет историю. Windows и macOS не
-   затронуты — там оба каталога совпадали и раньше.
-
-Гейт зелёный на трёх платформах; джоба `package-linux` — на Ubuntu.
-
-**CLI, man-страница и автодополнения в пакете, 2026-09-07 (аудит L-1/L-10).** До этой
-даты `.deb`/`.rpm` несли только `codepack-desktop` — README и Quick start почти целиком
-состоят из команд CLI, а сам CLI ставился только сборкой из исходников. Теперь
-`xtask::packaging_assets::prepare` собирает `codepack-cli` релизом и генерирует его
-автодополнения (`codepack completions bash|zsh|fish`) и man-страницу (новая скрытая
-подкоманда `codepack manpage`, `clap_mangen`, тот же `clap::Command`, что и справка) в
-`target/packaging-assets/` до запуска `tauri build` — `deb.files`/`rpm.files` в
-`tauri.conf.json` нужен уже существующий на диске файл, бандлер сам ничего не строит.
-`/usr/bin/codepack`, `/usr/share/{bash-completion/completions,zsh/site-functions,
-fish/vendor_completions.d}/…`, `/usr/share/man/man1/codepack.1.gz`. Джоба «Inspect the
-.deb» проверяет присутствие CLI и хотя бы одного файла автодополнения тем же `case`,
-что и остальные пункты (не `grep -q`, см. C-1 там же). AppImage и NSIS этот шаг не
-затрагивает — путь только для `deb`/`rpm`, где Tauri поддерживает `files`.
+**Out-of-stage additions recorded here** (owner decisions):
+- 2026-08-06: `codepack scan --history` (every distinct blob once, 500-commit and 8 MiB
+  limits reported), stable redaction labels (`Config::redaction_labels`, `<REDACTED:s1>`,
+  numbered not hashed), `codepack init --hook` and a composite `action.yml`; `scan
+  --sarif` and `--fail-on <severity>` (Q25).
+- 2026-07-30: archive format is the user's choice (ZIP default, Q32); documents split into
+  internal and external.
+- 2026-11-28: single-file export `codepack onefile` (Q55); RAR output through RARLAB's
+  tool (Q54).
 
 ---
 
-## 5. Паритет функций: старое → новое
+## 5. Feature parity: legacy → new
 
-Транш «Ядро» считается завершённым только при полном паритете. Эталон поведения —
-`docs/__arch__/codepack-main.zip`.
+The Core tranche is complete only at full parity. Reference: `docs/__arch__/codepack-main.zip`.
 
-| Возможность старой версии | Этап | Примечание |
+| Legacy capability | Stage | Note |
 |---|---|---|
-| Конвейер экспорта из 8 шагов | S9 | порядок шагов сохраняется |
-| Конфигурация (26 полей) | S1 | + миграция старых настроек |
-| Safe-режимы safe/balanced/full | S3 | наборы суффиксов 1:1 |
-| Редактирование секретов | S3 | включая буфер обмена |
-| Сканер безопасности v3 + SARIF | S3 | затем усиление 🎯 |
-| Детектор стека (12 стеков) | S2 | + 5 системных стеков 2026-07-26 (Linux kernel, C/CMake, C/Meson, C/Autotools, C/Make) |
-| `.exportignore` и правила включения | S2 | синтаксис сохраняется |
-| Diff: 4 режима | S4 | git2 вместо subprocess |
-| Снапшоты SHA-256 | S4 | |
-| ~30 insight-отчётов | S7 | имена файлов сохраняются |
-| Профили экспорта (5 шт.) | S7 | |
-| AI-пресеты (5 шт.) | S1 + S7 | Claude Code, ChatGPT, Code Review, Security Audit, Онбординг |
+| 8-step export pipeline | S9 | step order kept |
+| Configuration (26 fields) | S1 | + legacy settings migration |
+| Safe modes safe/balanced/full | S3 | suffix sets 1:1 |
+| Secret redaction | S3 | |
+| Security scanner v3 + SARIF | S3 | then strengthened |
+| Stack detector (12 stacks) | S2 | + 5 systems stacks 2026-07-26 |
+| `.exportignore` and include rules | S2 | syntax kept |
+| Diff: 4 modes | S4 | git2 instead of subprocess |
+| SHA-256 snapshots | S4 | |
+| ~30 insight reports | S7 | file names kept |
+| Export profiles (5) | S7 | |
+| AI presets (5) | S1 + S7 | + `PR Review` (S10) |
 | AI_CONTEXT / AI_PROMPTS | S7 | |
-| HTML-дашборд | S7 | |
-| Архивация + split + restore | S8 | |
-| История экспортов | S5 | JSON → SQLite + импорт |
-| Оценка размера в байтах | S6 | **сохраняется без изменений** |
-| Оценка в токенах | S6 | уточняется, не заменяет байты |
-| Буфер обмена | S9/S11 | |
-| Контекст разработчика | S9 | шапка текстового дампа |
-| GUI: 8 страниц, трей, watch, темы, зум | S11 | реализовано 2026-07-25 |
-| i18n RU/EN интерфейса | S11 | реализовано 2026-07-25 |
-| Установщик | S14 | + macOS/Linux |
+| HTML dashboard | S7 | |
+| Archive + split + restore | S8 | |
+| Export history | S5 | JSON → SQLite + import |
+| Size in bytes | S6 | **unchanged** |
+| Size in tokens | S6 | refined, never replaces bytes |
+| Clipboard | S9/S11 | |
+| Developer context | S9 | text-dump header |
+| GUI: 8 pages, tray, watch, themes, zoom | S11 | 2026-07-25; cards in the Pack module since 2026-11-28 |
+| RU/EN interface | S11 | 2026-07-25 |
+| Installer | S14 | + Linux packages |
 
-## 6. Новые возможности: где реализуются
+## 6. New capabilities: where they are built
 
-| Новшество (BLUEPRINT) | Этап |
+| Capability (BLUEPRINT) | Stage |
 |---|---|
-| B.1 Провайдер-сигнатуры + энтропия | S3 |
-| B.2 Токенайзер рядом с байтами | S6 (+ загрузка `MODEL_CONTEXT_LIMITS` из файла — 2026-07-25; потребитель таблицы — S11) |
-| B.3 Fit to budget | S6 (алгоритм) + подключён к пайплайну 2026-07-25 (`Config::token_budget`) |
-| B.4 Кроссплатформенность | S0 + S11 + S14 — **возобновлена 2026-09-06**: код вернулся, гейт зелёный на ubuntu/macos/windows, Q21 закрыт (четыре дефекта, см. `open-questions.md`). Осталась упаковка под macOS/Linux — S14 |
+| B.1 Provider signatures + entropy | S3 |
+| B.2 Tokens beside bytes | S6 (+ `MODEL_CONTEXT_LIMITS` file loading 2026-07-25; consumer `--budget <model>`, S10) |
+| B.3 Fit to budget | S6 (algorithm) + wired into the pipeline 2026-07-25 (`Config::token_budget`) |
+| B.4 Cross-platform | S0 + S11 + S14 — resumed 2026-09-06 (Q21 closed); macOS packaging remains (S14) |
 | B.5 CLI / headless | S10 |
-| B.6 Локализация артефактов | S7 |
-| B.7 Проектный конфиг в репозитории | S1 |
-| B.8 Прямая интеграция с ИИ | S13 |
-| B.9 Человеко-ориентированные результаты | S12 |
-| B.10 Плагины отчётов / типизация / подпись | S7 / S0 / S14 |
+| B.6 Artifact localization | S7 (pilot, Q12) |
+| B.7 Project config in the repository | S10 (`.codepack.toml`, Q6) |
+| B.8 Direct AI integration | S13 |
+| B.9 Human-oriented results | S12 |
+| B.10 Report plugins / typing / signing | S7 / S0 / S14 |
 
 ---
 
-## 7. Сквозные требования (действуют на каждом этапе)
+## 7. Cross-cutting requirements (every stage)
 
-- **Приватность.** Никаких сетевых обращений, кроме S13 и только по явному действию.
-- **Неизменность источника.** Папка исходного проекта никогда не модифицируется.
-- **Отменяемость.** Любая длительная операция прерывается без порчи состояния.
-- **Golden-эталоны.** Внешние форматы (BLUEPRINT §D.5) обратно совместимы;
-  изменение формата — только с повышением `schema_version` и записью в решениях.
-- **Производительность.** Параллелизм там, где есть I/O+CPU нагрузка; потоковая обработка
-  больших файлов; UI никогда не блокируется.
-- **Тесты.** Новый код покрывается; тесты не удаляются и не ослабляются ради зелёного гейта.
-
----
-
-## 8. Закалка ядра (2026-07-25, после S9)
-
-Сквозная ревизия ядра S0–S9 перед переходом к S10. Задача не входит в нумерацию этапов:
-она ничего не добавляет к плану, а приводит уже сданное в соответствие с тем, что о нём
-заявлено.
-
-**Golden-паритет теперь доказывается исполнением.** Критерии готовности S2 и S9 буквально
-требуют совпадения с выводом старой версии, но до сих пор сверка шла *чтением* Python-
-исходников — это проверка намерения, а не результата. Оказалось, что legacy запускается
-headless за секунды и выдаёт все 58 артефактов. Появились `tests/golden/` (эталоны в
-репозитории + генератор `cargo xtask golden`, требующий Python только на машине
-разработчика; CI остаётся чисто Rust) и `crates/codepack-engine/tests/golden.rs` на трёх
-фикстурах (`node_app`, `python_app`, `mixed_stack`).
-
-**Первый же прогон нашёл семь реальных расхождений**, каждое из которых прошло мимо
-ревью, потому что ревью читало код:
-
-1. `28_export_plan.json` не применял safe-export-mode: `.env` числился `included`/`info`,
-   хотя копирование его исключало. План противоречил бандлу, который описывал, а
-   `sensitive_warnings()` — то, из чего предупреждает предпросмотр — не находил ничего.
-2. `PlanSummary` потерял `estimated_included_size` и `skipped_dirs_count` (нарушение I5;
-   обоснование «нет байт-форматтера до S6» истекло вместе с выходом S6).
-3. Порядок обхода не совпадал с `os.walk`: нужны файлы каталога перед его подкаталогами
-   и сравнение имён по **верхнему** регистру (NTFS-коллация: `MAIN.PY` < `__INIT__.PY`).
-4. `00_project_profile.json` не производился вовсе — legacy делает его нулевой работой
-   каталога, а корневой `PROJECT_PROFILE.json` получает копированием.
-5. `detected_stack` не включал группу `package_managers`, из-за чего два поля одного
-   артефакта противоречили друг другу.
-6. Сканер выдавал по две находки на одну строку (keyword + энтропия).
-7. Редакция съедала имя ключа: `- <REDACTED>` вместо `- JWT_SECRET=<REDACTED>` —
-   сообщение переставало говорить, что именно найдено.
-
-**Заявленное, но не подключённое, получило вызывающего — частично, и об этом честно.**
-`fit_to_budget` и `cleanup_old_runs` были сданы в S5/S6 и не вызывались ниоткуда:
-`Config` получил `token_budget` и `history_keep_last_n`, движок применяет бюджет на шаге
-планирования (важность берётся из того же ранжирования, что публикует
-`16_key_files_report`, а закреплённые пользователем файлы бюджет не отбрасывает) и
-обрезает историю после записи прогона. `ModelContextLimits` вызывающего **не получил**:
-ему добавлен механизм загрузки из файла (это и был Q11), но потребитель таблицы — S11,
-потому что legacy использовал её только в GUI. По той же причине без вызывающих пока
-остаются `codepack-core::profiles` и оба новых хелпера `AppPaths` — они ждут S10/S11.
-Задача, тезис которой «сдано, но не вызывается — это дефект», добавила ещё около 800
-строк такой же формы; это оправдано решениями Q8/Q11, но должно быть названо вслух.
-
-**Закрыты открытые вопросы Q8–Q11.** Перенесён второй legacy-файл настроек
-(`~/.project_exporter_profiles.json`, `codepack-core::profiles`), `diff_target_ref` стал
-настоящим (`base..target`), `redacted_count` в истории — реальное число вместо `NULL`.
-
-**Осталось незакрытым на момент этой задачи:** Q7 и Q15 — решены владельцем, но в неё
-не вошли. Закрыты сразу следующей задачей (см. §9). Q12 (локализация всего каталога
-отчётов) и Q14 (First-Fit Decreasing) сознательно отложены; Q13 закрыт как разрешённое
-отклонение.
+- **Privacy.** No network access except S13's API path, on an explicit action.
+- **Source immutability.** The source project folder is never modified.
+- **Cancellability.** Every long operation stops without corrupting state.
+- **Golden references.** External formats (§D.5) stay backward compatible; a format
+  change only with a `schema_version` bump and a recorded decision.
+- **Performance.** Parallelism for I/O+CPU work; streaming of large files; the UI never blocks.
+- **Tests.** New code is covered; tests are never deleted or weakened for a green gate.
 
 ---
 
-## 10. Аудит 2026-09-05 (после фронтенд-пасса)
+## 8. Core hardening (2026-07-25, after S9)
 
-**Status.** Закрыт целиком: все 40 замечаний внешнего аудита разобраны в ветке
-`fix/audit-2026-09-05`, четырнадцатью коммитами, от критичных к мелким.
+A cross-cutting review of S0–S9 before S10. **Golden parity is now proven by execution**:
+the legacy runs headless in seconds and produces 58 artifacts; references are committed
+under `tests/golden/`, regenerated by `cargo xtask golden` (Python on the developer
+machine only), compared by `crates/codepack-engine/tests/golden.rs` on three fixtures.
+The first run found seven real divergences (the export plan ignored safe mode; two
+`PlanSummary` fields missing; walk order differed from `os.walk`; `00_project_profile.json`
+missing; `detected_stack` lacked `package_managers`; two findings per line; redaction ate
+the key name) — all fixed. `fit_to_budget` and `cleanup_old_runs` got callers
+(`Config::token_budget`, `history_keep_last_n`). Q8–Q11 closed (legacy profiles file,
+real `base..target` diff, retention, model-limits file).
 
-**Главное, что изменилось по существу.** Инвариант I2 переехал в
-`codepack_engine::run_export` — раньше его держала только CLI-оболочка, и десктоп мог
-писать бандл внутрь исходного проекта, а при `keep_staging_folder = false` ещё и
-рекурсивно удалить каталог в нём. Инвариант I7 закрыт в трёх новых местах: пути из чужого
-git-дерева (`scan --staged`/`--history`), имена томов в манифесте набора архивов и
-`copy_project`, который использовал `fs::copy`, следующий за симлинками. Распознавание
-плейсхолдеров редакции стало точным вместо префиксного — `<REDACTED>секрет>` проходил как
-«уже безопасно». Бюджет распаковки стал общим на набор архивов, а не на том. Ключ кэша
-сканирования теперь включает отпечаток самих таблиц детекторов: раньше он зависел от
-версии крейта, которая в этом workspace не меняется, поэтому улучшение детектора могло
-выкатиться и молча не сработать.
+## 9. Q16, Q7, Q15 (2026-07-25, after hardening)
 
-**Три правила стали механизмами.** По образцу I1: `report redaction` в `gate` требует,
-чтобы каждый отчёт, читающий сырое содержимое, был объявлен с обоснованием;
-`ignored advisories` сообщает, какие записи `deny.toml` больше ничего не подавляют;
-инвентарный тест в `codepack_core::file_groups` падает на любом новом расхождении двух
-классификаторов групп файлов. Все три — про то, что правило, которое надо помнить, рано
-или поздно забудут, и один раз уже забыли.
+- **Q16:** a key-name prefix is rejected when it contains a ≥16-character mixed-case
+  alphanumeric run, so a secret containing `=`/`:` no longer leaks as a "key name".
+- **Q7:** text/binary classification moved into `codepack-core::classify` (sets unchanged,
+  133/84/15).
+- **Q15:** `aws-secret-access-key` signature bound to AWS's own field names, reporting only
+  the value span; corpus precision stayed 1.000.
+- CI runs on every branch (`branches: ['**']`).
 
-**Что вынесено владельцу, а не решено самостоятельно:** Q39 (редактировать ли содержимое
-копируемых файлов), Q40 (умолчание для `disclose_absolute_paths`), Q41 (судьба
-недостижимой API-половины `codepack-ai`), Q42 (нужен ли обмен настройками). Обновлена
-Q26: её текст противоречил коду с тех пор, как граница применения `.codepack-allow`
-переехала в `codepack-security`.
+## 10. Audit 2026-09-05
 
-Подробности — в `task-checklist.md`, включая раздел «что не сделано и почему».
+**Status.** Closed: all 40 findings resolved on `fix/audit-2026-09-05`. I2 moved into
+`codepack_engine::run_export`; I7 closed in three more places (foreign git trees, archive
+volume names, `copy_project` no longer follows symlinks); exact placeholder recognition;
+one extraction budget per archive set; the scan cache key includes the detector tables'
+fingerprint. Three rules became mechanisms: the `report redaction` gate step, the
+`ignored advisories` review, and an inventory test over the file-group classifiers.
+Escalated to the owner: Q39–Q42. The audit text was deleted on 2026-09-08 as superseded.
 
-## 9. Q16, Q7, Q15 (2026-07-25, после закалки)
+## 11. Audit 2026-09-07
 
-Отдельная задача по решению владельца: три вопроса, решённые, но не реализованные в §8.
+**Status.** Closed: every finding of the external audit (67 findings plus the owner's
+logging and installer-duplicate requirements) resolved on
+`fix/audit-2026-09-07-remediation` in 55 commits. Highlights: progress narration redacted
+before sending (S-8); the activity log `LogSink`/`LogLine` with daily rotation and a
+separate `codepack-panics.log` (G-1); bundle-opening commands go through a
+`ValidatedResultPath` type and a query that actually returns rows (S-1/S-2/T-1); the
+extracted-bundle cache moved to `data_dir()` with age/size sweeping (S-9); `init --hook`
+refuses a `core.hooksPath` outside the repository (S-11); the gate runs every section and
+writes `target/gate-logs/` (G-2); 7z declared one-directional (Q46); every CI action
+pinned by SHA with `persist-credentials: false` (S-4); `package-linux.yml` split out
+(C-6); `release.yml` with provenance (C-7); `perf-smoke-weekly.yml` with a per-step
+breakdown (T-3). The first real CI run found and fixed four process defects (macOS rejects
+non-UTF-8 file names; artifact paths; CLI glibc on Debian 12; runner disk exhaustion).
+Still open from this audit, each with a question: GPG/certificate signing (Q48), parallel
+copy step (Q51), the desktop's shared SQLite connection and a two-process WAL test (Q58),
+the desktop binary's glibc requirement (Q59), the Linux DMABUF and font checks (Q60). The
+audit text was deleted on 2026-11-28 (Q52); the open items live in those questions.
 
-**Q16 — утечка I3, унаследованная от legacy.** `redacted_line` резала строку по первому
-`=`/`:` и оставляла всё до него как «имя ключа». Если разделитель оказывался *внутри*
-секрета (base64-паддинг, `Authorization: Basic …`, строка подключения), «именем ключа»
-становился сам секрет — и попадал в сообщение находки, а оттуда в JSON, SARIF, БД и лог.
-Исправлено узкой проверкой: префикс отвергается, только если содержит прогон ≥16
-алфавитно-цифровых символов со смесью верхнего регистра, нижнего и цифр. Закодированные
-секреты так выглядят, имена ключей — нет, потому что `_`, `-`, `.` и пробелы разбивают
-их на короткие куски. Golden не разошёлся. Оба регрессионных теста написаны **до**
-правки, base64-случай падал.
+## 12. Release 2.2.0 (2026-11-28)
 
-**Q7 — дубль констант устранён.** `TEXT_EXTENSIONS`/`BINARY_EXTENSIONS`/
-`TEXT_FILENAMES_WITHOUT_EXTENSION`/`should_consider_text_file`/`looks_binary` переехали в
-`codepack-core::classify`. Обе копии сверены запись в запись до переноса (133/84/15) и
-ещё раз после — ни одно значение не изменилось. Оба крейта ре-экспортируют имена, чтобы
-существующие импорты не сломались.
+Owner instruction 2026-11-28. Contents, each recorded in its stage above:
 
-**Q15 — сигнатура «AWS Secret (по контексту)».** У значения нет отличительного префикса:
-40 символов base64, форма, общая с хешами и идентификаторами сборок. Правило привязано к
-собственному имени поля AWS (`aws_secret_access_key`, `AWS_SECRET_ACCESS_KEY`,
-`secretAccessKey`). `ProviderRule::value_group` заставляет правило сообщать диапазон
-только значения — иначе маскировка стёрла бы имя поля, ровно тот дефект, что чинил Q16.
-В корпус добавлены два позитива и **два негатива с той же 40-символьной формой без
-контекста** — именно то, что поймало бы «голое» правило. Precision осталась 1.000.
-
-**Плюс CI на всех ветках.** `.github/workflows/ci.yml` триггерился только на `main` и
-pull request, поэтому тематическая ветка не проверялась вообще, а работа верифицировалась
-уже после слияния. Теперь `branches: ['**']`.
-
----
-
-## 11. Аудит 2026-09-07
-
-**Status.** Закрыт целиком: все замечания внешнего аудита (`docs/__arch__/AUDIT-2026-09-07/`,
-10 файлов по темам) разобраны в ветке `fix/audit-2026-09-07-remediation`, 55 коммитами —
-от критичных к мелким, каждый со своими тестами. Полный отчёт по каждому пункту —
-`task-checklist.md`.
-
-**Главное, что изменилось по существу.** Секрет, попавший в текст прогресс-канала
-(`orchestrator::run_export`'s `log`/`log_info`), впервые редактируется перед отправкой —
-раньше он доходил нередактированным до CLI stderr и десктопного webview (S-8). Новый
-`codepack_engine::LogLine`/`LogSink` — журнал приложения с ежедневной ротацией и
-редакцией через тот же `codepack_security::redact_secrets`, плюс отдельный
-нередактируемый `codepack-panics.log` для паники в релизной сборке, где `strip =
-"symbols"` и `windows_subsystem = "windows"` иначе делают падение немым (G-1). Кэш
-распакованных бандлов десктопа переехал из `settings_dir()` (на Linux — `$XDG_CONFIG_HOME`,
-куда люди синхронизируют дотфайлы) в `data_dir()`, с автоматической зачисткой по возрасту
-и суммарному размеру (S-9). `codepack init --hook` отказывает относительному
-`core.hooksPath`, уводящему за пределы репозитория, вместо того чтобы молча пойти по нему
-(S-11, тот же `codepack_core::safe_join`, что уже защищал распаковку архивов). `cargo xtask
-gate` пишет собственный отчёт по разделам (`target/gate-logs/`) и доходит до конца вместо
-остановки на первой ошибке (G-2). 7z-бандл называет свою одностороннюю природу
-(`ArchiveFormat::ensure_reopenable`) вместо непонятной ошибки парсера ZIP при попытке его
-распаковать (Q-2).
-
-**CI перестроен, и это же его впервые по-настоящему проверило.** Каждое стороннее действие
-закреплено за коммитом вместо плавающего тега, `persist-credentials: false` везде, где
-шаг не пушит (S-4); упаковка Linux выделена в свой path-filtered `package-linux.yml`,
-чтобы полная сборка десктопа не удваивала время гейта на каждый пуш (C-6); новый
-`release.yml` публикует релиз по тегу `v*` с SLSA-аттестацией через
-`actions/attest-build-provenance` (C-7/Q48, шаг 1 из четырёх; GPG-подпись Linux-пакетов и
-платный сертификат Windows остаются решением и деньгами владельца). Первый же реальный
-прогон этого CI (`install-and-run-linux`, добавленный ранее и ни разу не запускавшийся)
-нашёл четыре независимых, ранее никем не исполнявшихся дефекта — не в коде продукта, а в
-самом процессе сборки и проверки: тест с не-UTF-8 именем файла был помечен `#[cfg(unix)]`
-вместо `#[cfg(target_os = "linux")]` и падал на macOS, чья файловая система отказывается
-создавать такое имя вовсе; `actions/upload-artifact` кладёт артефакт по кратчайшему общему
-предку путей, а не по исходному пути сборки, из-за чего `install-and-run-linux` не находил
-пакет на диске; `codepack`, собранный нативно на `ubuntu-latest` (glibc 2.39), отказывался
-запускаться на Debian 12 (glibc 2.36) с `version 'GLIBC_2.39' not found` — исправлено
-кросс-сборкой CLI внутри контейнера `debian:12`, самого старого дистрибутива в матрице;
-и, наконец, эта самая кросс-сборка, монтируя `/repo` в контейнер напрямую, укладывала
-свои 2+ ГиБ промежуточных файлов на диск раннера прямо перед тем, как нативная сборка
-Tauri должна была скомпилировать значительную часть того же графа зависимостей ещё раз —
-на диске раннера GitHub (~14 ГиБ по умолчанию) этого хватило, чтобы `cargo xtask package`
-падал мгновенно. Все четыре найдены с доказательствами (`objdump -T`, реальные контейнеры
-`debian:12`/`ubuntu:24.04`/`fedora:41`, GitHub REST API для таймингов по шагам, а не
-только публичная аннотация), не угаданы, и все четыре закрыты — финальный прогон CI
-целиком зелёный: три ОС в `gate`, `package (linux)` включая все три дистрибутива
-`install-and-run-linux`.
-
-**Вынесено владельцу или сознательно отложено, а не решено самостоятельно:** GPG-подпись
-Linux-пакетов и платный сертификат Windows (Q48, шаги 2–4); распараллеливание шага
-копирования (P-4/Q-7) — измерительный механизм сделан (`perf_smoke.rs` раскладывает время
-по восьми шагам конвейера, `perf-smoke-weekly.yml` запускает его по расписанию), но само
-измерение не проведено в этой сессии по явному пожеланию владельца не гонять долгие
-интерактивные бенчмарки, и вопрос открыт до первого планового прогона (Q51); третья часть
-P-3/Q-8 — общее mutex-соединение SQLite в `AppState` десктопа, требующая отдельного
-аккуратно протестированного изменения, а не спешки в конце уже большой задачи; кросс-сборка
-под старый glibc сделана только для `codepack-cli` — у `codepack-desktop` то же требование
-к glibc остаётся, поскольку соответствующая проверка в CI (`GUI starts under Xvfb`)
-`continue-on-error` и не блокирует сборку.
-
-Подробности по каждому из ~50 отдельных замечаний — в `task-checklist.md`.
+- CI fix: the weekly `perf_smoke` test dropped its own output `TempDir` before checking it.
+- `codepack onefile` — single-file export (Q55, S10).
+- Default save location is the user's Desktop (Q56).
+- RAR output through RARLAB's own `rar`/`Rar.exe` (Q54, S8).
+- The desktop module system and the React frontend; module 2 "System" over the new crate
+  `codepack-system` — the one owner-approved `unsafe` exception (Q53, Q57, S11).
+- Installer consent page and antivirus hygiene; new light/dark icons (S14).
+- All documentation in English; the closed audit text removed (Q52).
 
 ---
 
-*Обновляйте §1 и строки `**Status.**` в §2–4 по мере выполнения. Расхождение плана и кода
-разрешается в пользу кода (код — факт, план — намерение), но фиксируется явно.*
+*Update §1 and the `**Status.**` lines as work completes. When the plan and the code
+disagree, the code is the fact and the plan the intent — and the mismatch is recorded.*
