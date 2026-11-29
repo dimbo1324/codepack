@@ -255,6 +255,11 @@ codepack-sanitize = { path = "crates/codepack-sanitize" }
 # because it is the one place in the workspace allowed `unsafe` (owner instruction
 # 2026-11-28: the OS's own interfaces, not `sysinfo`/`netstat2`/`listeners`/`procfs`).
 codepack-system = { path = "crates/codepack-system" }
+# 2026-11-29 (desktop module "Disk"): read-only disk usage and reclaimable-directory
+# detection. Its own crate rather than part of codepack-scanner, whose ignore rules and
+# export plan decide what goes into a bundle; this one counts everything and plans
+# nothing. Adds no external dependency.
+codepack-disk = { path = "crates/codepack-disk" }
 # codepack-system, Windows only: Toolhelp32, the process query calls and IP Helper's
 # owner-PID TCP/UDP tables. Already in the graph through Tauri and others at this
 # version, so no new crate is downloaded; raw bindings, no runtime of its own.

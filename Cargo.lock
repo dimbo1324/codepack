@@ -730,6 +730,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "codepack-disk"
+version = "2.2.0"
+dependencies = [
+ "codepack-core",
+ "rayon",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "codepack-engine"
 version = "2.2.0"
 dependencies = [
