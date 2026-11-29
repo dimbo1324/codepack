@@ -8,10 +8,10 @@ below is finished and recorded in `ROADMAP.md`, `CHANGELOG.md` and `open-questio
 | | |
 |---|---|
 | Branch holding the work | `main` — `feat/modules-2.3` was fast-forwarded into it on the owner's instruction, although the task is unfinished |
-| Pushed | check `git status`: at the time of writing `origin/main` was still `2770383` |
+| Pushed | yes — `origin/main` was at `37d2baa` on 2026-11-29T10:01:08-03:00 |
 | Version | still 2.2.0; no version bump, no tag, no release |
 | Gate | `cargo xtask gate` 11/11 green on Windows, 2026-11-29T12:55:02Z |
-| Task checklist | `task-checklist.md` (`-` items are the remaining work) |
+| Task checklist | replaced by the open-questions revision on 2026-11-29; §5 below is the remaining work |
 
 Owner instructions, 2026-11-29: first pause after the running work and describe what is
 done and what remains; then merge everything into `main` even though the work is
@@ -98,12 +98,15 @@ has **not been launched** with these changes.
      corrected; still missing are the new `onefile` and `history` flags and the new
      modules and process control.
    - `docs/architecture/overview.md`: new crates, process control, no installer in the
-     repository, macOS bundle.
+     repository, macOS bundle; drop the stale "Known debt" lines saying the MCP server
+     ignores cancellation (done 2026-09-05, Q37) and that 7z/RAR bundles cannot be
+     reopened.
    - `docs/architecture/invariants.md`: check the wording about the System module and I7.
    - `docs/__arch__/ROADMAP.md`: status lines (S14: Q44 reversed, macOS).
-   - `docs/__arch__/open-questions.md`: record the owner decisions of 2026-11-29 (process
-     control, five modules, no binaries in the repository — reverses Q44; auto-update
-     held); update Q48 (signing secret names) and Q54 (reading RAR/7z).
+   - `docs/__arch__/open-questions.md`: **done 2026-11-29** — the owner decisions are
+     recorded, Q44/Q46/Q48/Q54 updated, §6–§7 below became Q61–Q67, and every open
+     question carries a recommendation. Q22 there must be settled before the rule-module
+     updates below.
    - `.ai/project/10-project-map.md` (new crates), `12-domain-rules.md` (System module is
      no longer read-only; actions only through `VerifiedTarget`),
      `15-command-reference.md` (macOS, signing, `CODEPACK_TAURI_CONFIG`); add
