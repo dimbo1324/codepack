@@ -4,68 +4,75 @@
 > system changes: a new crate, a new layer, a new operational job. The engineering history
 > is in the git log.
 
-**Last revised:** 2026-11-29 · **Version:** 2.2.0
+**Last revised:** 2026-11-29 · **Version:** 2.2.0, with unreleased changes
+(the product was named codepack until 2026-11-29; see the changelog)
 **Platforms:** Windows 10/11, macOS and Linux — the quality gate runs on all three.
-`cargo xtask package` produces an NSIS installer on Windows and `.deb`/`.rpm`/`.AppImage`
-on Linux, each with a `SHA256SUMS.txt`. Linux packages are installed and run in clean
-`ubuntu:24.04`, `debian:12` and `fedora:41` containers before they ship. There is no
-macOS bundle, and nothing is code-signed yet.
+`cargo xtask package` produces an NSIS installer on Windows, `.deb`/`.rpm`/`.AppImage` on
+Linux and a `.dmg` on macOS, each with a `SHA256SUMS.txt`. Linux packages are installed
+and run in clean `ubuntu:24.04`, `debian:12` and `fedora:41` containers before they ship.
+The macOS leg of the release workflow has never run, so the `.dmg` is untried on a real
+Mac. Nothing is code-signed yet; the release workflow signs the Windows and macOS files
+only when the signing secrets exist. The repository holds no installer binary.
 
 ## The shape of the system
 
 ```text
-codepack-core            domain types, config, paths, cancellation, time, classification
+homedeck-core            domain types, config, paths, cancellation, time, classification
    ↑
-codepack-scanner  codepack-security  codepack-diff  codepack-storage  codepack-tokens
-codepack-reports  codepack-archive   codepack-sanitize
+homedeck-scanner  homedeck-security  homedeck-diff  homedeck-storage  homedeck-tokens
+homedeck-reports  homedeck-archive   homedeck-sanitize
+homedeck-system   homedeck-disk      homedeck-environment (→ homedeck-security)
    ↑
-codepack-engine          the eight-step export pipeline, and the single-file export
+homedeck-engine          the eight-step export pipeline, and the single-file export
    ↑                ↑
-codepack-cli      apps/desktop (Tauri + React)  ──→  codepack-system (processes, ports)
+homedeck-cli      apps/desktop (Tauri + React)  ──→  system, disk, environment
    ↑        ↖      ↗
-codepack mcp   codepack-ai, codepack-ai-api (stage S13)
+homedeck mcp   homedeck-ai, homedeck-ai-api (stage S13)
 ```
 
 Dependencies point strictly downward with no cycles. The two front ends sit **side by
-side** over the engine — the desktop app calls `codepack-engine` directly and never
+side** over the engine — the desktop app calls `homedeck-engine` directly and never
 shells out to the CLI. The MCP server is a third *surface*, not a third front end: it
-lives inside `codepack-cli` and calls that binary's own command builders, so an agent and
-a person cannot get different answers about the same project. No `codepack-*` crate knows
+lives inside `homedeck-cli` and calls that binary's own command builders, so an agent and
+a person cannot get different answers about the same project. No `homedeck-*` crate knows
 about Tauri or the frontend (invariant I8), so the core builds and tests headless.
 
 ## The crates
 
 | Crate | What it does |
 |---|---|
-| `codepack-core` | `Config` and its normalization, legacy settings migration, the six AI presets, `AppPaths`, `desktop_dir` (the default save location), `CancellationToken`, progress and log events, `safe_join`, text/binary classification, the civil-date algorithm, the `.codepack-allow` format. |
-| `codepack-scanner` | Walks the tree, applies ignore rules (base list, per-stack, `.exportignore`, user rules), detects the stack, builds the export plan. Symlinks are never followed (I7). |
-| `codepack-security` | Safe-export modes, secret redaction (plain or with stable per-secret labels), and the detector: provider signatures, entropy, a keyword cascade, URL and HTTP-auth credentials, risky-code shapes. An accuracy corpus test whose thresholds may never be lowered (I9). Emits SARIF 2.1.0. |
-| `codepack-diff` | Differential export and snapshots through `git2`; never needs a `git` binary. |
-| `codepack-storage` | SQLite: seven tables plus `schema_version`, numbered migrations, history, snapshots, findings, per-project retention. `journal_mode()` makes a WAL fallback observable (`codepack doctor`). |
-| `codepack-tokens` | Byte formatting preserved verbatim from the previous version (I4), token estimates, budget selection, and `ModelContextLimits`, which `--budget <model>` resolves through. |
-| `codepack-reports` | About thirty insight reports, `PROJECT_PROFILE.json`, `AI_CONTEXT/`, `AI_PROMPTS/`, the HTML dashboard, and the human-oriented project overview, onboarding guide and review checklist. |
-| `codepack-archive` | Archive building and restore. ZIP by default; 7z on request; RAR written by RARLAB's own `rar`/`Rar.exe` when it is installed. Splitting, set manifests, path-traversal-safe extraction bounded in size, depth and member count (I7). 7z and RAR bundles are write-only: `ArchiveFormat::ensure_reopenable` refuses to reopen them with a reason. |
-| `codepack-sanitize` | The sterile copy: comments stripped by tree-sitter parsers, code reformatted by a formatter found on `PATH`. Reuses the scanner's selection and the security crate's filter and redaction — never a second, less guarded path out. |
-| `codepack-engine` | The pipeline: plan → copy → structure → git → text dump → analytics → manifest → archive, cancellation checked inside each step's loops. `single_file` writes a whole project's readable source into one Markdown or text file. The activity log (`LogSink`, `LogLine`). |
-| `codepack-system` | Read-only lists of running processes and occupied ports (TCP/UDP, IPv4/IPv6, state, owning PID and process), read directly from OS interfaces: `/proc` on Linux, Win32 ToolHelp and IP Helper (`windows-sys`) on Windows, libproc on macOS. The one crate permitted `unsafe`, confined to its FFI modules with a `SAFETY` comment on every block. It lists sockets and never opens one. |
-| `codepack-ai` | Stage S13's offline half: a briefing file and a command for a coding agent already on the machine. No transport. |
-| `codepack-ai-api` | Stage S13's API path: `ask`, the OS credential store, the Anthropic client behind the `AiProvider` trait, TLS through `rustls` with roots from the OS store. **The only crate allowed to reach the network** (I1). |
+| `homedeck-core` | `Config` and its normalization, legacy settings migration, the six AI presets, `AppPaths`, `desktop_dir` (the default save location), `CancellationToken`, progress and log events, `safe_join`, text/binary classification, the civil-date algorithm, the `.homedeck-allow` format. |
+| `homedeck-scanner` | Walks the tree, applies ignore rules (base list, per-stack, `.exportignore`, user rules), detects the stack, builds the export plan. Symlinks are never followed (I7). |
+| `homedeck-security` | Safe-export modes, secret redaction (plain or with stable per-secret labels), command-line redaction for the autostart listing, and the detector: provider signatures, entropy, a keyword cascade, URL and HTTP-auth credentials, risky-code shapes. An accuracy corpus test whose thresholds may never be lowered (I9). Emits SARIF 2.1.0. |
+| `homedeck-diff` | Differential export and snapshots through `git2`; never needs a `git` binary. |
+| `homedeck-storage` | SQLite: seven tables plus `schema_version`, numbered migrations, history, snapshots, findings, per-project retention. `journal_mode()` makes a WAL fallback observable (`homedeck doctor`). |
+| `homedeck-tokens` | Byte formatting preserved verbatim from the previous version (I4), token estimates, budget selection, and `ModelContextLimits`, which `--budget <model>` resolves through. |
+| `homedeck-reports` | About thirty insight reports, `PROJECT_PROFILE.json`, `AI_CONTEXT/`, `AI_PROMPTS/`, the HTML dashboard, and the human-oriented project overview, onboarding guide and review checklist (`REVIEW_CHECKLIST.md` names a changed file as `path:line`, the first changed line, when the diff supplied one). |
+| `homedeck-archive` | Archive building and restore. ZIP by default; 7z on request; RAR written by RARLAB's own `rar`/`Rar.exe` when it is installed. Splitting, set manifests, path-traversal-safe extraction bounded in size, depth and member count (I7). ZIP, 7z and RAR bundles are all read back through one validated extractor that refuses links, duplicate names and encrypted archives; RAR needs the same tool installed. |
+| `homedeck-sanitize` | The sterile copy: comments stripped by tree-sitter parsers, code reformatted by a formatter found on `PATH`. Reuses the scanner's selection and the security crate's filter and redaction — never a second, less guarded path out. |
+| `homedeck-engine` | The pipeline: plan → copy → structure → git → text dump → analytics → manifest → archive, cancellation checked inside each step's loops. `single_file` writes a whole project's readable source into one Markdown or text file: a plan that writes nothing, a tree, a split by token limit, a scope (all, uncommitted, since the last export), per-file overrides and a clipboard rendering. The copy step opens each planned file without following a link. The activity log (`LogSink`, `LogLine`). |
+| `homedeck-system` | Running processes and occupied ports (TCP/UDP, IPv4/IPv6, state, owning PID and process), read directly from OS interfaces: `/proc` on Linux, Win32 ToolHelp and IP Helper (`windows-sys`) on Windows, libproc on macOS. Per-process CPU time, disk I/O counters and memory totals, and a `Sampler` for rates. **Process control**: lower or restore priority, suspend or resume, ask to close, kill, kill with children — only through `VerifiedTarget`, which holds a process handle (Windows) or a pidfd (Linux) for the exact PID and start time. `protection` refuses system and critical processes, homedeck's own family, other users' and unidentified ones; every action refuses when homedeck is elevated. A read-only autostart listing and disk volumes. The one crate permitted `unsafe`, confined to its FFI modules with a `SAFETY` comment on every block. It lists sockets and never opens one. |
+| `homedeck-disk` | A read-only usage scan: sizes per folder, the largest files, and reclaimable directories (`node_modules`, Rust and Maven `target`, Python environments and caches, Gradle and .NET output). Redirecting links are skipped; OneDrive cloud folders are walked. Depends on `homedeck-core` only. |
+| `homedeck-environment` | Developer tool versions, environment variables with secrets masked through `homedeck-security`, and `PATH` entries. Read-only. |
+| `homedeck-ai` | Stage S13's offline half: a briefing file and a command for a coding agent already on the machine. No transport. |
+| `homedeck-ai-api` | Stage S13's API path: `ask`, the OS credential store, the Anthropic client behind the `AiProvider` trait, TLS through `rustls` with roots from the OS store. **The only crate allowed to reach the network** (I1). |
 | `xtask` | Task runner and quality gate. |
 
 ## The front ends
 
-**`codepack-cli`** — the `codepack` binary: `export`, `preview`, `scan`, `verify`,
-`explain`, `onefile`, `sanitize`, `handoff`, `ask`, `key set|status|clear`, `init --hook`,
-`settings export|import`, `history`, `doctor`, `completions`, and `mcp`. Published
+**`homedeck-cli`** — the `homedeck` binary: `export`, `preview`, `scan`, `verify`,
+`explain`, `onefile` (`--tree`, `--split-tokens`, `--changed`, `--include`, `--exclude`, `--dry-run`), `sanitize`, `handoff`, `ask`, `key set|status|clear`, `init --hook`,
+`settings export|import`, `history` (`--compare BASE TARGET`), `doctor`, `completions`, and `mcp`. Published
 contracts, each in its own module with its own tests:
 
 - **Exit codes** `0` success, `1` error, `2` bad arguments, `3` critical secrets found. A
   real failure always outranks "secrets found".
 - **`--json`** carries `schema_version` and a `command` discriminator with a flattened
   payload. Machine output is the only thing on stdout; progress and errors go to stderr.
-- **Configuration** resolves defaults → global settings → `.codepack.toml` → flags, the
+- **Configuration** resolves defaults → global settings → `.homedeck.toml` (the old
+  `.codepack.toml` and `.codepack-allow` are still read) → flags, the
   narrower scope winning; a preset applies just before the flags. An unknown key in
-  `.codepack.toml` is an error.
+  `.homedeck.toml` is an error.
 
 `scan` forces safe mode to `full` (it answers "are there secrets in this project", not "is
 my bundle clean"), reads the working tree, the index (`--staged`) or the history
@@ -74,21 +81,29 @@ my bundle clean"), reads the working tree, the index (`--staged`) or the history
 `--out`, `onefile` writes to the user's Desktop and `export` to the project's parent
 folder.
 
-**`codepack mcp`** — the Model Context Protocol over stdin/stdout (JSON-RPC 2.0, one
-message per line) with four tools: `codepack_preview`, `codepack_scan`, `codepack_explain`,
-`codepack_export`. stdio only; a failed tool answers with `isError` inside a successful
+**`homedeck mcp`** — the Model Context Protocol over stdin/stdout (JSON-RPC 2.0, one
+message per line) with four tools: `homedeck_preview`, `homedeck_scan`, `homedeck_explain`,
+`homedeck_export`. stdio only; a failed tool answers with `isError` inside a successful
 result so the model can read the reason.
 
-**`apps/desktop`** — the Tauri shell (`codepack-desktop`) and a React 19 + TypeScript +
+**`apps/desktop`** — the Tauri shell (`homedeck-desktop`) and a React 19 + TypeScript +
 Vite + Tailwind CSS v4 frontend with zustand state and a vitest suite that `cargo xtask
 gate` runs. The app is a set of **modules** chosen from a switcher in the top bar; each
 module is a horizontal workspace of cards:
 
-- **Module 1 "Pack"** — the export product: project, settings, security, preview tree
-  with manual overrides, progress log, result (handoff, ask, bundle reports), history,
-  analytics, sterile copy.
-- **Module 2 "System"** — read-only lists of running processes and occupied ports from
-  `codepack-system`.
+- **Module 1 "Pack"** — the export product: project, settings (also per project), security,
+  preview tree with manual overrides, the single-file export (split, tree, scope, plan,
+  copy to clipboard — always redacted), progress log, result (handoff, ask, bundle
+  reports), history with a comparison of two runs, analytics, sterile copy.
+- **Module 2 "System"** — processes and ports from `homedeck-system`, with CPU and disk
+  columns, sparklines, "What is slowing my PC?", and an action menu where every action is
+  confirmed, with an undo strip. Processes the app suspends are kept in a journal
+  (`suspended.json` in the data folder) that is rewritten after every change; they are
+  resumed on window close, tray Quit and normal exit, on `SIGTERM`, `SIGINT` and `SIGHUP`
+  on Unix (`signals.rs`), and at the next start after a crash.
+- **Modules 3–5 "Disk", "Environment", "Autostart"** — read-only views over
+  `homedeck-disk`, `homedeck-environment` and the autostart listing. The modules other
+  than Pack load their slides on first use. `Alt`+`1`…`5` switch modules.
 
 Dark and light monochrome themes, the palette shifting slightly per module. The window
 fits the monitor it opens on and derives an interface scale from the work area until the
@@ -105,18 +120,19 @@ the API key crosses the IPC boundary inbound only.
 | Part | State |
 |---|---|
 | Quality gate (`cargo xtask gate`) | Format, clippy with warnings denied, tests, `cargo deny`, ignored-advisory review, frontend format/typecheck/lint/tests, the `scripts/` suite, agent-rule sync, report redaction, network isolation, installer artifact. Runs every section and reports all of them; writes `target/gate-logs/<timestamp>/` (summary, per-command logs, JUnit XML) and a `latest/` copy, keeping 20 runs. |
-| Network isolation | A gate step enforcing I1: only `codepack-ai-api` may declare an HTTP client, and only `codepack-cli` and `codepack-desktop` may depend on it. |
+| Network isolation | A gate step enforcing I1: only `homedeck-ai-api` may declare an HTTP client, and only `homedeck-cli` and `homedeck-desktop` may depend on it. |
 | Report redaction | A gate step: raw file content is reachable only through `text::read_text_unredacted`, and every caller is declared with a reason in `crates/xtask/src/report_redaction.rs`. |
 | Golden parity (`tests/golden/`) | References produced by running the archived previous implementation on three fixtures; regenerated by `cargo xtask golden`, never edited to pass. |
 | Machine paths in artifacts | `Config::disclose_absolute_paths`, off by default: artifacts carry the project's name instead of absolute paths. |
-| Activity log | A daily-rotating, redacted log (`LogLine` can only be built through the redactor) plus a separate `codepack-panics.log`; `codepack doctor --collect-logs DIR` copies it out with the home directory replaced by `<home>`. |
+| Activity log | A daily-rotating, redacted log (`LogLine` can only be built through the redactor) plus a separate `homedeck-panics.log`; `homedeck doctor --collect-logs DIR` copies it out with the home directory replaced by `<home>`. |
 | Extracted-bundle cache (desktop) | Under `AppPaths::data_dir()`, swept at startup by age (14 days) and total size (1024 MB). |
-| Packaging | `cargo xtask package`. Windows: NSIS, per-user install without elevation, a consent page the computer's owner must accept before installing, version metadata, `setup.exe`/`SETUP.txt` duplicated at the repository root and checked by the gate. Linux: `.deb`/`.rpm` (also carrying `/usr/bin/codepack`, its man page and bash/zsh/fish completions, the CLI cross-built in `debian:12`) and `.AppImage`. No executable packers; checksums beside every bundle. Brand icons in light and dark variants under `assets/brand/`. |
-| Releases | `release.yml` publishes a GitHub Release on a `v*` tag and attests every file with `actions/attest-build-provenance`. |
+| Packaging | `cargo xtask package`. Windows: NSIS, per-user install without elevation, a consent page the computer's owner must accept before installing, version metadata; the identifier is `dev.homedeck.desktop`, so it installs beside an old codepack. macOS: a `.dmg`. Linux: `.deb`/`.rpm` (also carrying `/usr/bin/homedeck`, its man page and bash/zsh/fish completions, the CLI cross-built in `debian:12`) and `.AppImage`. No executable packers; checksums beside every bundle. Brand icons in light and dark variants under `assets/brand/`. |
+| Releases | `release.yml` publishes a GitHub Release on a `v*` tag (Windows, Linux and a macOS `.dmg` leg) and attests every file with `actions/attest-build-provenance`; signing steps run only when their secrets exist. No auto-update, by decision. |
+| End-to-end tests | `apps/desktop/e2e`: a smoke suite that starts the real release binary and drives its window through `tauri-driver`. Outside the gate: locally on Windows through the `e2e-real-window` dev script, on Linux through `e2e-linux.yml` (written, not yet run on GitHub). No project can be opened from a test, so the export flow is not covered. |
 | CI | `ci.yml`: the gate on `ubuntu-latest`, `macos-latest` and `windows-latest` independently, with annotations naming each failing section and test; every action pinned by commit SHA, `persist-credentials: false`, `contents: read`. `package-linux.yml` (path-filtered) builds and installs the Linux packages. `perf-smoke-weekly.yml` runs the ignored 5k-vs-50k-file scaling test with a per-step breakdown, a 300 MiB scan test and the archive mid-file cancellation test. |
-| Project config (`.codepack.toml`) | TOML at the project root, all fields optional, overriding global settings. |
+| Project config (`.homedeck.toml`) | TOML at the project root, all fields optional, overriding global settings. A legacy `.codepack.toml` is still read. |
 | GitHub Action (`action.yml`) | A composite action running `scan` and emitting SARIF; builds from source. |
-| Dev scripts (`dev_tools_scripts_runner.py`, `scripts/`) | The cross-platform door to routine jobs: quality gate, formatting, dev run, installer, doctor, hooks, clean, selftest. |
+| Dev scripts (`dev_tools_scripts_runner.py`, `scripts/`) | The cross-platform door to routine jobs: quality gate, formatting, dev run, installer, doctor, hooks, clean, selftest, the real-window end-to-end run. |
 
 ## Known debt
 
@@ -124,8 +140,8 @@ the API key crosses the IPC boundary inbound only.
   end and a real TLS handshake with the endpoint is proven, but a question-and-answer
   round trip needs a real key, which no session building it had.
 - **A send cannot be cancelled** — `ureq` has no handle to interrupt a request in flight.
-- **The MCP server** handles one request at a time and ignores cancellation.
-- **7z and RAR bundles cannot be reopened** by `verify`, `handoff`, MCP or the desktop.
+- **The MCP server** handles one request at a time (cancellation is honoured: a cancelled
+  tool answers with what it finished).
 - **RAR needs RARLAB's tool installed**; without it RAR output is refused with install
   instructions.
 - Artifact localization is a pilot (one report and the text-dump header); the rest is English.
@@ -133,18 +149,30 @@ the API key crosses the IPC boundary inbound only.
 - A history scan stops at 500 commits and 8 MB per file version unless told otherwise;
   both limits are reported.
 - Archive splitting uses First-Fit, not First-Fit Decreasing.
-- On a line without a keyword, a provider signature and the entropy detector can both report.
 - A short word-like password is indistinguishable by shape from a host name outside a URL.
-- `codepack-reports` checks cancellation between reports, not inside each report.
-- Cancelling while one very large file is being packed into the export's archive
-  (`build_final_archives`) waits for that file; the sterile copy's packer (`pack_files`)
-  is interruptible inside a file (`tests/cancellation_mid_file.rs`).
-- The `codepack-desktop` binary in the Linux packages is built on `ubuntu-latest` and
+- `homedeck-reports` checks cancellation between reports, not inside each report.
+- Cancelling inside one large file interrupts the sterile copy's packer and the export's
+  ZIP and 7z writers.
+- The copy step opens a file without following a link (`O_NOFOLLOW`, or a reparse-point open
+  checked on the handle), so there is no longer a window in which a swapped-in link is
+  read. **A swapped parent directory is still not covered**: both flags apply to the last
+  path component only.
+- The `homedeck-desktop` binary in the Linux packages is built on `ubuntu-latest` and
   likely needs a newer glibc than Debian 12 has; the CLI is cross-built and does not.
 - The desktop opens a fresh SQLite connection per history command rather than sharing one;
   there is no two-process WAL contention test.
 - The copy step is sequential; whether parallelizing it pays off awaits the weekly
   performance numbers.
+- Process control: a failed suspend whose rollback also fails is not journalled, so exit
+  does not retry it; `Lower priority` on a
+  process that is already low is recorded as lowered, and undoing it raises it to normal.
+- Restoring a priority is normally refused on Linux and macOS, and a Windows resume
+  removes one suspension from every thread, including one homedeck did not add.
+- Nothing new has run on macOS (it type-checks); Linux ran `homedeck-system` in a
+  container. The Disk module refuses a link as its root; a `.7z` made by 7-Zip itself is
+  read, a folder entry inside a solid block may be refused.
+- The `last-export` scope in the desktop sees only exports recorded under the app's own
+  spelling of the project path, not runs recorded by the CLI.
 - Paths containing non-UTF-8 bytes or a literal backslash are excluded with a reason on
   Linux/macOS rather than exported.
 

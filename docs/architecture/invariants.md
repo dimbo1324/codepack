@@ -23,7 +23,7 @@ Same approach as the webview's isolation: not a convention, a mechanism
 
 Between 2026-09-06 and 2026-09-12 the check allowed **no** exception at all, which was a
 stronger statement than this invariant makes. That was possible only because S13's API
-path was unreachable: it had moved to `codepack-ai-api`, a crate the workspace excluded,
+path was unreachable: it had moved to `homedeck-ai-api`, a crate the workspace excluded,
 so the transport was in no binary, no `Cargo.lock` and no `cargo deny` graph (owner
 decision 2026-09-06, Q41 — the reason was cross-platform rather than tidiness, since
 `keyring` wants Secret Service on Linux and was compiled there for code no user could
@@ -33,11 +33,11 @@ reach).
 the exception named in the first paragraph is real again — and the check now enforces two
 things rather than one:
 
-- `codepack-ai-api` is the only crate that may declare a network client. Every other
+- `homedeck-ai-api` is the only crate that may declare a network client. Every other
   member is refused exactly as before.
-- Only `codepack-cli` and `codepack-desktop` may depend on it. This is the half that
+- Only `homedeck-cli` and `homedeck-desktop` may depend on it. This is the half that
   matters now that the transport is back in the product: a client reachable from
-  `codepack-engine` or a domain crate would sit *underneath* the pipeline, where every
+  `homedeck-engine` or a domain crate would sit *underneath* the pipeline, where every
   export passes through it and no user action gates it. Keeping it above the engine is
   what makes "only on an explicit user action" a property of the dependency graph instead
   of a promise in a doc comment.
@@ -47,7 +47,7 @@ gates sit in front of an actual request, and the first one is why a fresh instal
 still reaches no network at all: `Config::ai_api_enabled` is `false` by default, a bundle
 must be one the installation itself produced, and a bundle carrying critical findings is
 refused unless the user explicitly overrides. All three run in
-`codepack_ai_api::plan::SendPlan::check`, *before* the key is read — so a refused send is
+`homedeck_ai_api::plan::SendPlan::check`, *before* the key is read — so a refused send is
 not observed by the credential store, let alone by a provider.
 
 The checker subtracts `workspace.exclude` from the member globs, as cargo does. It did not,
@@ -64,22 +64,22 @@ All work happens on a copy in the staging directory.
 **Why.** People run this against their working project. Corrupting the source is
 unacceptable under any circumstances, cancellation and failure included.
 
-**How it is enforced (since 2026-09-06).** In `codepack_engine::run_export`, before the
+**How it is enforced (since 2026-09-06).** In `homedeck_engine::run_export`, before the
 pipeline computes a single path — the one layer both front ends go through. An output
 directory that resolves inside the source root fails with
 `EngineError::OutputInsideSource`.
 
-It used to be checked only in `codepack-cli`, which left the desktop shell — which calls
+It used to be checked only in `homedeck-cli`, which left the desktop shell — which calls
 the engine directly — free to stage a bundle inside the user's own working tree, pick it
 up as a source on the next run, and, with `keep_staging_folder = false`, recursively
 delete a directory inside their project.
 
 The comparison runs on a *prospective* path
-(`codepack_core::validate_destination_outside`): the destination is resolved through its
+(`homedeck_core::validate_destination_outside`): the destination is resolved through its
 longest existing ancestor rather than created first. A check that runs `create_dir_all`
 before refusing leaves a stray directory inside the source tree, which is this invariant
 broken by the code meant to hold it — the CLI did exactly that until this date. The same
-function now serves all three callers (engine, CLI `--out`, `codepack-sanitize`), where
+function now serves all three callers (engine, CLI `--out`, `homedeck-sanitize`), where
 the rule was previously written three times and behaved differently in each.
 
 ## I3. A secret never leaves the redactor
@@ -97,12 +97,12 @@ has the most surfaces of any of them and each was broken at least once:
   only through `text::read_text_unredacted`, and every report calling it must be declared
   there with a sentence saying why what it reads is safe. Adding the call without the
   entry fails the build.
-- `codepack_engine::LogLine` is constructible only through `LogLine::of`, which redacts —
+- `homedeck_engine::LogLine` is constructible only through `LogLine::of`, which redacts —
   the activity log cannot be written to except through the redactor.
 - The progress channel's `log`/`log_info` closures redact before sending. Until
   2026-09-07 they did not, and a secret reached the CLI's stderr and the desktop window
   live, in the clear. Any new consumer of that channel inherits the fix.
-- `crates/codepack-security/tests/i3_no_secret_leak.rs` asserts no serialized `Finding`
+- `crates/homedeck-security/tests/i3_no_secret_leak.rs` asserts no serialized `Finding`
   contains a substring of the original value, and `tests/utf8_boundaries.rs` proves the
   redactor does not panic — a panic mid-redaction leaves the caller holding the
   unredacted input.
@@ -115,7 +115,7 @@ additional metric alongside, never a replacement.
 **Why.** A direct owner decision (2026-07-22): bytes are what people read, and what
 tells you the real volume of data.
 
-**How it is enforced.** `codepack-tokens` owns the byte formatting, ported verbatim from
+**How it is enforced.** `homedeck-tokens` owns the byte formatting, ported verbatim from
 the previous implementation, and `tests/golden/` compares whole generated artifacts
 against that implementation's real recorded output. A byte figure that changed shape, or
 disappeared in favour of a token count, fails the comparison rather than being noticed by
@@ -147,40 +147,52 @@ complete.
 **How it is enforced.** Cancellation is checked inside each step's loops rather than only
 between steps, and the archive writers build into a staging file that is moved into place
 only once complete — a cancelled run leaves last week's archive exactly as it found it.
-Proven by `codepack-engine/tests/cancellation.rs`, and in `codepack-archive` by
+Proven by `homedeck-engine/tests/cancellation.rs`, and in `homedeck-archive` by
 `a_cancelled_run_leaves_no_half_written_archive_behind` and
-`a_failed_run_leaves_an_existing_archive_of_the_same_name_untouched`. One limit is known
-and documented rather than hidden: cancelling mid-copy of a single very large archive
-member does not interrupt that member, characterised by
-`tests/cancellation_mid_file.rs`.
+`a_failed_run_leaves_an_existing_archive_of_the_same_name_untouched`. Cancelling inside a
+single very large file interrupts it too: both archive writers read each member through a
+cancellable reader, and the export's ZIP and 7z writers and the sterile copy's packer are
+covered by `tests/cancellation_mid_file.rs` (an ignored test run by the weekly
+performance job).
 
-## I7. Walking and extraction are safe
+## I7. Walking, copying and extraction are safe
 
-Symlinks are never dereferenced while walking a tree. When extracting an archive, each
-member's target path is validated before anything is written (path-traversal safety).
+Symlinks are never dereferenced while walking a tree, and a planned file is opened
+without following a link. When extracting an archive, each member's target path is
+validated before anything is written (path-traversal safety).
 
 **Why.** Otherwise a specially crafted project or archive escapes the destination
 directory.
 
-**How it is enforced.** One primitive, `codepack_core::safe_join`, used by every path
+**How it is enforced.** One primitive, `homedeck_core::safe_join`, used by every path
 that resolves an outside-supplied path component — archive extraction and, since
-2026-09-07, `codepack init --hook`'s `core.hooksPath`. Symlinks are refused at the walk
-and never packed. `codepack-archive/tests/security.rs` feeds the extractor every
+2026-09-07, `homedeck init --hook`'s `core.hooksPath`. Symlinks are refused at the walk
+and never packed. The copy step does not leave a window between the walk and the read:
+it refuses a link standing where a file was planned, and the open itself does not follow
+one (`O_NOFOLLOW` on Unix; on Windows `FILE_FLAG_OPEN_REPARSE_POINT` followed by a check of
+the open handle), so a path swapped for a link after the check is refused rather than
+read (`crates/homedeck-engine/src/copy.rs`). One gap remains: both flags apply to the last
+path component only, so a *parent directory* swapped for a link is still resolved by the
+operating system. `homedeck-archive/tests/security.rs` feeds the extractor every
 malicious member shape and asserts nothing is written outside the destination; the
 symlink half is covered by `#[cfg(unix)]` tests that run on the macOS and Linux gate legs.
-Paths are compared with `Path::components`, never by splitting on a separator — a
+The System module's process actions follow the same shape: they are reachable only
+through `VerifiedTarget`, which holds a handle (Windows) or pidfd (Linux) opened for the
+exact PID and start time, so an action cannot land on a process that merely reuses the
+PID, and `homedeck-system` refuses protected processes and every action while homedeck runs
+elevated. Paths are compared with `Path::components`, never by splitting on a separator — a
 backslash is a path separator on Windows only, and that difference had already hidden one
 traversal defect for months (Q21).
 
 ## I8. The core does not depend on the interface
 
-No `codepack-*` crate depends on Tauri or on the frontend; the whole core builds and
+No `homedeck-*` crate depends on Tauri or on the frontend; the whole core builds and
 tests headless. Dependencies point strictly downward, and cycles are forbidden.
 
 **Why.** The CLI, automation and testability all rest on this — and mixing the layers is
 what made the previous version Windows-only.
 
-**How it is enforced.** Structurally: `codepack-desktop` is a workspace member that
+**How it is enforced.** Structurally: `homedeck-desktop` is a workspace member that
 depends on the crates, and no crate depends back. `cargo xtask gate` builds and tests the
 whole workspace headless on three runners, so a crate that grew a Tauri dependency would
 fail to build where no webview exists. The dependency direction itself is read
@@ -189,14 +201,14 @@ manifest — the same walk that enforces I1.
 
 ## I9. Detector quality thresholds are never lowered
 
-The precision/recall thresholds of `codepack-security`'s corpus test are not lowered to
+The precision/recall thresholds of `homedeck-security`'s corpus test are not lowered to
 make a build green. A drop in recall is a defect in the detector, not a reason to edit
 the test.
 
 **Why.** Secret detection is the product's central value; degrading it quietly is more
 dangerous than a red build.
 
-**How it is enforced.** `crates/codepack-security/tests/corpus.rs` scores every detector
+**How it is enforced.** `crates/homedeck-security/tests/corpus.rs` scores every detector
 against a labelled corpus of positives and negatives and asserts the metrics directly, so
 a regression fails the gate with the numbers in the message rather than needing someone
 to read a log. Its own module doc states the rule in the imperative — lowering a threshold
