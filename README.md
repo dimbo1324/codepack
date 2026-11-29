@@ -1,6 +1,10 @@
-# codepack
+# homedeck
 
-**Turn a source folder into a clean, safe snapshot you can hand to anyone.**
+*Formerly codepack.* The product was renamed on 2026-11-29; the old names it read are
+still understood (see [Upgrading from codepack](#upgrading-from-codepack)).
+
+**Turn a source folder into a clean, safe snapshot you can hand to anyone — and look after
+the computer it was made on.**
 
 Point it at a project and it produces an archive plus a set of reports fit to give to a
 colleague, a new joiner, a non-technical stakeholder, or a language model. The point is
@@ -14,7 +18,7 @@ Everything runs **locally**. Nothing is uploaded, ever.
 ## Contents
 
 - [What you get](#what-you-get)
-- [Install](#install)
+- [Install](#install) — [verify](#verify-a-download), [unsigned builds](#unsigned-builds), [updating](#updating), [from codepack](#upgrading-from-codepack)
 - [Quick start](#quick-start)
 - [Commands](#commands)
 - [Where output goes](#where-output-goes)
@@ -22,7 +26,8 @@ Everything runs **locally**. Nothing is uploaded, ever.
 - [Archive formats](#archive-formats)
 - [The whole project in one file](#the-whole-project-in-one-file)
 - [Sterile copy](#sterile-copy)
-- [The System module](#the-system-module)
+- [The desktop modules](#the-desktop-modules)
+- [The System module and process control](#the-system-module-and-process-control)
 - [Hand a bundle to a local agent](#hand-a-bundle-to-a-local-agent)
 - [Ask a model directly](#ask-a-model-directly)
 - [Let an agent ask for itself (MCP)](#let-an-agent-ask-for-itself-mcp)
@@ -42,12 +47,14 @@ Everything runs **locally**. Nothing is uploaded, ever.
 
 Two ways to use it, both over the same engine — neither is a wrapper around the other.
 
-**Desktop app.** A set of modules you switch between from the top bar, each laid out as a
-horizontal row of cards. **Pack** is the export product: pick a project, adjust settings
-and safety, review a preview tree where you can override what goes in and what stays out,
-watch the run, and open the result, history and analytics. **System** shows the processes
-running on this computer and the ports they occupy. Dark and light monochrome themes, each
-module with its own slight tint, folder watching, and a tray icon.
+**Desktop app.** A set of modules you switch between from the top bar (`Alt` `1` to
+`Alt` `5`), each laid out as a horizontal row of cards. **Pack** is the export product: pick
+a project, adjust settings and safety, review a preview tree where you can override what
+goes in and what stays out, watch the run, and open the result, history and analytics.
+**System** shows the processes running on this computer and the ports they occupy, and can
+act on a process. **Disk**, **Environment** and **Autostart** look at the machine and change
+nothing — see [The desktop modules](#the-desktop-modules). Dark and light monochrome themes,
+each module with its own slight tint, folder watching, and a tray icon.
 
 It opens at a size your monitor can actually show, and picks its interface scale to suit
 it — on a small or heavily scaled display that means starting zoomed out rather than
@@ -56,10 +63,10 @@ in the status bar; `Ctrl` `0` hands it back to the monitor. Whatever you choose 
 remembered, and a different monitor is measured afresh rather than inheriting a scale that
 suited the old one.
 
-**Command line** — the `codepack` binary. Fifteen commands plus the MCP server, a stable
+**Command line** — the `homedeck` binary. Fifteen commands plus the MCP server, a stable
 exit-code contract, and `--json` on everything.
 
-**MCP server** — `codepack mcp`, for a coding agent rather than a person. Same engine,
+**MCP server** — `homedeck mcp`, for a coding agent rather than a person. Same engine,
 same answers, spoken over a pipe.
 
 A finished export contains the selected source files, a directory structure report, git
@@ -73,33 +80,21 @@ a manifest describing all of it.
 
 ## Install
 
-> The main branch is ahead of the latest release. Process control, the Disk,
-> Environment and Autostart modules and the newer single-file options exist only in a
-> build from source.
+> The main branch is ahead of the latest release. Process control, the Disk, Environment
+> and Autostart modules, the newer `onefile` options and the rename to homedeck exist only
+> in a build from source until the next release. Releases up to 2.2.0 were published as
+> codepack.
 
 **Current release: 2.2.0** (2026-11-29). See [CHANGELOG.md](CHANGELOG.md).
 
 **Windows.** Download the installer from the latest
-[GitHub Release](https://github.com/dimbo1324/codepack/releases), or build it yourself
+[GitHub Release](https://github.com/dimbo1324/homedeck/releases), or build it yourself
 with `cargo xtask package` (below). The repository itself holds no binaries. The installer
-sets codepack up for the current user, with no administrator rights; before anything is
+sets homedeck up for the current user, with no administrator rights; before anything is
 installed it shows a consent page that the computer's owner must accept.
 
-Verify a downloaded file before running it (PowerShell), and compare against the
-Release's checksum file:
-
-```powershell
-Get-FileHash .\codepack_2.2.0_x64-setup.exe -Algorithm SHA256
-```
-
-The published installer is unsigned: SmartScreen will warn about an unknown publisher
-until code signing is in place.
-
-**If your antivirus flags it.** An unsigned installer from a small publisher sometimes
-trips heuristic scanners. codepack does not use executable packers, its binaries and
-installer carry version metadata, and every build publishes its checksums — compare the
-hash with the Release's checksum file before trusting a warning either way. Code signing
-removes most of these warnings.
+**macOS.** Download the `.dmg` from the Release, or build one with `cargo xtask package`.
+It has not been built or tried on a real Mac yet.
 
 **Linux**, and **building from source on any platform**:
 
@@ -108,50 +103,88 @@ cargo xtask package
 ```
 
 On Windows this produces the NSIS installer; on Linux, `.deb`, `.rpm` and an
-`.AppImage`; on macOS, a `.dmg`. Each lands under its own `target/release/bundle/<format>/`, with a
-`SHA256SUMS.txt` beside it. Verify the download before running it:
+`.AppImage`; on macOS, a `.dmg`. Each lands under its own `target/release/bundle/<format>/`,
+with a `SHA256SUMS.txt` beside it.
+
+The `.deb` and `.rpm` also install the CLI at `/usr/bin/homedeck`, its man page
+(`man homedeck`), and completions for bash, zsh and fish — everything the Quick start
+below runs. The NSIS installer, the `.dmg` and the AppImage do not; on Windows, macOS, or
+from the AppImage, build the CLI separately:
 
 ```bash
-sha256sum -c SHA256SUMS.txt
+cargo build --release -p homedeck-cli
 ```
 
-A local build is unsigned. The release workflow signs the Windows and macOS files only
-when the signing secrets exist, and there is no GPG signature on the `.deb`/`.rpm`. A
-checksum proves the file arrived intact, not who made it. There is no auto-update.
+### Verify a download
 
-Every tagged version is also published as a
-[GitHub Release](https://github.com/dimbo1324/codepack/releases), built by
-[`release.yml`](.github/workflows/release.yml) rather than on anyone's own machine, with
-each file carrying a build-provenance attestation
-(`actions/attest-build-provenance`) — verifiable proof of which workflow run and which
-commit produced it, which a checksum alone cannot give.
+Compare the file with the checksum file beside it in the Release:
 
-The macOS `.dmg` is new and has not been built or tried on a real Mac yet.
-
-The `.deb` and `.rpm` also install the CLI at `/usr/bin/codepack`, its man page
-(`man codepack`), and completions for bash, zsh and fish — everything the Quick start
-below runs. The NSIS installer and the AppImage do not; on Windows, macOS, or from the
-AppImage, build the CLI separately:
-
-```bash
-cargo build --release -p codepack-cli
+```powershell
+Get-FileHash .\homedeck_<version>_x64-setup.exe -Algorithm SHA256
 ```
 
-**If the window opens blank on Linux** (white or black, with the process otherwise
-running), this is a known WebKitGTK defect: the DMABUF renderer it has enabled since
-2.42 fails to draw on a noticeable share of configurations — proprietary NVIDIA drivers
-and some Wayland sessions and virtual machines most often — and it is the single most
-common Linux complaint about Tauri v2 applications in general, not something specific to
-this one. Work around it by setting one of these before launching, whichever your
-WebKitGTK build responds to:
+```bash
+sha256sum -c SHA256SUMS.txt        # macOS: shasum -a 256 -c SHA256SUMS.txt
+```
+
+A checksum proves the file arrived intact, not who made it. Every file in a Release is
+also built by [`release.yml`](.github/workflows/release.yml) rather than on anyone's own
+machine and carries a build-provenance attestation, which names the workflow run and the
+commit that produced it. With the [GitHub CLI](https://cli.github.com/):
 
 ```bash
-WEBKIT_DISABLE_DMABUF_RENDERER=1 codepack-desktop
+gh attestation verify <the downloaded file> --repo dimbo1324/homedeck
+```
+
+### Unsigned builds
+
+Nothing is code-signed yet, so each system warns once:
+
+- **Windows (SmartScreen):** choose **More info**, then **Run anyway**.
+- **macOS (Gatekeeper):** right-click the app and choose **Open**, or remove the
+  quarantine flag: `xattr -dr com.apple.quarantine /Applications/homedeck.app`. An
+  unsigned disk image may be reported as damaged on Apple Silicon; the same command
+  applies.
+
+**If your antivirus flags it.** An unsigned installer from a small publisher sometimes
+trips heuristic scanners. homedeck does not use executable packers, its binaries and
+installer carry version metadata, and every build publishes its checksums — compare the
+hash with the Release's checksum file before trusting a warning either way. Code signing
+removes most of these warnings.
+
+### Updating
+
+There is **no auto-update**, by decision: an updater would make the application reach the
+network, which only the opt-in `ask` command may do. To update, download the new release
+and install it over the old one; settings and history stay.
+
+### Upgrading from codepack
+
+The installer's identifier is now `dev.homedeck.desktop`, so it installs **beside** an old
+codepack rather than over it. Uninstall codepack afterwards. Your settings and history
+migrate automatically on the first start, and the old file names are still read:
+`.codepack.toml` and `.codepack-allow` in a project, and the `CODEPACK_RAR` environment
+variable. The command is now
+`homedeck`, the desktop binary `homedeck-desktop`, and the MCP tools `homedeck_preview`,
+`homedeck_scan`, `homedeck_explain` and `homedeck_export` — update your MCP client's
+configuration and any scripts that call the old names.
+
+### If the window opens blank on Linux
+
+White or black, with the process otherwise running: this is a known WebKitGTK defect.
+The DMABUF renderer it has enabled since 2.42 fails to draw on a noticeable share of
+configurations — proprietary NVIDIA drivers and some Wayland sessions and virtual
+machines most often — and it is the single most common Linux complaint about Tauri v2
+applications in general, not something specific to this one. Work around it by setting
+this before launching:
+
+```bash
+WEBKIT_DISABLE_DMABUF_RENDERER=1 homedeck-desktop
 # or, on older builds:
-WEBKIT_DISABLE_COMPOSITING_MODE=1 codepack-desktop
+WEBKIT_DISABLE_COMPOSITING_MODE=1 homedeck-desktop
 ```
 
-codepack does not set this for you: on an unaffected system DMABUF draws noticeably
+homedeck does not set this for you: on an unaffected system DMABUF draws noticeably
 faster, and disabling it for everyone to help a fraction would be a bad trade.
 
 ## Quick start
@@ -159,13 +192,13 @@ faster, and disabling it for everyone to help a fraction would be a bad trade.
 See what an export would include, without writing anything:
 
 ```bash
-codepack preview .
+homedeck preview .
 ```
 
 Then produce the bundle:
 
 ```bash
-codepack export . --preset "Claude Code" --out ../out
+homedeck export . --preset "Claude Code" --out ../out
 ```
 
 Six presets ship: `Claude Code`, `ChatGPT`, `Code Review`, `Security Audit`, an onboarding
@@ -177,14 +210,14 @@ A token budget can be a number or a **model name**, resolved through a built-in 
 can extend with your own file — no rebuild needed:
 
 ```bash
-codepack export . --budget Claude
-codepack export . --budget 200k
+homedeck export . --budget Claude
+homedeck export . --budget 200k
 ```
 
 If a file is missing from the bundle and you cannot see why:
 
 ```bash
-codepack explain src/main.rs
+homedeck explain src/main.rs
 ```
 
 It answers with one of four verdicts — included, excluded (naming the rule), not in the
@@ -208,7 +241,7 @@ success, because "it was excluded, here is why" is the explanation working.
 | `init --hook` | Install the pre-commit hook into this project |
 | `settings export\|import` | Move one configuration between machines, so a team exports alike |
 | `mcp` | Serve the Model Context Protocol on stdin/stdout, for a coding agent |
-| `history` | Previous runs |
+| `history` | Previous runs. `history --compare BASE TARGET` lists the files added, removed and modified between two successful exports of the same project, by the `#` numbers the list shows |
 | `doctor` | Environment diagnostics |
 | `completions <shell>` | A shell completion script |
 
@@ -218,16 +251,16 @@ found" — a run that broke never reports `3`, because that would tell your pipe
 scan result can be trusted when it cannot.
 
 **`--json`** works on every command. It carries a schema version, goes only to stdout, and
-leaves progress and errors on stderr, so `codepack export --json | jq` does not break on
+leaves progress and errors on stderr, so `homedeck export --json | jq` does not break on
 the first log line.
 
 ## Where output goes
 
-In the desktop app, and for `codepack onefile` without `--out`, results are saved to
+In the desktop app, and for `homedeck onefile` without `--out`, results are saved to
 **your Desktop** unless you choose another folder: the XDG desktop directory on Linux, `~/Desktop`, or the OneDrive
 Desktop on Windows when that is where your Desktop lives, falling back to your home
 directory. The desktop app asks the operating system for its Desktop folder first.
-`codepack export` without `--out` keeps writing beside the project (its parent folder), which
+`homedeck export` without `--out` keeps writing beside the project (its parent folder), which
 suits scripts and CI where there is no Desktop. Output is never written inside the project
 being exported — that is refused.
 
@@ -250,7 +283,7 @@ a team might work from beats an exact-on-Linux rule that would make the same pro
 behave differently depending on who exported it.
 
 **There is currently no way to override this for a same-named directory.**
-`.exportignore`'s `!`-negation and `.codepack.toml`'s `always_include_dirs` both rescue a
+`.exportignore`'s `!`-negation and `.homedeck.toml`'s `always_include_dirs` both rescue a
 file or a directory only from a *custom* exclusion rule — base-list and detected-stack
 pruning happens first, in the directory walk itself, before either mechanism is consulted
 at all (matching legacy's own `should_ignore_dir(...) or is_symlink` ordering). If a
@@ -261,25 +294,25 @@ question rather than something changed unasked.
 
 ## Archive formats
 
-ZIP by default, everywhere. 7z is available when you want smaller archives. codepack reads
+ZIP by default, everywhere. 7z is available when you want smaller archives. homedeck reads
 7z bundles back as it does ZIP ones (`verify`, `handoff`, the MCP server and the desktop
 app), through a stricter extractor that refuses links, duplicate names and encrypted
 archives. A 7z bundle carries no Unix file permissions on the files inside it, unlike
 ZIP.
 
-**RAR** is written by RARLAB's own `rar` (or `Rar.exe`, part of WinRAR), never by codepack
-itself: RAR's encoder is proprietary and the UnRAR licence forbids building one. codepack
-looks for the tool in this order — the `CODEPACK_RAR` environment variable, your `PATH`,
+**RAR** is written by RARLAB's own `rar` (or `Rar.exe`, part of WinRAR), never by homedeck
+itself: RAR's encoder is proprietary and the UnRAR licence forbids building one. homedeck
+looks for the tool in this order — the `HOMEDECK_RAR` environment variable, your `PATH`,
 then the standard install folders (`%ProgramFiles%\WinRAR`, `/usr/local/bin`, `/usr/bin`,
-`/opt/homebrew/bin`) — and `codepack doctor` shows what it found. Without the tool, RAR is
+`/opt/homebrew/bin`) — and `homedeck doctor` shows what it found. Without the tool, RAR is
 refused before anything is written, with instructions for installing it. Reading a `.rar`
 bundle back needs the same kind of tool; encrypted, split and RAR 4 archives are
 refused.
 
 ```bash
-codepack export . --archive-format 7z
-codepack export . --archive-format rar      # needs RARLAB's rar installed
-codepack sanitize --source . --archive ../clean.zip
+homedeck export . --archive-format 7z
+homedeck export . --archive-format rar      # needs RARLAB's rar installed
+homedeck sanitize --source . --archive ../clean.zip
 ```
 
 For `sanitize`, the file extension picks the container; `--archive-format` overrides it.
@@ -291,9 +324,11 @@ For pasting a project into a chat, or reading it top to bottom, `onefile` writes
 readable source file into a single document:
 
 ```bash
-codepack onefile .                                  # Markdown, on your Desktop
-codepack onefile . --out ../project.txt --format txt
-codepack onefile . --safe-mode balanced --paths absolute
+homedeck onefile .                                  # Markdown, on your Desktop
+homedeck onefile . --out ../project.txt --format txt
+homedeck onefile . --safe-mode balanced --paths absolute
+homedeck onefile . --tree --split-tokens 200k --dry-run
+homedeck onefile . --changed uncommitted --exclude docs/old.md
 ```
 
 - **Markdown** (the default) gives each file a `` ## `path` `` heading and a fenced block
@@ -303,6 +338,17 @@ codepack onefile . --safe-mode balanced --paths absolute
 - Safety modes: `safe` (the default) leaves out every sensitive file and redacts secrets;
   `balanced` leaves out credential files and redacts secrets; `full` includes everything,
   **unredacted** — only for a file that never leaves your machine.
+- `--tree` starts the document with a tree of the files it holds. `--dry-run` reports the
+  files, the size, a token estimate and the number of parts, and writes nothing.
+- `--split-tokens N` (`200000`, `200k` or `1M`) splits the output into
+  `<name>.part1.<ext>`, `<name>.part2.<ext>`, … of at most about `N` tokens each. A file is
+  never cut in half: one larger than the limit gets a part of its own, with a warning.
+- `--changed uncommitted` keeps only the files the repository sees as modified or
+  untracked; `--changed last-export` keeps those added or modified since the last
+  successful `export` of this project.
+- `--include PATH` and `--exclude PATH` (repeatable) override the selection for one file —
+  a bare file name matches that name in every folder. `--include` never overrides the
+  safety mode: a sensitive file stays out in `safe` mode.
 - Binary content is detected and skipped. The file is written to a `.partial` name and
   moved into place only when complete, and it is never written inside the project.
 
@@ -313,7 +359,7 @@ comments removed by real parsers (tree-sitter, never regular expressions) and th
 reformatted wherever a suitable formatter is found on your `PATH`.
 
 ```bash
-codepack sanitize --source . --archive ../project-sterile.zip
+homedeck sanitize --source . --archive ../project-sterile.zip
 ```
 
 `--out` is only needed if you also want the folder. With just `--archive`, the copy is made
@@ -321,21 +367,61 @@ in a temporary directory that cleans itself up, and one file is the whole result
 ask for both:
 
 ```bash
-codepack sanitize --source . --out ../sterile --archive ../project-sterile.zip
+homedeck sanitize --source . --out ../sterile --archive ../project-sterile.zip
 ```
 
 The archive contains exactly the files this run produced, plus
 `STERILE_COPY_REPORT.json`/`.md` — so whoever receives it gets the account of what was
 stripped, skipped and redacted alongside the code it describes.
 
-## The System module
+## The desktop modules
 
-The desktop app's second module, **System**, lists the processes running on this computer
-and the ports in use — TCP and UDP, IPv4 and IPv6, with each socket's state and the PID and
-name of the process that owns it. It is read-only: it shows, it does not stop or change
-anything. The lists are read straight from the operating system (`/proc` on Linux, the
-Win32 process and IP Helper interfaces on Windows, libproc on macOS), and reading them
-makes no network connection of any kind.
+Switch between them in the top bar or with `Alt` `1` to `Alt` `5`.
+
+| Module | What it does |
+|---|---|
+| **Pack** | The export product, and the single-file export with a copy-to-clipboard button. See the sections below. |
+| **System** | Processes and ports, with CPU, memory and disk columns, and actions on a process. See [below](#the-system-module-and-process-control). |
+| **Disk** | Where space went: folder sizes, the largest files, and folders that are build output you could reclaim (`node_modules`, a Rust or Maven `target`, Python virtual environments and caches, Gradle caches, .NET build output and similar). Read-only: it never deletes. A link chosen as the starting folder is refused. |
+| **Environment** | Developer tools found on this machine with their versions (each is run with its version option), environment variables with secret values masked, and the `PATH` entries. Read-only. |
+| **Autostart** | The programs that start with the system or at login, by the mechanism each operating system uses. Read-only, and command lines are redacted. |
+
+**The clipboard copy is always redacted, whatever the safe mode.** Pack's "copy to
+clipboard" puts a file's text on the clipboard with secrets replaced, even when the
+safe mode is `full`. Only a file that `onefile` or an export writes to disk in `full` mode
+is unredacted.
+
+## The System module and process control
+
+**System** lists the processes running on this computer and the ports in use — TCP and
+UDP, IPv4 and IPv6, with each socket's state and the PID and name of the process that owns
+it. The lists are read straight from the operating system (`/proc` on Linux, the Win32
+process and IP Helper interfaces on Windows, libproc on macOS), and reading them makes no
+network connection of any kind. Network traffic per process is not shown, because the
+operating systems do not give it without administrator rights; you see connection counts.
+
+It can also act on a process: lower or restore its priority, suspend or resume it, ask it to
+close, end it, or end it with its child processes. The rules are strict, because acting on
+the wrong process can hurt:
+
+- **Only confirmed actions.** Every action is confirmed in the interface, and acts only
+  through a verified target — a handle the application opened for the exact process (its
+  PID *and* its start time), so a process that exited and whose PID was reused is never
+  hit instead.
+- **Protected processes are refused.** The operating system's own and critical processes,
+  homedeck's own, other users' processes, and any process whose identity cannot be read.
+  A process that is not on that list can still be acted on, for example a desktop shell.
+- **Refused when homedeck runs as administrator or root.** An elevated application could
+  otherwise act on most of the machine. Run it as a normal user.
+- **Suspended processes are written to a journal** in the application's data folder and
+  resumed on a normal exit, on closing the window, from the tray Quit, on `SIGTERM`,
+  `SIGINT` or `SIGHUP`, and at the next start after a crash or a forced kill. A process
+  that is still suspended after all that can be resumed from the interface.
+- **A Windows resume removes one suspension from every thread** of the process, including
+  a suspension homedeck did not add — a process another tool suspended is resumed too.
+- **Restoring a lowered priority may be refused on Linux and macOS**, which do not let an
+  unprivileged process raise a priority it lowered. The interface says so instead of
+  failing silently; on Windows it works.
 
 ## Hand a bundle to a local agent
 
@@ -343,7 +429,7 @@ Claude Code and Codex run on your machine and read your filesystem, so there is 
 upload:
 
 ```bash
-codepack handoff ../out/myproject.zip --agent claude-code --question "Find the auth bugs"
+homedeck handoff ../out/myproject.zip --agent claude-code --question "Find the auth bugs"
 ```
 
 It writes `AI_HANDOFF.md` into the bundle — a briefing that says where to start and warns
@@ -357,12 +443,12 @@ all — that is `ask`, below, and it is a separate, deliberate act.
 ## Ask a model directly
 
 The other half of the same idea, for when the model is not on your machine. Off by
-default: until you switch it on, nothing in codepack can open a connection.
+default: until you switch it on, nothing in homedeck can open a connection.
 
 ```bash
-codepack key set                 # reads the key from stdin, never from a flag
-codepack ask ../out/myproject.zip --dry-run
-codepack ask ../out/myproject.zip -q "What are the biggest risks here?"
+homedeck key set                 # reads the key from stdin, never from a flag
+homedeck ask ../out/myproject.zip --dry-run
+homedeck ask ../out/myproject.zip -q "What are the biggest risks here?"
 ```
 
 `--dry-run` prints exactly what a send would include — how many context files, how large,
@@ -381,11 +467,11 @@ Three things have to be true before anything leaves:
   why nothing was sent.
 
 The key is read from stdin because an argument is visible to every other process on your
-machine and lands in your shell history, and neither is something codepack can clean up
+machine and lands in your shell history, and neither is something homedeck can clean up
 afterwards. Piping from a password manager is the intended shape:
 
 ```bash
-pass show anthropic | codepack key set
+pass show anthropic | homedeck key set
 ```
 
 In a terminal it will prompt instead — and tell you plainly that it cannot hide what you
@@ -397,14 +483,14 @@ the button does anything.
 ## Let an agent ask for itself (MCP)
 
 Handing a bundle over is a one-way gesture: the assistant reads what it was given, and
-when a file is missing it can only guess why. `codepack mcp` closes that loop — it speaks
+when a file is missing it can only guess why. `homedeck mcp` closes that loop — it speaks
 the Model Context Protocol over stdin/stdout, so an agent already running on your machine
 can ask the same questions you ask at the terminal.
 
 Point Claude Code at it:
 
 ```bash
-claude mcp add codepack -- codepack mcp
+claude mcp add homedeck -- homedeck mcp
 ```
 
 or, for any client that reads a JSON config:
@@ -412,7 +498,7 @@ or, for any client that reads a JSON config:
 ```json
 {
   "mcpServers": {
-    "codepack": { "command": "codepack", "args": ["mcp"] }
+    "homedeck": { "command": "homedeck", "args": ["mcp"] }
   }
 }
 ```
@@ -421,10 +507,10 @@ Four tools:
 
 | Tool | What the agent gets |
 |---|---|
-| `codepack_preview` | What an export would include and what it would drop, and why. Writes nothing |
-| `codepack_scan` | Secrets in the working tree, in the staged changes, or anywhere in the git history |
-| `codepack_explain` | Why one specific file is in or out — the question a bundle alone cannot answer |
-| `codepack_export` | The full pipeline. The only tool that writes anything, and it says so |
+| `homedeck_preview` | What an export would include and what it would drop, and why. Writes nothing |
+| `homedeck_scan` | Secrets in the working tree, in the staged changes, or anywhere in the git history |
+| `homedeck_explain` | Why one specific file is in or out — the question a bundle alone cannot answer |
+| `homedeck_export` | The full pipeline. The only tool that writes anything, and it says so |
 
 It is **stdio, not HTTP**: no port, no network client in the binary, nothing to expose.
 The tools call the same code the commands call, so an agent and a person cannot get
@@ -438,8 +524,8 @@ and those travel with every clone. This is the check that answers "was a secret 
 committed", which is the question rotation depends on:
 
 ```bash
-codepack scan --history
-codepack scan --history --since origin/main
+homedeck scan --history
+homedeck scan --history --since origin/main
 ```
 
 Each distinct version of each file is scanned once and every finding names the commit that
@@ -451,10 +537,11 @@ reported**, because a clean result over part of a history is not a clean history
 
 By default every secret is replaced with the same `<REDACTED>`, so a reader cannot tell
 whether two redacted values are one credential or two. Turn labels on and each distinct
-secret gets a stable name instead:
+secret gets a stable name instead. Labels apply to the text dump and the git reports; the
+security scan's JSON and SARIF keep the plain marker, since their format is a contract:
 
 ```toml
-# .codepack.toml
+# .homedeck.toml
 redaction_labels = true
 ```
 
@@ -472,22 +559,22 @@ what it always did.
 ## Pre-commit use
 
 ```bash
-codepack init --hook
+homedeck init --hook
 ```
 
-That installs a hook running `codepack scan --staged` on every commit. It honours
+That installs a hook running `homedeck scan --staged` on every commit. It honours
 `core.hooksPath`, refuses to overwrite a hook it did not write (`--force` overrides), and
-— if `codepack` is not installed on the machine running it — says so loudly on stderr and
+— if `homedeck` is not installed on the machine running it — says so loudly on stderr and
 lets the commit through rather than blocking a colleague over a tool they never chose.
 
 ```bash
-codepack scan --staged
+homedeck scan --staged
 ```
 
 This reads content **from the git index**, not from your working tree — a commit is built
 from the index, and the two diverge the moment a staged file is edited again.
 
-Findings you have reviewed and accepted go in a `.codepack-allow` file beside the project.
+Findings you have reviewed and accepted go in a `.homedeck-allow` file beside the project.
 The fingerprint is computed from the rule, the file, and the **already-redacted** message —
 the secret itself is never an input. Suppressed findings are still counted and printed, so
 they never disappear silently.
@@ -496,7 +583,7 @@ By default a commit is blocked only by a `critical` finding, which is the publis
 contract. Raise it when you want to:
 
 ```bash
-codepack scan --staged --fail-on high
+homedeck scan --staged --fail-on high
 ```
 
 ## In CI
@@ -504,7 +591,7 @@ codepack scan --staged --fail-on high
 `scan` writes SARIF 2.1.0, so findings can become code-scanning alerts:
 
 ```bash
-codepack scan --sarif codepack.sarif
+homedeck scan --sarif homedeck.sarif
 ```
 
 There is a ready-made GitHub Action in this repository:
@@ -521,7 +608,7 @@ jobs:
         with:
           fetch-depth: 0 # only needed for history scanning
           persist-credentials: false
-      - uses: dimbo1324/codepack@e782e85 # pin to a commit, not a moving branch
+      - uses: dimbo1324/homedeck@e782e85 # pin to a commit, not a moving branch
         with:
           history: "true"
           since: ${{ github.event.pull_request.base.ref }}
@@ -529,10 +616,10 @@ jobs:
       - uses: github/codeql-action/upload-sarif@v3
         if: always()
         with:
-          sarif_file: codepack.sarif
+          sarif_file: homedeck.sarif
 ```
 
-The action builds codepack from source on the runner: there are no signed release
+The action builds homedeck from source on the runner: there are no signed release
 binaries yet, and downloading an unsigned one would be the very thing this tool argues
 against. Pin every third-party action by commit SHA, not a moving tag (`@main`, `@v4`) —
 whoever owns that action's repository can repoint a tag at any time, and the next run
@@ -544,15 +631,15 @@ compromised.
 ## Logs
 
 Every run — from either the CLI or the desktop app — writes to a daily log file, kept
-alongside a separate `codepack-panics.log` that a crash writes to directly:
+alongside a separate `homedeck-panics.log` that a crash writes to directly:
 
 | Platform | Directory |
 |---|---|
-| Windows | `%LOCALAPPDATA%\codepack\logs\` |
-| macOS | `~/Library/Logs/codepack/` |
-| Linux | `$XDG_STATE_HOME/codepack/` (usually `~/.local/state/codepack/`) |
+| Windows | `%LOCALAPPDATA%\homedeck\logs\` |
+| macOS | `~/Library/Logs/homedeck/` |
+| Linux | `$XDG_STATE_HOME/homedeck/` (usually `~/.local/state/homedeck/`) |
 
-Lines are `INFO`/`WARN`/`ERROR` by default. Set `CODEPACK_LOG=debug` to also capture
+Lines are `INFO`/`WARN`/`ERROR` by default. Set `HOMEDECK_LOG=debug` to also capture
 `DEBUG` lines (per-file copy decisions, mainly) for one invocation, or turn on "Verbose
 activity log" in the desktop app's settings to keep it on. Files rotate past 50 MB, and
 old ones are deleted after 14 days or once the directory passes 200 MB — whichever
@@ -563,10 +650,10 @@ To attach the log to a bug report without also handing over your username or fol
 layout:
 
 ```bash
-codepack doctor --collect-logs ./codepack-logs
+homedeck doctor --collect-logs ./homedeck-logs
 ```
 
-This copies every file in the log directory into `./codepack-logs`, with your home
+This copies every file in the log directory into `./homedeck-logs`, with your home
 directory replaced by `<home>` in every line first.
 
 ## Guarantees
@@ -580,7 +667,7 @@ These are held by tests, not by promises in this file:
   `ask` refuses before it reads your bundle or touches your key.
 - **The source is immutable.** An export never writes inside the folder it reads — refused
   by the engine both front ends go through, before anything is created on disk.
-- **Secrets never reach what codepack writes.** Not a report, a log, the history, the
+- **Secrets never reach what homedeck writes.** Not a report, a log, the history, the
   database, an error message, or the text dump — never in the clear.
 - **Bundles do not name your machine.** `source_root` and the paths beside it carry the
   project's name, not `C:\Users\<you>\...`, so a bundle handed to somebody else discloses
@@ -593,9 +680,12 @@ These are held by tests, not by promises in this file:
   files. A live key inside an ordinary source file travels with that file — read the
   security report and the preview before handing a bundle to someone.
 - **Byte figures are preserved.** Token counts were added alongside, not instead.
-- **Symlinks are never followed** — while walking, while copying, and while reading a
-  bundle back — and extraction is path-traversal safe and bounded in size, depth and
-  member count.
+- **Symlinks are never followed** — while walking, while opening a file to copy it (the
+  open itself refuses a link, so a file swapped for one after the check is still not
+  read), and while reading a bundle back — and extraction is path-traversal safe and
+  bounded in size, depth and member count.
+- **Process control is gated.** The System module acts only on a process it has verified
+  by identity, never on a protected one, and not at all when homedeck runs elevated.
 
 The full registry, with the reasoning behind each one, is in
 [docs/architecture/invariants.md](docs/architecture/invariants.md).
@@ -620,7 +710,9 @@ pnpm desktop:dev                          # run the app with hot reload
 `cargo xtask gate` is the check that must pass: formatting, clippy with warnings denied,
 tests, dependency audit, frontend format/typecheck/lint and its vitest suite, the
 dev-script suite, agent-rule sync, report redaction, network isolation, and the installer
-artifact check. The desktop frontend is React 19 + TypeScript + Vite + Tailwind CSS v4.
+artifact check. A separate workflow, `e2e-linux.yml`, drives the real desktop window
+through `tauri-driver` (locally on Windows: the `e2e-real-window` dev script; the suite is
+in `apps/desktop/e2e`). The desktop frontend is React 19 + TypeScript + Vite + Tailwind CSS v4.
 
 Targets **Windows 10/11, macOS and Linux** — the gate runs on all three. `cargo xtask
 package` produces an NSIS `.exe` on Windows, `.deb`/`.rpm`/`.AppImage` on Linux and a
