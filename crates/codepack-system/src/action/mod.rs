@@ -131,7 +131,7 @@ impl VerifiedTarget {
 /// last. Protected processes and everything below them are left out; a protected `root`
 /// is an error. Each entry still has to pass [`verify_target`].
 pub fn process_tree(root: ProcessIdentity) -> Result<Vec<ProcessIdentity>, ActionError> {
-    guard::tree(root, HOST_RULES, crate::list_processes)
+    guard::tree(root, HOST_RULES, crate::list_processes, is_running)
 }
 
 /// Whether the process `identity` names is still running. `false` also when the OS will

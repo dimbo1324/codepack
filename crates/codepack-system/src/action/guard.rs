@@ -112,16 +112,22 @@ pub(crate) fn verify<P: PinnedProcess>(
     })
 }
 
+/// A listing can still show a process that has exited but not been reaped, so each
+/// entry is asked whether it is running.
 pub(crate) fn tree(
     root: ProcessIdentity,
     rules: &Rules,
     list: impl FnOnce() -> Result<Vec<ProcessInfo>, SystemError>,
+    is_running: impl Fn(ProcessIdentity) -> bool,
 ) -> Result<Vec<ProcessIdentity>, ActionError> {
     if rules.is_reserved(root.pid) {
         return Err(protected(root.pid, Protection::System));
     }
     let processes = list()?;
     let entry = actionable(&processes, root)?;
+    if !is_running(root) {
+        return Err(ActionError::NotFound { pid: root.pid });
+    }
     Ok(tree::descendants_first(&processes, entry)
         .into_iter()
         .filter_map(|process| {
@@ -130,6 +136,7 @@ pub(crate) fn tree(
                 started_at_ms: process.started_at_ms?,
             })
         })
+        .filter(|&identity| is_running(identity))
         .collect())
 }
 
@@ -237,7 +244,7 @@ mod tests {
                 || panic!("a reserved pid needs no listing"),
             );
             assert_eq!(code(result), "protected");
-            let tree = tree(identity, &WINDOWS_RULES, || panic!("no listing"));
+            let tree = tree(identity, &WINDOWS_RULES, || panic!("no listing"), |_| true);
             assert_eq!(tree.unwrap_err().code(), "protected");
         }
     }
@@ -333,7 +340,7 @@ mod tests {
         let mut guarded = entry(902, Some(1_002), Some(Protection::Own));
         guarded.parent_pid = Some(900);
         let listed = vec![root, child, guarded];
-        let identities = tree(TARGET, &LINUX_RULES, || Ok(listed)).unwrap();
+        let identities = tree(TARGET, &LINUX_RULES, || Ok(listed), |_| true).unwrap();
         let pids: Vec<_> = identities
             .iter()
             .map(|identity| (identity.pid, identity.started_at_ms))
@@ -342,14 +349,28 @@ mod tests {
     }
 
     #[test]
-    fn a_tree_refuses_a_wrong_or_protected_root() {
-        let reused = vec![entry(900, Some(5), None)];
-        let result = tree(TARGET, &LINUX_RULES, || Ok(reused));
-        assert_eq!(result.unwrap_err().code(), "identity_changed");
-        let own = vec![entry(900, Some(1_000), Some(Protection::Own))];
-        let result = tree(TARGET, &LINUX_RULES, || Ok(own));
-        assert_eq!(result.unwrap_err().code(), "protected");
-        let result = tree(TARGET, &LINUX_RULES, || Ok(Vec::new()));
+    fn a_tree_leaves_out_what_has_exited() {
+        let mut zombie = entry(901, Some(1_001), None);
+        zombie.parent_pid = Some(900);
+        let listed = vec![entry(900, Some(1_000), None), zombie];
+        let running = |identity: ProcessIdentity| identity.pid == 900;
+        let identities = tree(TARGET, &LINUX_RULES, || Ok(listed.clone()), running).unwrap();
+        assert_eq!(identities, [TARGET]);
+        let result = tree(TARGET, &LINUX_RULES, || Ok(listed), |_| false);
         assert_eq!(result.unwrap_err().code(), "not_found");
+    }
+
+    #[test]
+    fn a_tree_refuses_a_wrong_or_protected_root() {
+        let refused = |listed: Vec<ProcessInfo>| {
+            tree(TARGET, &LINUX_RULES, || Ok(listed), |_| true)
+                .unwrap_err()
+                .code()
+        };
+        let reused = vec![entry(900, Some(5), None)];
+        assert_eq!(refused(reused), "identity_changed");
+        let own = vec![entry(900, Some(1_000), Some(Protection::Own))];
+        assert_eq!(refused(own), "protected");
+        assert_eq!(refused(Vec::new()), "not_found");
     }
 }

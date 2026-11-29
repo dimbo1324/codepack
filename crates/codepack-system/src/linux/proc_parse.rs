@@ -5,7 +5,6 @@ const MILLIS_PER_SEC: u64 = 1_000;
 
 /// Indexes among the whitespace-separated fields that follow `(comm)` in
 /// `/proc/[pid]/stat`: field N of proc(5) is at N - 3, `state` being field 3.
-const STAT_STATE_INDEX: usize = 0;
 const STAT_PPID_INDEX: usize = 1;
 const STAT_FLAGS_INDEX: usize = 6;
 const STAT_USER_TICKS_INDEX: usize = 11;
@@ -18,13 +17,10 @@ const STAT_START_TICKS_INDEX: usize = 19;
 const KERNEL_THREAD_FLAG: u64 = 0x0020_0000;
 /// `kthreadd`, the parent of every kernel thread.
 const KTHREADD_PID: u32 = 2;
-/// Process states that mean it has exited: zombie and dead.
-const EXITED_STATES: [char; 3] = ['Z', 'X', 'x'];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct StatFields {
     pub(crate) name: String,
-    pub(crate) state: Option<char>,
     pub(crate) parent_pid: Option<u32>,
     flags: Option<u64>,
     user_ticks: Option<u64>,
@@ -36,11 +32,6 @@ pub(crate) struct StatFields {
 }
 
 impl StatFields {
-    pub(crate) fn has_exited(&self) -> bool {
-        self.state
-            .is_some_and(|state| EXITED_STATES.contains(&state))
-    }
-
     pub(crate) fn is_kernel_thread(&self, pid: u32) -> bool {
         pid == KTHREADD_PID
             || self.parent_pid == Some(KTHREADD_PID)
@@ -81,9 +72,6 @@ pub(crate) fn parse_stat(text: &str) -> Option<StatFields> {
     let number = |index: usize| rest.get(index).and_then(|field| field.parse::<u64>().ok());
     Some(StatFields {
         name,
-        state: rest
-            .get(STAT_STATE_INDEX)
-            .and_then(|field| field.chars().next()),
         parent_pid: number(STAT_PPID_INDEX)
             .and_then(|pid| u32::try_from(pid).ok())
             .filter(|&pid| pid != 0),
@@ -161,7 +149,6 @@ mod tests {
     fn stat_with_a_plain_name() {
         let fields = parse_stat(BASH).unwrap();
         assert_eq!(fields.name, "bash");
-        assert_eq!(fields.state, Some('S'));
         assert_eq!(fields.parent_pid, Some(1000));
         assert_eq!(fields.threads, Some(3));
         assert_eq!(fields.nice, Some(-5));
@@ -171,7 +158,6 @@ mod tests {
             fields.started_at_ms(1_700_000_000, 100),
             Some(1_700_000_001_000)
         );
-        assert!(!fields.has_exited());
         assert!(!fields.is_kernel_thread(1234));
     }
 
@@ -212,16 +198,6 @@ mod tests {
         assert!(parse_stat(child).unwrap().is_kernel_thread(51));
         let kthreadd = "2 (kthreadd) S 0 0 0 0 -1 0 0 0";
         assert!(parse_stat(kthreadd).unwrap().is_kernel_thread(2));
-    }
-
-    #[test]
-    fn zombies_have_exited() {
-        for state in ["Z", "X", "x"] {
-            let text = format!("5 (gone) {state} 1 5 5 0");
-            assert!(parse_stat(&text).unwrap().has_exited(), "{state}");
-        }
-        let stopped = "5 (held) T 1 5 5 0";
-        assert!(!parse_stat(stopped).unwrap().has_exited());
     }
 
     #[test]

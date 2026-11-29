@@ -72,7 +72,12 @@ fn exited(pidfd: &OwnedFd) -> io::Result<bool> {
     Ok(ready > 0)
 }
 
+/// A pidfd serves every action, so the action does not change how a process is held.
 pub(crate) fn pin(pid: u32, _action: ProcessAction) -> Result<Pinned, ActionError> {
+    hold(pid)
+}
+
+fn hold(pid: u32) -> Result<Pinned, ActionError> {
     let pidfd = pidfd_open(pid)?;
     let started_at_ms = read_stat(&process_dir(pid))
         .and_then(|stat| Clock::get().and_then(|clock| clock.started_at_ms(&stat)));
@@ -91,12 +96,12 @@ pub(crate) fn pin(pid: u32, _action: ProcessAction) -> Result<Pinned, ActionErro
     }
 }
 
+/// Asked of a pidfd rather than of the state in `stat`: that is the first thread's, which
+/// reads as a zombie while other threads are still running or still exiting.
 pub(crate) fn is_running(identity: ProcessIdentity) -> bool {
-    let Some(clock) = Clock::get() else {
-        return false;
-    };
-    read_stat(&process_dir(identity.pid)).is_some_and(|stat| {
-        !stat.has_exited() && clock.started_at_ms(&stat) == Some(identity.started_at_ms)
+    hold(identity.pid).is_ok_and(|process| {
+        process.started_at_ms == Some(identity.started_at_ms)
+            && matches!(process.has_exited(), Ok(false))
     })
 }
 

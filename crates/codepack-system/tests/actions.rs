@@ -116,8 +116,11 @@ fn a_direct_child_counts_as_codepacks_own() {
     assert_eq!(process_tree(identity).unwrap_err().code(), "protected");
     assert!(child.try_wait().unwrap().is_none(), "the child was touched");
     child.kill().unwrap();
-    child.wait().unwrap();
+    // Exited but not yet reaped: a zombie on Unix, a signalled handle on Windows.
     wait_until_gone(identity);
+    assert_eq!(refusal(identity, ProcessAction::Kill), "not_found");
+    child.wait().unwrap();
+    assert!(!is_running(identity));
     assert_eq!(refusal(identity, ProcessAction::Kill), "not_found");
 }
 
