@@ -103,3 +103,58 @@ fn doctor_collect_logs_copies_the_activity_log_an_export_just_wrote() {
         );
     }
 }
+
+#[test]
+fn history_compare_lists_what_changed_between_two_exports() {
+    let sandbox = Sandbox::new();
+    let project = sandbox.project().display().to_string();
+    let out = sandbox.out().display().to_string();
+    let export = || {
+        let output = sandbox.run(&["--json", "export", &project, "--out", &out]);
+        assert_eq!(code(&output), 0, "stderr:\n{}", stderr(&output));
+        let listed = json(&sandbox.run(&["--json", "history"]));
+        listed["runs"][0]["run_id"].as_i64().unwrap().to_string()
+    };
+    let base = export();
+    std::fs::remove_file(sandbox.project().join("requirements.txt")).unwrap();
+    std::fs::write(sandbox.project().join("src/main.py"), "print('bye')\n").unwrap();
+    std::fs::write(sandbox.project().join("src/new.py"), "x = 1\n").unwrap();
+    let target = export();
+
+    let output = sandbox.run(&["--json", "history", "--compare", &base, &target]);
+
+    assert_eq!(code(&output), 0, "stderr:\n{}", stderr(&output));
+    let report = json(&output);
+    assert_eq!(report["command"], "history_compare");
+    assert_eq!(report["base_run_id"].to_string(), base);
+    assert_eq!(report["target_run_id"].to_string(), target);
+    assert_eq!(
+        report["added"],
+        serde_json::json!([{ "path": "src/new.py", "size_bytes": 6 }])
+    );
+    assert_eq!(report["removed"][0]["path"], "requirements.txt");
+    assert_eq!(report["modified"][0]["path"], "src/main.py");
+    assert!(report["modified"][0]["old_size_bytes"].is_u64());
+    assert!(report["modified"][0]["new_size_bytes"].is_u64());
+    assert_eq!(report["unchanged_count"], 1);
+
+    let human = sandbox.run(&["history", "--compare", &base, &target]);
+    let text = stdout(&human);
+    assert!(
+        text.contains("1 added, 1 removed, 1 modified, 1 unchanged"),
+        "{text}"
+    );
+    assert!(text.contains("+ src/new.py"), "{text}");
+    assert!(text.contains("- requirements.txt"), "{text}");
+    assert!(text.contains("~ src/main.py"), "{text}");
+}
+
+#[test]
+fn history_compare_of_an_unknown_run_is_an_error_that_names_it() {
+    let sandbox = Sandbox::new();
+
+    let output = sandbox.run(&["history", "--compare", "41", "42"]);
+
+    assert_eq!(code(&output), 1);
+    assert!(stderr(&output).contains("#41"), "{}", stderr(&output));
+}

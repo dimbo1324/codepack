@@ -6,9 +6,19 @@
 //! how output is rendered, not what a command does, and a user should not have to
 //! remember which subcommands support it.
 
+mod onefile;
+mod scan;
+#[cfg(test)]
+mod tests;
+mod values;
+
 use std::path::PathBuf;
 
-use clap::{Args, Parser, Subcommand, ValueEnum};
+use clap::{Args, Parser, Subcommand};
+
+pub(crate) use onefile::{ChangedScope, OnefileArgs, OnefileFormat, OnefilePaths};
+pub(crate) use scan::{ScanArgs, SeverityArg};
+pub(crate) use values::{ArchiveFormat, DiffMode, SafeMode};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -316,119 +326,6 @@ pub(crate) struct PreviewArgs {
 }
 
 #[derive(Debug, Args)]
-pub(crate) struct ScanArgs {
-    #[command(flatten)]
-    pub project: ProjectArgs,
-
-    /// Scan only what is staged in git, reading the staged content itself.
-    ///
-    /// This is the pre-commit-hook mode: it answers "what is about to be committed",
-    /// which is not the same question as "what is in my working tree" once a staged
-    /// file has been edited again.
-    #[arg(long)]
-    pub staged: bool,
-
-    /// Scan the project's git history instead of its working tree.
-    ///
-    /// Deleting a credential from a file does not remove it from the commits that
-    /// carried it, and those travel with every clone. This is the mode that answers
-    /// "was a secret ever committed", which is the question rotation depends on.
-    #[arg(long, conflicts_with = "staged")]
-    pub history: bool,
-
-    /// With `--history`: exclude everything reachable from this ref, leaving "what has
-    /// been added since". Typically a base branch, in CI.
-    #[arg(long, value_name = "REF", requires = "history")]
-    pub since: Option<String>,
-
-    /// With `--history`: how many commits to walk, newest first. `0` walks all of them.
-    #[arg(long, value_name = "N", requires = "history")]
-    pub max_commits: Option<usize>,
-
-    /// Report only findings that are not already recorded in this baseline file.
-    ///
-    /// Distinct from `.codepack-allow`, which means "reviewed and accepted, here is
-    /// why". A baseline means only "already present when we started counting", which is
-    /// the question a team has on the day they adopt the tool: fail the build on the
-    /// next one, not on the four hundred that were here first.
-    #[arg(long, value_name = "FILE")]
-    pub baseline: Option<PathBuf>,
-
-    /// Record the current findings as a baseline in this file.
-    ///
-    /// Written from what survives the allowlist, so a finding that is already accepted
-    /// is not frozen a second time.
-    #[arg(long, value_name = "FILE")]
-    pub write_baseline: Option<PathBuf>,
-
-    /// Also write the findings as SARIF 2.1.0 to this file.
-    ///
-    /// The same writer the export pipeline uses, so a scan and an export describe a
-    /// finding identically. This is what makes `scan` usable in a code-scanning
-    /// pipeline that consumes SARIF.
-    #[arg(long, value_name = "FILE")]
-    pub sarif: Option<PathBuf>,
-
-    /// Lowest severity that should make this command exit with code 3.
-    ///
-    /// Defaults to `critical`, which is exactly the published contract; raising it is
-    /// opt-in. A staged `.env` is `critical` and always gated, while
-    /// `export API_KEY=…` in a shell script is `high` and is not — same secret,
-    /// different rule, and only the person running the gate can say whether that should
-    /// stop a commit.
-    #[arg(long, value_name = "SEVERITY", default_value = "critical")]
-    pub fail_on: SeverityArg,
-}
-
-/// Severity levels the scanner assigns, ordered from most to least severe.
-///
-/// An enum rather than a string so a typo is a usage error listing the valid values,
-/// not a threshold that silently means something else.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-#[value(rename_all = "lower")]
-pub(crate) enum SeverityArg {
-    Critical,
-    High,
-    Medium,
-    Low,
-}
-
-impl SeverityArg {
-    /// Rank, lower being more severe — the same ordering `codepack-security` sorts by.
-    pub(crate) fn rank(self) -> u8 {
-        match self {
-            Self::Critical => 0,
-            Self::High => 1,
-            Self::Medium => 2,
-            Self::Low => 3,
-        }
-    }
-
-    /// Whether a finding of `severity` reaches this threshold. An unrecognised severity
-    /// never gates: inventing a rank for a value this build does not know would be a
-    /// guess, and a guess that fails a pipeline is worse than one that does not.
-    pub(crate) fn is_reached_by(self, severity: &str) -> bool {
-        let rank = match severity {
-            "critical" => 0,
-            "high" => 1,
-            "medium" => 2,
-            "low" => 3,
-            _ => return false,
-        };
-        rank <= self.rank()
-    }
-
-    pub(crate) fn as_str(self) -> &'static str {
-        match self {
-            Self::Critical => "critical",
-            Self::High => "high",
-            Self::Medium => "medium",
-            Self::Low => "low",
-        }
-    }
-}
-
-#[derive(Debug, Args)]
 pub(crate) struct SanitizeArgs {
     /// Source project directory to read from. Never written to.
     #[arg(long)]
@@ -464,36 +361,6 @@ pub(crate) struct SanitizeArgs {
 }
 
 #[derive(Debug, Args)]
-pub(crate) struct OnefileArgs {
-    #[command(flatten)]
-    pub project: ProjectArgs,
-
-    /// File to write. Defaults to `<project>-source.<ext>` on the Desktop.
-    #[arg(long, value_name = "FILE")]
-    pub out: Option<PathBuf>,
-
-    /// Output format.
-    #[arg(long, value_enum, default_value_t = OnefileFormat::Md)]
-    pub format: OnefileFormat,
-
-    /// How each file's path is written.
-    #[arg(long, value_enum, default_value_t = OnefilePaths::Relative)]
-    pub paths: OnefilePaths,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub(crate) enum OnefileFormat {
-    Md,
-    Txt,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub(crate) enum OnefilePaths {
-    Relative,
-    Absolute,
-}
-
-#[derive(Debug, Args)]
 pub(crate) struct HistoryArgs {
     /// Show only runs for this project directory. Defaults to every project.
     #[arg(long)]
@@ -502,80 +369,17 @@ pub(crate) struct HistoryArgs {
     /// How many runs to show.
     #[arg(long, default_value_t = 20)]
     pub limit: usize,
-}
 
-/// Mirrors `codepack_core::config::valid_sets::SAFE_EXPORT_MODES`. Spelled out as an
-/// enum so `clap` rejects a bad value with a usage error (exit code 2) and lists the
-/// valid ones, rather than letting it reach `Config` normalization, which would quietly
-/// fall back to a default.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub(crate) enum SafeMode {
-    /// Exclude the most; safest to share.
-    Safe,
-    /// The default balance.
-    Balanced,
-    /// Exclude nothing on safety grounds.
-    Full,
-}
-
-impl SafeMode {
-    pub(crate) fn as_config_value(self) -> &'static str {
-        match self {
-            Self::Safe => "safe",
-            Self::Balanced => "balanced",
-            Self::Full => "full",
-        }
-    }
-}
-
-/// Mirrors `codepack_core::config::valid_sets::ARCHIVE_FORMATS`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub(crate) enum ArchiveFormat {
-    /// The default. What every earlier release produced.
-    Zip,
-    /// Smaller archives, at some cost in time. Needs nothing installed to write or to
-    /// read back; carries no Unix file permissions.
-    #[value(name = "7z")]
-    SevenZip,
-    /// Written, and read back, by an installed RAR tool (WinRAR's `Rar.exe`/`UnRAR.exe`,
-    /// or `rar`/`unrar` on Linux/macOS). Refused with instructions when none is
-    /// installed.
-    Rar,
-}
-
-impl ArchiveFormat {
-    pub(crate) fn as_config_value(self) -> &'static str {
-        match self {
-            Self::Zip => "zip",
-            Self::SevenZip => "7z",
-            Self::Rar => "rar",
-        }
-    }
-}
-
-/// Mirrors `codepack_core::config::valid_sets::DIFF_EXPORT_MODES`, for the same reason
-/// as [`SafeMode`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub(crate) enum DiffMode {
-    /// Every file the rules include.
-    All,
-    /// Only what changed since the last successful export.
-    LastExport,
-    /// Only what changed against a git ref.
-    GitRef,
-    /// Only what is uncommitted.
-    Uncommitted,
-}
-
-impl DiffMode {
-    pub(crate) fn as_config_value(self) -> &'static str {
-        match self {
-            Self::All => "all",
-            Self::LastExport => "last_export",
-            Self::GitRef => "git_ref",
-            Self::Uncommitted => "uncommitted",
-        }
-    }
+    /// Instead of listing runs, show which files were added, removed and modified from
+    /// run BASE to run TARGET. Takes the `#` numbers the list shows; both runs must be
+    /// successful exports of the same project.
+    #[arg(
+        long,
+        num_args = 2,
+        value_names = ["BASE", "TARGET"],
+        conflicts_with_all = ["path", "limit"]
+    )]
+    pub compare: Option<Vec<i64>>,
 }
 
 impl ProjectArgs {
@@ -592,128 +396,6 @@ impl ProjectArgs {
             archive_format: self
                 .archive_format
                 .map(|format| format.as_config_value().to_string()),
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use clap::CommandFactory;
-
-    #[test]
-    fn the_command_definition_is_internally_consistent() {
-        // clap's own audit: catches duplicate flags, bad defaults and broken value
-        // parsers at test time rather than at a user's first invocation.
-        Cli::command().debug_assert();
-    }
-
-    #[test]
-    fn every_command_roadmap_names_exists() {
-        for argv in [
-            vec!["codepack", "export", "."],
-            vec!["codepack", "preview", "."],
-            vec!["codepack", "scan", "."],
-            vec!["codepack", "history"],
-            vec!["codepack", "doctor"],
-            vec!["codepack", "sanitize", "--source", ".", "--out", "../out"],
-        ] {
-            assert!(
-                Cli::try_parse_from(&argv).is_ok(),
-                "failed to parse {argv:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn json_is_accepted_on_every_command_not_just_some() {
-        for argv in [
-            vec!["codepack", "--json", "export", "."],
-            vec!["codepack", "export", ".", "--json"],
-            vec!["codepack", "doctor", "--json"],
-            vec!["codepack", "history", "--json"],
-            vec![
-                "codepack", "sanitize", "--source", ".", "--out", "../out", "--json",
-            ],
-        ] {
-            assert!(
-                Cli::try_parse_from(&argv).is_ok(),
-                "failed to parse {argv:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn the_project_path_defaults_to_the_current_directory() {
-        let cli = Cli::try_parse_from(["codepack", "preview"]).unwrap();
-        match cli.command {
-            Command::Preview(args) => assert_eq!(args.project.path, PathBuf::from(".")),
-            other => panic!("expected preview, got {other:?}"),
-        }
-    }
-
-    #[test]
-    fn budget_units_are_parsed_by_the_argument_parser_itself() {
-        let cli = Cli::try_parse_from(["codepack", "export", ".", "--budget", "200k"]).unwrap();
-        match cli.command {
-            Command::Export(args) => assert_eq!(
-                args.project.budget,
-                Some(crate::settings::BudgetSpec::Tokens(200_000))
-            ),
-            other => panic!("expected export, got {other:?}"),
-        }
-    }
-
-    #[test]
-    fn an_invalid_enum_value_is_a_usage_error_not_a_silent_default() {
-        let error = Cli::try_parse_from(["codepack", "export", ".", "--safe-mode", "paranoid"])
-            .unwrap_err();
-        assert_eq!(error.exit_code(), crate::exit::BAD_ARGUMENTS);
-    }
-
-    /// A value that *looks* like a number but is not one stays a usage error. A value
-    /// that looks like nothing in particular is a model name now, so it is no longer
-    /// decidable at parse time — an unknown model is a resolution failure (exit 1),
-    /// reported by `settings`, not a usage error.
-    #[test]
-    fn a_malformed_numeric_budget_is_a_usage_error_too() {
-        let error =
-            Cli::try_parse_from(["codepack", "export", ".", "--budget", "12kb"]).unwrap_err();
-        assert_eq!(error.exit_code(), crate::exit::BAD_ARGUMENTS);
-    }
-
-    #[test]
-    fn a_model_name_budget_parses_and_is_resolved_later() {
-        let cli = Cli::try_parse_from(["codepack", "export", ".", "--budget", "Claude"]).unwrap();
-        match cli.command {
-            Command::Export(args) => assert_eq!(
-                args.project.budget,
-                Some(crate::settings::BudgetSpec::Model("Claude".to_string()))
-            ),
-            other => panic!("expected export, got {other:?}"),
-        }
-    }
-
-    #[test]
-    fn enum_values_map_to_exactly_what_config_expects() {
-        use codepack_core::config::{DIFF_EXPORT_MODES, SAFE_EXPORT_MODES};
-
-        for mode in [SafeMode::Safe, SafeMode::Balanced, SafeMode::Full] {
-            assert!(
-                SAFE_EXPORT_MODES.contains(&mode.as_config_value()),
-                "{mode:?} maps to a value Config does not accept"
-            );
-        }
-        for mode in [
-            DiffMode::All,
-            DiffMode::LastExport,
-            DiffMode::GitRef,
-            DiffMode::Uncommitted,
-        ] {
-            assert!(
-                DIFF_EXPORT_MODES.contains(&mode.as_config_value()),
-                "{mode:?} maps to a value Config does not accept"
-            );
         }
     }
 }

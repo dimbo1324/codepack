@@ -158,6 +158,12 @@ fn default_reason(verdict: &str) -> &'static str {
     }
 }
 
+/// The plan's spelling of a file a user named in any of the ways [`explain_file`]
+/// accepts. A path outside the project, or escaping it, is refused.
+pub fn plan_path(root: &Path, requested: &Path) -> Result<String> {
+    Ok(plan_spelling(&relative_to_project(root, requested)?))
+}
+
 /// Accepts an absolute path, a path relative to the project, or the backslash-joined
 /// form the plan itself stores — all three name the same file, and a user copying a
 /// path out of `manifest.json` should not have to translate it.

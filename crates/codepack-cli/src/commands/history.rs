@@ -1,6 +1,8 @@
-//! `codepack history` — what has been exported before.
+//! `codepack history` — what has been exported before, and what changed between two
+//! of those exports.
 
 use codepack_core::time::UtcDateTime;
+use codepack_engine::RunComparison;
 use serde::Serialize;
 
 use crate::cli::HistoryArgs;
@@ -40,6 +42,17 @@ pub(crate) struct HistoryEntry {
 
 pub(crate) fn run(args: &HistoryArgs, format: Format) -> Result<Outcome> {
     let conn = commands::open_history_db()?;
+
+    // clap holds `--compare` to exactly two values.
+    if let Some(&[base, target]) = args.compare.as_deref() {
+        let comparison = codepack_engine::compare_export_runs(&conn, base, target)?;
+        if format.is_json() {
+            output::emit_json("history_compare", &comparison)?;
+        } else {
+            print_comparison(&comparison);
+        }
+        return Ok(Outcome::Success);
+    }
 
     // A `--path` that has never been exported must read as "no runs", not as an error
     // and not as "every run": `find_or_create_project` would create a row as a side
@@ -131,5 +144,32 @@ fn print_human(report: &HistoryReport) {
         if let Some(path) = &entry.result_path {
             output::line(format!("        {path}"));
         }
+    }
+}
+
+fn print_comparison(comparison: &RunComparison) {
+    output::line(format!(
+        "Changes from run #{} to run #{}: {} added, {} removed, {} modified, {} unchanged",
+        comparison.base_run_id,
+        comparison.target_run_id,
+        comparison.added.len(),
+        comparison.removed.len(),
+        comparison.modified.len(),
+        comparison.unchanged_count
+    ));
+    let bytes = codepack_tokens::format_bytes;
+    for file in &comparison.added {
+        output::line(format!("  + {} ({})", file.path, bytes(file.size_bytes)));
+    }
+    for file in &comparison.removed {
+        output::line(format!("  - {} ({})", file.path, bytes(file.size_bytes)));
+    }
+    for file in &comparison.modified {
+        output::line(format!(
+            "  ~ {} ({} -> {})",
+            file.path,
+            bytes(file.old_size_bytes),
+            bytes(file.new_size_bytes)
+        ));
     }
 }
