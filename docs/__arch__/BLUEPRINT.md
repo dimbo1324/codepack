@@ -1,124 +1,115 @@
 # BLUEPRINT — Project Exporter Desktop (codepack)
 
-> **Единый документ-первоисточник (Single Source of Truth).**
-> Здесь собрано всё: что уже реализовано, что предлагается добавить и как это будет
-> устроено при переписывании на **Rust + Tauri**. Документ пишется для людей —
-> от нетехнического специалиста до senior-инженера — и одновременно как техническое
-> задание на новую реализацию.
+> **The product specification (single source of truth for intent).** What the previous
+> version does (Part A), what is added (Part B), and how the Rust + Tauri rewrite is
+> structured (Parts C–G). What is *actually built* lives in
+> `docs/architecture/overview.md`; what is done lives in `ROADMAP.md`.
 
-- **Продукт:** Project Exporter Desktop (кодовое имя репозитория — `codepack`)
-- **Текущая версия:** 1.0.1
-- **Текущий стек:** Python 3.11+ · PySide6 (Qt) · PyInstaller · Inno Setup · только Windows
-- **Целевой стек:** Rust (ядро) · Tauri (десктоп-оболочка) · веб-фронтенд · SQLite · кроссплатформенность (Windows / macOS / Linux)
-- **Дата ревизии документа:** 2026-07-22
-- **Статус:** рабочий блюпринт (living document)
+- **Product:** Project Exporter Desktop (repository codename and final name: `codepack`)
+- **Legacy version:** 1.0.1 — Python 3.11+ · PySide6 (Qt) · PyInstaller · Inno Setup · Windows only
+- **Target stack:** Rust core · Tauri desktop shell · web frontend · SQLite · Windows / macOS / Linux
+- **Written:** 2026-07-22 · **Translated to English:** 2026-11-28 (owner decision, Q52)
+- **Status:** living document; changes only when product intent changes, by owner agreement
 
 ---
 
-## 0. Как читать этот документ (карта для разных читателей)
+## 0. How to read this document
 
-Документ большой намеренно — он заменяет собой десяток разрозненных заметок.
-Не нужно читать всё подряд. Найдите свою роль:
-
-| Кто вы | Начните с разделов | Можно пропустить |
+| Reader | Start with | Can skip |
 |---|---|---|
-| **Нетехнический специалист / заказчик** | §1 Что это, §2 Сценарии, §3 Глоссарий | §D, §E, §C.3 |
-| **Начинающий программист** | §1–§3, §A (обзор), §B (что добавляем) | §E (математика) — по желанию |
-| **Fullstack / senior** | §A целиком, §B, §C, §D | — |
-| **Системный / ПО-архитектор** | §A.1, §C, §D, §F, §G | §3 глоссарий |
-| **Архитектор БД** | §A.11, §D целиком | §A.10 GUI |
-| **Математик / расчётчик** | §E целиком, §A.4, §A.8 | §A.10, §3 |
-| **Технический писатель** | §2, §3, §A.7, §B.9, приложения | §E |
+| Non-technical stakeholder | §1, §2, §3 | §C.3, §D, §E |
+| Junior developer | §1–§3, §A, §B | §E |
+| Full-stack / senior | §A, §B, §C, §D | — |
+| System / software architect | §A.1, §C, §D, §F, §G | §3 |
+| Database architect | §A.11, §D | §A.10 |
+| Mathematician / estimator | §E, §A.4, §A.8 | §A.10, §3 |
+| Technical writer | §2, §3, §A.7, §B.9, appendices | §E |
 
-Значок 💡 **«Простыми словами»** — короткое объяснение без жаргона.
-Значок ⚙️ — техническая деталь реализации.
-Значок 🎯 — предложение/новшество (ещё не реализовано).
-
----
-
-## 1. Что это за продукт (Vision)
-
-**Project Exporter Desktop** — настольное приложение, которое берёт папку с кодом проекта
-и превращает её в **чистый, безопасный и удобный «снимок» (snapshot)**: архив и набор
-отчётов, которые не стыдно и не опасно отдать кому-то на изучение.
-
-💡 **Простыми словами.** Представьте, что вам нужно показать свой проект другому человеку
-или искусственному интеллекту (ChatGPT, Claude, Codex). Просто заархивировать папку —
-плохо: туда попадут гигабайты служебных файлов (`node_modules`), а также **секреты** —
-пароли, ключи, токены. Это приложение автоматически:
-1. выбрасывает мусорные и тяжёлые папки;
-2. находит и **замазывает секреты** (пароли, ключи), чтобы они не утекли;
-3. собирает понятные отчёты о проекте (из чего он состоит, насколько «здоров», где риски);
-4. упаковывает всё в архив и/или готовит текст для вставки в чат с ИИ.
-
-Ключевая двойная аудитория результата:
-
-- **Машина (ИИ-ассистент).** Пакеты `AI_CONTEXT/`, `AI_PROMPTS/`, оценка размера в токенах,
-  пресеты под конкретные модели.
-- **Человек (программист, команда, джун, техлид, нетехнический специалист).** Отчёты
-  о структуре, здоровье, безопасности, зависимостях, архитектуре; HTML-дашборд;
-  человекочитаемые сводки.
-
-> **Принцип №1 — приватность.** Вся аналитика выполняется **локально, без сети**.
-> Ничего не отправляется наружу без явного действия пользователя.
-> **Принцип №2 — неизменность источника.** Исходная папка проекта **никогда** не
-> модифицируется; всё делается на копии.
+Markers: **Plain words** — a jargon-free explanation; **Impl.** — an implementation
+detail; **New** — a proposal that the legacy version did not have.
 
 ---
 
-## 2. Пользовательские сценарии (для кого и зачем)
+## 1. Vision
 
-| Персона | Задача | Что использует |
+**Project Exporter Desktop** takes a project folder and turns it into a **clean, safe,
+convenient snapshot**: an archive plus reports that are safe to hand to someone else.
+
+**Plain words.** Zipping a folder to show it to a person or an AI (ChatGPT, Claude,
+Codex) drags in gigabytes of build output (`node_modules`) and **secrets** — passwords,
+keys, tokens. The application automatically:
+
+1. drops junk and heavy directories;
+2. finds and **redacts secrets** so they do not leak;
+3. writes readable reports about the project (composition, health, risks);
+4. packs everything into an archive and/or prepares text to paste into an AI chat.
+
+Two audiences for the result:
+
+- **Machines (AI assistants):** `AI_CONTEXT/`, `AI_PROMPTS/`, token estimates, model presets.
+- **People (developers, teams, juniors, tech leads, non-technical stakeholders):**
+  structure, health, security, dependency and architecture reports; an HTML dashboard;
+  human-readable summaries.
+
+> **Principle 1 — privacy.** All analysis is **local, without network**. Nothing leaves
+> the machine without an explicit user action.
+> **Principle 2 — the source is immutable.** The project folder is **never** modified;
+> all work happens on a copy.
+
+---
+
+## 2. User scenarios
+
+| Persona | Task | Uses |
 |---|---|---|
-| **Соло-разработчик** | «Отдать проект в ChatGPT на ревью, не залив секреты» | Пресет ChatGPT, Safe mode, редактирование секретов, буфер обмена |
-| **Senior / техлид** | «Полный контекст в Claude для рефакторинга» | Пресет Claude Code, `ai_review`-профиль, Git-патч, dependency graph |
-| **Команда** | «Единые правила экспорта на всех» | `.exportignore`, профили, (🎯 проектный конфиг) |
-| **Аудитор безопасности** | «Найти секреты и опасные паттерны перед публикацией» | Security-профиль, SARIF, security scan, risk preview |
-| **Онбординг нового разработчика** | «Быстро понять незнакомый проект» | Онбординг-пресет, runbook, architecture map, key files |
-| **Нетехнический специалист** | «Понять, что это за проект и здоров ли он» | HTML-дашборд, health score, summary (🎯 человекочитаемый PDF-отчёт) |
-| **CI/автоматизация** | «Генерировать AI-контекст на каждый PR» | 🎯 CLI/headless-режим |
+| Solo developer | "Send the project to ChatGPT for review without leaking secrets" | ChatGPT preset, safe mode, redaction, clipboard |
+| Senior / tech lead | "Full context in Claude for a refactor" | Claude Code preset, `ai_review` profile, git patch, dependency graph |
+| Team | "One export policy for everyone" | `.exportignore`, profiles, (New) project config |
+| Security auditor | "Find secrets and risky patterns before publishing" | security profile, SARIF, security scan, risk preview |
+| New joiner | "Understand an unfamiliar project quickly" | onboarding preset, runbook, architecture map, key files |
+| Non-technical stakeholder | "What is this project and is it healthy?" | HTML dashboard, health score, summary, (New) readable overview |
+| CI / automation | "Generate AI context on every PR" | (New) CLI / headless mode |
 
 ---
 
-## 3. Глоссарий (для начинающих и нетехнических читателей)
+## 3. Glossary
 
-| Термин | Простое объяснение |
+| Term | Meaning |
 |---|---|
-| **Экспорт / снимок (snapshot)** | Готовый набор файлов и отчётов, созданный приложением из вашего проекта. |
-| **Дамп (text dump)** | Один большой текстовый файл, куда склеено содержимое всех текстовых файлов проекта. |
-| **Стек (stack)** | Технологии проекта: язык и инструменты (Node.js, Python, Go, Rust и т.д.). |
-| **Токен (token)** | Кусочек текста, которым «мыслит» ИИ (примерно 3–4 символа). У моделей есть лимит токенов. |
-| **Контекстное окно** | Сколько токенов ИИ может принять за раз (напр. 200 000). |
-| **Секрет (secret)** | Пароль, API-ключ, токен доступа, приватный ключ — то, что нельзя показывать посторонним. |
-| **Редактирование секретов (redaction)** | Замена секрета на `<REDACTED>`, чтобы он не утёк. |
-| **Staging (стейджинг)** | Временная папка, куда собирается копия перед упаковкой в архив. |
-| **Diff / дифференциальный экспорт** | Экспорт только того, что изменилось, а не всего проекта. |
-| **Git** | Система контроля версий: хранит историю изменений кода. |
-| **SARIF** | Стандартный формат отчёта о проблемах безопасности, понятный другим инструментам. |
-| **Манифест (manifest)** | Служебный JSON-файл с описанием того, что именно вошло в экспорт. |
-| **LOC** | Lines of Code — количество строк кода. |
-| **Health score** | Оценка «здоровья» проекта в баллах (архитектура, безопасность и т.д.). |
-| **Tauri** | Технология для настольных приложений: веб-интерфейс + быстрое ядро на Rust. |
-| **Crate** | Модуль/пакет в языке Rust (аналог библиотеки). |
+| Export / snapshot | The set of files and reports the application produces from a project. |
+| Text dump | One large text file concatenating every text file of the project. |
+| Stack | The project's technologies (Node.js, Python, Go, Rust, …). |
+| Token | A unit of text an AI works in (about 3–4 characters). Models have token limits. |
+| Context window | How many tokens a model accepts at once (e.g. 200,000). |
+| Secret | A password, API key, access token or private key. |
+| Redaction | Replacing a secret with `<REDACTED>`. |
+| Staging | A temporary folder where the copy is assembled before packing. |
+| Diff / differential export | Exporting only what changed. |
+| SARIF | A standard format for security findings that other tools read. |
+| Manifest | A JSON file describing exactly what went into the export. |
+| LOC | Lines of code. |
+| Health score | A points-based assessment of project health. |
+| Tauri | Desktop technology: web UI plus a Rust core. |
+| Crate | A Rust package/library. |
 
 ---
 
-# ЧАСТЬ A. ЧТО УЖЕ РЕАЛИЗОВАНО (текущая версия 1.0.1)
+# PART A. WHAT THE LEGACY VERSION DOES (1.0.1)
 
-## A.1 Архитектура (слои)
+## A.1 Architecture (layers)
 
-Приложение построено слоями. Ниже — карта каталогов `src/project_exporter_desktop/`.
+Directory map of `src/project_exporter_desktop/`:
 
 ```mermaid
 flowchart TD
-    subgraph GUI["gui/  — интерфейс (PySide6/Qt)"]
+    subgraph GUI["gui/ — interface (PySide6/Qt)"]
         MW[main_window.py]
         PAGES[pages/*: project, settings, security,\npreview, run, result, history, analytics]
-        WORK[workers.py — фоновые потоки]
+        WORK[workers.py — background threads]
         SIDE[components/sidebar.py]
     end
-    subgraph SERVICES["services/ — бизнес-логика"]
-        EXP[exporter.py — оркестратор 8 шагов]
+    subgraph SERVICES["services/ — business logic"]
+        EXP[exporter.py — 8-step orchestrator]
         COPY[copy_service.py]
         POLICY[export_policy.py]
         IGNORE[export_ignore.py]
@@ -133,16 +124,16 @@ flowchart TD
         PROMPT[prompt_builder.py]
         ANALYT[analytics_service.py]
     end
-    subgraph REPORTS["reports/ — генерация отчётов"]
+    subgraph REPORTS["reports/ — report generation"]
         STRUCT[structure_report.py]
         GITR[git_report.py]
         DUMP[text_dump_report.py]
         META[metadata.py]
-        INS[insights/* — ~30 аналитических модулей]
+        INS[insights/* — ~30 analysis modules]
     end
-    subgraph UTILS["utils/ — утилиты"]
+    subgraph UTILS["utils/"]
         PATHU[path_utils]
-        TEXTU[text_utils — редактирование секретов, чтение]
+        TEXTU[text_utils — redaction, reading]
         TOKU[token_counter]
         TIMEU[time_utils]
         INVU[inventory]
@@ -158,155 +149,143 @@ flowchart TD
     REPORTS -.-> CFG
 ```
 
-**Ключевая развязка:** GUI знает про `services`, но `services`/`reports` **не знают про GUI**.
-Связь с интерфейсом — только через `Queue[str]` (лог/прогресс) и `threading.Event` (отмена).
-Это делает всё ядро headless-совместимым — важно для будущего CLI и для порта на Rust.
+**Key decoupling:** the GUI knows `services`; `services`/`reports` **do not know the
+GUI**. The only link is a `Queue[str]` (log/progress) and a `threading.Event`
+(cancellation), which makes the core headless-capable — the basis for a CLI and the Rust port.
 
-⚙️ **Объём:** ~13 400 строк Python, ~85 модулей, 22 тестовых модуля.
+**Impl.** About 13,400 lines of Python, ~85 modules, 22 test modules.
 
 ---
 
-## A.2 Конвейер экспорта — 8 шагов (`services/exporter.py`)
+## A.2 The 8-step export pipeline (`services/exporter.py`)
 
-Сердце приложения — класс `ProjectExporter`, выполняющийся в фоновом потоке.
-Прогресс и логи идут через очередь; отмена — через `cancel_event`.
+`ProjectExporter` runs on a background thread; progress and logs go through a queue,
+cancellation through `cancel_event`.
 
 ```mermaid
 flowchart LR
-    S1["1. План экспорта\n(included/excluded, оценка размера)"] --> S2["2. Копирование\n(safe-фильтры, diff-набор)"]
-    S2 --> S3["3. Отчёт структуры\n(дерево каталогов)"]
-    S3 --> S4["4. Git-отчёт\n(status, коммиты, опц. патч)"]
-    S4 --> S5["5. Текстовый дамп\n(+ контекст разработчика в шапке)"]
-    S5 --> S6["6. Расширенная аналитика\n(~30 insight-отчётов)"]
+    S1["1. Export plan\n(included/excluded, size estimate)"] --> S2["2. Copy\n(safe filters, diff set)"]
+    S2 --> S3["3. Structure report\n(directory tree)"]
+    S3 --> S4["4. Git report\n(status, commits, opt. patch)"]
+    S4 --> S5["5. Text dump\n(+ developer context header)"]
+    S5 --> S6["6. Extended analytics\n(~30 insight reports)"]
     S6 --> S7["7. manifest.json + INDEX.md"]
-    S7 --> S8["8. Упаковка ZIP / набор ZIP"]
+    S7 --> S8["8. Pack ZIP / ZIP set"]
 ```
 
-Точная последовательность и побочные эффекты (по коду `run()`):
+Exact sequence and side effects (from `run()`):
 
-1. **Построение плана** (`build_export_plan`): обход дерева с учётом `IGNORED_DIR_NAMES`,
-   стек-исключений, `.exportignore`, diff-набора. Пишет `28_export_plan.json/.md`,
-   `29_export_comparison_report.md`. Логирует `included/excluded/estimated`.
-2. **Копирование** (`copy_project`): копия в `staging/<project>/…` с применением
-   safe-режима, diff/incremental-набора и пользовательских переопределений включения.
-   Символические ссылки пропускаются (защита от выхода за пределы).
-3. **Структура** (`write_structure_report`): PowerShell-подобное дерево скопированного проекта.
-4. **Git** (`write_git_report`): read-only снимок из **оригинала** (не копии) — status,
-   последние коммиты; опционально патч; с редактированием секретов.
-5. **Текстовый дамп** (`write_text_dump`): склейка всех текстовых файлов. Если задан
-   **контекст разработчика** — он вставляется в **начало** дампа отдельной шапкой.
-6. **Аналитика** (`write_project_insight_reports`): генерация insight-отчётов по профилю
-   (см. §A.7) + `AI_CONTEXT/`, `AI_PROMPTS/`, HTML-дашборд, `CUSTOM_PROMPT.md`.
-7. **Метаданные** (`write_manifest`, `write_index_md`): машиночитаемый и человекочитаемый
-   индексы того, что вошло в бандл.
-8. **Архивация** (`build_final_archives`): один ZIP или логически разбитый набор (см. §A.8).
-   Манифест обновляется до и после архивации через `pre_archive_hook`.
+1. **Plan** (`build_export_plan`): walk the tree honouring `IGNORED_DIR_NAMES`, stack
+   exclusions, `.exportignore` and the diff set. Writes `28_export_plan.json/.md` and
+   `29_export_comparison_report.md`; logs included/excluded/estimated.
+2. **Copy** (`copy_project`): copy to `staging/<project>/…` applying the safe mode, the
+   diff/incremental set and user include/exclude overrides. Symlinks are skipped.
+3. **Structure** (`write_structure_report`): a PowerShell-like tree of the copy.
+4. **Git** (`write_git_report`): a read-only snapshot of the **original** (not the copy) —
+   status, recent commits, optional patch, redacted.
+5. **Text dump** (`write_text_dump`): all text files concatenated. A configured
+   **developer context** is inserted at the **top** as its own header.
+6. **Analytics** (`write_project_insight_reports`): insight reports per profile (§A.7)
+   plus `AI_CONTEXT/`, `AI_PROMPTS/`, the HTML dashboard, `CUSTOM_PROMPT.md`.
+7. **Metadata** (`write_manifest`, `write_index_md`): machine- and human-readable indexes.
+8. **Archive** (`build_final_archives`): one ZIP or a logically split set (§A.8). The
+   manifest is refreshed before and after archiving through `pre_archive_hook`.
 
-**После пайплайна:**
-- запись в **историю экспортов** (снимок SHA-256 хэшей — только при успешном прогоне);
-- оценка размера итога в **токенах**;
-- удаление staging-папки (если не включено «сохранять staging»).
+**After the pipeline:** append to **export history** (a SHA-256 snapshot, successful runs
+only); estimate the result size in **tokens**; delete staging unless "keep staging" is on.
 
-⚙️ **Отмена в любой момент:** после каждого шага проверяется `cancel_event`. При отмене
-сохраняется то, что успело собраться, но история/снапшот-базлайн не перезаписываются.
+**Impl.** `cancel_event` is checked after each step. A cancelled run keeps what was
+produced but does not overwrite history or the snapshot baseline.
 
 ---
 
-## A.3 Модель конфигурации (`config.py`)
+## A.3 Configuration model (`config.py`)
 
-Все настройки хранятся в одном dataclass `Config`, сериализуемом в JSON
-(`~/.project_exporter_desktop.json`). Полный перечень полей:
+One `Config` dataclass serialized to JSON (`~/.project_exporter_desktop.json`):
 
-| Поле | Тип | По умолч. | Назначение |
+| Field | Type | Default | Purpose |
 |---|---|---|---|
-| `last_root` | str | `~` | Последняя выбранная папка проекта |
-| `text_file_size_limit_enabled` | bool | false | Включён ли лимит размера текстового файла |
-| `max_text_file_mb` | int | 5 | Порог размера текстового файла (МБ) |
-| `redact_secrets` | bool | true | Замазывать ли секреты |
-| `keep_staging_folder` | bool | false | Оставлять ли временную папку |
-| `include_project_in_zip` | bool | true | Класть ли копию проекта в ZIP |
-| `extra_ignored_dirs` | list | [] | Доп. исключаемые папки |
-| `export_profile` | str | `full` | Профиль экспорта (см. §A.7) |
-| `safe_export_mode` | str | `safe` | Режим безопасности: safe/balanced/full |
-| `zip_part_limit_mb` | int | 512 | Жёсткий лимит части архива |
-| `diff_export_mode` | str | `all` | Режим diff: all/last_export/git_ref/uncommitted |
-| `diff_base_ref` | str | `HEAD` | База для git-diff |
-| `diff_target_ref` | str | `""` | Цель для git-diff |
-| `include_git_patch` | bool | false | Включать ли git-патч |
-| `custom_excluded_files` | list | [] | Пользовательские исключения файлов |
-| `custom_excluded_extensions` | list | [] | Пользовательские исключения расширений |
-| `always_include_files` | list | [] | Всегда включать эти файлы |
-| `always_include_dirs` | list | [] | Всегда включать эти папки |
-| `incremental_export_enabled` | bool | false | Инкрементальный режим |
-| `developer_context` | str | `""` | Текст-задача, попадает в шапку AI-дампа |
-| `theme` | str | `system` | Тема: system/light/dark |
-| `watch_enabled` | bool | false | Watch-режим |
-| `watch_clipboard_auto_update` | bool | false | Авто-обновление буфера при изменениях |
-| `ui_zoom` | float | 1.0 | Масштаб интерфейса (0.7–1.5) |
-| `language` | str | `ru` | Язык интерфейса: ru/en |
-| `prompt_goals` | list | [architecture_review, bug_hunt, write_tests] | Цели для генерации промптов |
+| `last_root` | str | `~` | Last selected project folder |
+| `text_file_size_limit_enabled` | bool | false | Whether a text-file size limit applies |
+| `max_text_file_mb` | int | 5 | Text-file size threshold (MB) |
+| `redact_secrets` | bool | true | Redact secrets |
+| `keep_staging_folder` | bool | false | Keep the temporary folder |
+| `include_project_in_zip` | bool | true | Put the project copy in the ZIP |
+| `extra_ignored_dirs` | list | [] | Extra excluded directories |
+| `export_profile` | str | `full` | Export profile (§A.7) |
+| `safe_export_mode` | str | `safe` | Safety mode: safe/balanced/full |
+| `zip_part_limit_mb` | int | 512 | Hard archive part limit |
+| `diff_export_mode` | str | `all` | Diff mode: all/last_export/git_ref/uncommitted |
+| `diff_base_ref` | str | `HEAD` | Git diff base |
+| `diff_target_ref` | str | `""` | Git diff target |
+| `include_git_patch` | bool | false | Include a git patch |
+| `custom_excluded_files` | list | [] | User file exclusions |
+| `custom_excluded_extensions` | list | [] | User extension exclusions |
+| `always_include_files` | list | [] | Always include these files |
+| `always_include_dirs` | list | [] | Always include these directories |
+| `incremental_export_enabled` | bool | false | Incremental mode |
+| `developer_context` | str | `""` | Task text placed at the top of the AI dump |
+| `theme` | str | `system` | system/light/dark |
+| `watch_enabled` | bool | false | Watch mode |
+| `watch_clipboard_auto_update` | bool | false | Auto-refresh the clipboard on change |
+| `ui_zoom` | float | 1.0 | Interface scale (0.7–1.5) |
+| `language` | str | `ru` | Interface language: ru/en |
+| `prompt_goals` | list | [architecture_review, bug_hunt, write_tests] | Prompt-generation goals |
 
-⚙️ **Валидация/нормализация.** Все «сырые» значения проходят через `normalized_*`-методы,
-которые откатывают неизвестные значения к безопасным дефолтам. Есть **миграция legacy-настроек**
-(`_migrate_legacy_settings`). Настройки можно **экспортировать/импортировать** файлом.
-
-Второй файл — `~/.project_exporter_profiles.json` — пользовательские профили экспорта.
+**Impl.** Raw values pass through `normalized_*` methods that fall back to safe defaults
+for unknown values. Legacy settings are migrated (`_migrate_legacy_settings`). Settings
+can be exported/imported as a file. A second file, `~/.project_exporter_profiles.json`,
+holds user export profiles.
 
 ---
 
-## A.4 Система безопасности (ядро ценности)
+## A.4 Security (the core value)
 
-Три независимых механизма работают вместе.
+Three independent mechanisms.
 
-### A.4.1 Режимы безопасного экспорта (`export_policy.py`)
+### A.4.1 Safe export modes (`export_policy.py`)
 
-Решают, **какие файлы вообще не копировать**:
+Decide which files are **not copied at all**:
 
-| Режим | Что исключает |
+| Mode | Excludes |
 |---|---|
-| **safe** (строгий) | секреты, приватные ключи, локальные БД, дампы, архивы; суффиксы: `key,pem,p12,pfx,crt,cer,keystore,jks,db,sqlite,sqlite3,bak,dump,backup,7z,rar,tar,gz,xz,zip`; имена по «secret/credential/private» |
-| **balanced** | только жёсткие учётные данные и ключи (`.env`-файлы кроме примеров, суффиксы `key/pem/…,bak,dump,backup`) — больше конфигурации сохраняется |
-| **full** | ничего не фильтрует (только для приватных/локальных экспортов) |
+| **safe** (strict) | secrets, private keys, local databases, dumps, archives; suffixes `key,pem,p12,pfx,crt,cer,keystore,jks,db,sqlite,sqlite3,bak,dump,backup,7z,rar,tar,gz,xz,zip`; names matching secret/credential/private |
+| **balanced** | only hard credentials and keys (`.env` files except examples; suffixes `key/pem/…,bak,dump,backup`) — more configuration survives |
+| **full** | nothing (private/local exports only) |
 
-💡 `.env.example` и `.env.sample` считаются **безопасными** (это шаблоны без реальных значений)
-и не исключаются, тогда как реальный `.env` — исключается.
+`.env.example` and `.env.sample` are templates and **not** excluded; a real `.env` is.
 
-### A.4.2 Редактирование секретов в содержимом (`text_utils.redact_secrets`)
+### A.4.2 Content redaction (`text_utils.redact_secrets`)
 
-Даже если файл **включён** (например, конфиг), его строки прогоняются через regex и
-секреты заменяются на `<REDACTED>`. Действует и в ZIP-дампе, и в **буфере обмена**
-(быстрый путь не течёт). Паттерны (`constants.py`):
+Lines of included files pass through regexes and secrets become `<REDACTED>` — in the
+ZIP dump and on the **clipboard** fast path. Patterns (`constants.py`):
 
-- `API_KEY | SECRET | TOKEN | PASSWORD | PASS | PRIVATE_KEY` со значением после `:`/`=`;
-- `BEARER <token>` (≥16 символов).
+- `API_KEY | SECRET | TOKEN | PASSWORD | PASS | PRIVATE_KEY` with a value after `:`/`=`;
+- `BEARER <token>` (≥16 characters).
 
-### A.4.3 Эвристический сканер (`reports/insights/security.py`) — «Enhanced Security Scan v3»
+### A.4.3 Heuristic scanner (`reports/insights/security.py`) — "Enhanced Security Scan v3"
 
-Пишет человекочитаемый `.txt` + машиночитаемые `.json` и **`.sarif`**. Находит:
+Writes a human `.txt` plus machine `.json` and **`.sarif`**. Finds:
 
-- **Sensitive-looking files** — по именам/суффиксам (`.env`, `id_rsa`, `*.pem`, `credentials.json`…).
-- **Potential secret-like lines** с градацией уверенности:
-  - `critical` — строка вида `-----BEGIN … PRIVATE KEY-----`;
-  - `high` — совпадение с `SECRET_PATTERNS`;
-  - `medium` — присваивание секрет-подобному ключу;
-  - `low` — упоминание ключевого слова вне комментария.
-  - (самозащита: строки самого сканера с `SECRET_PATTERN` и т.п. игнорируются).
+- **Sensitive-looking files** by name/suffix (`.env`, `id_rsa`, `*.pem`, `credentials.json`…).
+- **Secret-like lines** with confidence levels: `critical` — `-----BEGIN … PRIVATE KEY-----`;
+  `high` — a `SECRET_PATTERNS` match; `medium` — assignment to a secret-like key; `low` —
+  a keyword outside a comment. The scanner ignores its own pattern-definition lines.
 - **Risky code patterns** — `eval()/exec()`, `subprocess(shell=True)`, `pickle.load`,
-  `yaml.load`, JS `eval`, `innerHTML=`, `document.write`, токены в `localStorage`.
+  `yaml.load`, JS `eval`, `innerHTML=`, `document.write`, tokens in `localStorage`.
 
-⚙️ SARIF-выход делает находки совместимыми с GitHub Code Scanning и другими SAST-инструментами.
+SARIF output makes findings usable in GitHub Code Scanning and other SAST tools.
 
-> **Честная оговорка (из самого отчёта):** это **эвристика**, не профессиональный
-> secret-scanner/SAST. Это ровно та область, которую §B.1 предлагает усилить.
+> **Honest caveat (from the report itself):** this is a **heuristic**, not a
+> professional secret scanner/SAST — exactly what §B.1 strengthens.
 
 ---
 
-## A.5 Определение стека (`stack_detector.py`)
+## A.5 Stack detection (`stack_detector.py`)
 
-По маркер-файлам в корне определяется технологический стек и **какие папки дополнительно
-исключать**. Правила:
+Marker files in the root determine the stack and **which extra directories to exclude**:
 
-| Стек | Маркеры | Исключаемые папки |
+| Stack | Markers | Excluded directories |
 |---|---|---|
 | Node.js | `package.json` | node_modules, .next, .nuxt, .turbo, .expo, out … |
 | Python | `requirements.txt`, `pyproject.toml`, `setup.py`, `Pipfile` | .venv, venv, __pycache__, .mypy_cache, .tox, *.egg-info … |
@@ -321,373 +300,338 @@ flowchart LR
 | iOS/Swift | `Package.swift`, `*.xcodeproj` | .build, DerivedData |
 | Android | `AndroidManifest.xml` | build, .gradle, .idea |
 
-⚙️ Может определяться **несколько стеков** (моно-репозиторий). Приоритетный — тот, у кого
-больше совпавших маркеров.
+**Impl.** Several stacks may match (monorepo); the primary one has the most matched markers.
 
 ---
 
-## A.6 Дифференциальный и инкрементальный экспорт (`diff_service.py`, `incremental.py`)
+## A.6 Differential and incremental export (`diff_service.py`, `incremental.py`)
 
-Позволяет отправлять ИИ **только изменения**, а не весь проект каждый раз.
-
-| Режим | Как определяет изменения |
+| Mode | How changes are determined |
 |---|---|
-| **all** | без фильтра — весь выбранный проект |
-| **last_export** | сравнение SHA-256 текущих файлов со **снимком последнего успешного экспорта** (из истории) |
+| **all** | no filter — the whole selected project |
+| **last_export** | SHA-256 of current files vs the **snapshot of the last successful export** |
 | **git_ref** | `git diff --name-status --find-renames <base>..HEAD` |
-| **uncommitted** | `git status --porcelain=v1 -z` (рабочее дерево + новые файлы) |
+| **uncommitted** | `git status --porcelain=v1 -z` (working tree + new files) |
 
-⚙️ **Снимок проекта** (`snapshot_project`) для каждого файла хранит `sha256`, `size`, `loc`,
-`mtime_ns`. Хэширование потоковое (чанки по 1 МБ) — память не растёт на больших файлах.
-Git-вывод парсится через NUL-разделитель (`-z`), чтобы не ломаться на пробелах в именах.
-Удалённые файлы фиксируются в манифесте, но, естественно, не копируются.
-
-Комбинирование наборов (в `exporter.combined_selected_paths`): пересечение diff- и
-incremental-наборов, затем поверх накладываются пользовательские force-include/-exclude.
+**Impl.** A snapshot (`snapshot_project`) stores `sha256`, `size`, `loc`, `mtime_ns` per
+file. Hashing streams in 1 MB chunks. Git output is parsed on NUL separators (`-z`).
+Deleted files are recorded in the manifest but not copied. Sets combine in
+`exporter.combined_selected_paths`: diff ∩ incremental, then user force-include/-exclude.
 
 ---
 
-## A.7 Аналитика — ~30 insight-отчётов (`reports/insights/`)
+## A.7 Analytics — ~30 insight reports (`reports/insights/`)
 
-Оркестратор (`orchestrator.py`) запускает набор «плагинов-отчётов». Каждый отчёт
-привязан к набору профилей и запускается, только если активный профиль в него входит
-(профиль `full` запускает всё). Профили и их назначение:
+`orchestrator.py` runs report plugins; each is bound to a set of profiles and runs only
+when the active profile is among them (`full` runs everything).
 
-| Профиль | Назначение |
+| Profile | Purpose |
 |---|---|
-| `quick` | краткий обзор, запуск, ключевые файлы, профиль проекта |
-| `full` | все отчёты и AI-контекст |
-| `ai_review` | всё для понимания проекта ИИ и безопасного изменения кода |
-| `security` | конфиг, зависимости, Git, качество кода, безопасность |
-| `minimal` | компактный обзор для лёгкой передачи |
+| `quick` | short overview, run instructions, key files, project profile |
+| `full` | every report and the AI context |
+| `ai_review` | everything for an AI to understand and safely change the code |
+| `security` | config, dependencies, git, code quality, security |
+| `minimal` | compact overview for light handoff |
 
-Полный каталог отчётов (из `REPORT_DESCRIPTIONS`):
+Report catalogue (`REPORT_DESCRIPTIONS`):
 
-| Файл | Что внутри |
+| File | Contents |
 |---|---|
-| `PROJECT_PROFILE.json` | Машиночитаемый «паспорт» проекта: стек, команды, точки входа, возможности, уровень риска |
-| `01_summary.txt` | Обзор: стек, счётчики языков, самые большие файлы |
-| `02_file_statistics.txt` | Файлы по расширениям, самые глубокие пути, пустые/подозрительные |
-| `03_dependencies.txt` | Зависимости из package.json/requirements/go.mod/Cargo.toml |
-| `04_scripts.txt` | npm/pnpm-скрипты, цели Makefile, Docker-команды |
-| `05_git_deep.txt` | Расширенный read-only Git (ветки, remotes, diff, ls-files) |
-| `06_security_scan.txt/.json/.sarif` | Сканер секретов и рискового кода (см. §A.4.3) |
-| `07_todo_fixme.txt` | Маркеры TODO/FIXME/HACK/XXX/DEPRECATED |
-| `08_code_metrics.txt` | LOC, доля комментариев, файлы >500/1000 строк |
-| `09_config.txt` | Найденные конфиг-файлы и чек-лист возможностей |
-| `10_docker.txt` | Карта сервисов Dockerfile/compose |
-| `11_routes_and_pages.txt` | Эвристическая карта UI: маршруты, страницы, компоненты |
-| `12_ai_context_pack.md` | Готовая сводка для вставки в ИИ |
-| `13_runbook.md` | Инструкции setup/run/test/Docker |
-| `14_dependency_graph.md/.mmd` | Граф внутренних импортов (Markdown + Mermaid) |
-| `15_architecture_report.md` | Слоистая карта архитектуры и точки расширения |
-| `16_key_files_report.md` | Ранжированные важнейшие файлы с обоснованием |
-| `17_code_quality_report.md` | Крупные файлы, длинные функции, дублирование |
-| `18_api_surface_report.md` | Кандидаты бэкенд-маршрутов и фронтенд HTTP-вызовов |
-| `19_frontend_report.md` | Компоненты, хуки, маршруты, сторы, формы |
-| `20_backend_report.md` | API, сервисы, модели, репозитории, миграции, задачи |
-| `21_git_timeline_report.md` | Недавние коммиты, контрибьюторы, churn файлов |
-| `22_project_health_report.md` | Health score: архитектура, безопасность, поддерживаемость, документация, AI-готовность |
-| `23_refactoring_opportunities.md` | Приоритизированные кандидаты на рефакторинг |
-| `24_architecture_map.md` | Карта слоёв + точки входа + Mermaid |
-| `25_large_files_report.md` | Инспектор больших файлов/папок |
-| `26_dependency_intelligence.md` | Пакетные менеджеры, lock-файлы, гигиена зависимостей |
-| `27_archive_plan.md` | План архива: один ZIP или логические части |
-| `28_export_plan.md` | План до копирования: включённое/исключённое, предупреждения |
-| `29_export_comparison_report.md` | Сравнение с предыдущим успешным экспортом |
-| `REPORT_DASHBOARD.html` | Локальный HTML-дашборд навигации по отчётам |
-| `AI_CONTEXT/` | Многофайловый контекст для ChatGPT/Codex |
-| `AI_PROMPTS/` | Готовые промпты: ревью, рефакторинг, безопасность, поиск багов |
+| `PROJECT_PROFILE.json` | Machine-readable project passport: stack, commands, entry points, capabilities, risk level |
+| `01_summary.txt` | Overview: stack, language counts, largest files |
+| `02_file_statistics.txt` | Files by extension, deepest paths, empty/suspicious files |
+| `03_dependencies.txt` | Dependencies from package.json/requirements/go.mod/Cargo.toml |
+| `04_scripts.txt` | npm/pnpm scripts, Makefile targets, Docker commands |
+| `05_git_deep.txt` | Extended read-only git (branches, remotes, diff, ls-files) |
+| `06_security_scan.txt/.json/.sarif` | Secret and risky-code scanner (§A.4.3) |
+| `07_todo_fixme.txt` | TODO/FIXME/HACK/XXX/DEPRECATED markers |
+| `08_code_metrics.txt` | LOC, comment ratio, files >500/1000 lines |
+| `09_config.txt` | Config files found and a capability checklist |
+| `10_docker.txt` | Dockerfile/compose service map |
+| `11_routes_and_pages.txt` | Heuristic UI map: routes, pages, components |
+| `12_ai_context_pack.md` | Ready summary to paste into an AI |
+| `13_runbook.md` | Setup/run/test/Docker instructions |
+| `14_dependency_graph.md/.mmd` | Internal import graph (Markdown + Mermaid) |
+| `15_architecture_report.md` | Layered architecture map and extension points |
+| `16_key_files_report.md` | Ranked most important files with reasons |
+| `17_code_quality_report.md` | Large files, long functions, duplication |
+| `18_api_surface_report.md` | Candidate backend routes and frontend HTTP calls |
+| `19_frontend_report.md` | Components, hooks, routes, stores, forms |
+| `20_backend_report.md` | APIs, services, models, repositories, migrations, jobs |
+| `21_git_timeline_report.md` | Recent commits, contributors, file churn |
+| `22_project_health_report.md` | Health score: architecture, security, maintainability, docs, AI readiness |
+| `23_refactoring_opportunities.md` | Prioritized refactoring candidates |
+| `24_architecture_map.md` | Layer map + entry points + Mermaid |
+| `25_large_files_report.md` | Large files/folders inspector |
+| `26_dependency_intelligence.md` | Package managers, lock files, dependency hygiene |
+| `27_archive_plan.md` | Archive plan: one ZIP or logical parts |
+| `28_export_plan.md` | Pre-copy plan: included/excluded, warnings |
+| `29_export_comparison_report.md` | Comparison with the previous successful export |
+| `REPORT_DASHBOARD.html` | Local HTML dashboard for navigating reports |
+| `AI_CONTEXT/` | Multi-file context for ChatGPT/Codex |
+| `AI_PROMPTS/` | Ready prompts: review, refactor, security, bug hunt |
 
-⚙️ **Отказоустойчивость:** падение одного отчёта не рушит экспорт — вместо него пишется
-`ERROR_<имя>.txt` с трейсбеком, остальные продолжают.
-⚙️ Каталог плагинов сериализуется в `REPORT_PLUGINS.json` — зачаток публичного плагинного API (см. §B.10).
+**Impl.** One failing report does not fail the export: `ERROR_<name>.txt` with the
+traceback is written instead. The plugin catalogue is serialized to `REPORT_PLUGINS.json`
+— the seed of a public plugin API (§B.10).
 
 ---
 
-## A.8 Архивация (`archive_service.py`)
+## A.8 Archiving (`archive_service.py`)
 
-- **Компрессия:** ZIP (`ZIP_DEFLATED`, уровень 6 — баланс скорость/размер).
-- **Жёсткий лимит части:** 512 МБ; **целевой размер** части: 500 МБ; резерв 8 МБ на
-  накладные расходы ZIP.
-- **Логическая группировка** (`classify_archive_group`): файлы раскладываются по группам
+- **Compression:** ZIP (`ZIP_DEFLATED`, level 6).
+- **Hard part limit:** 512 MB; **target part size:** 500 MB; 8 MB reserved for ZIP overhead.
+- **Logical grouping** (`classify_archive_group`): files are assigned to groups
   (`00_metadata`, `01_reports`, `02_ai_context`, `03_ai_prompts`, `20_tests`, `30_docs`,
   `40_python_source`, `41_frontend_source`, `42_backend_or_system_source`,
-  `50_config_and_locks`, `60_assets`, `70_data`, …), затем упаковываются частями по группам.
-- **Разбиение (split):** если оценка размера превышает целевой — набор ZIP-частей
-  `<bundle>_part_001_<группа>.zip`. Если даже одиночный ZIP после записи превысил лимит —
-  пересобирается частями.
-- **Восстановление:** для набора частей пишутся `ARCHIVE_SET_MANIFEST.json`,
-  `RESTORE_INSTRUCTIONS.md` и **`restore_archives.py`** — с защитой от path-traversal при распаковке.
+  `50_config_and_locks`, `60_assets`, `70_data`, …) and packed per group.
+- **Split:** when the estimate exceeds the target, a set of parts
+  `<bundle>_part_001_<group>.zip`. If even a single written ZIP exceeds the limit, it is
+  rebuilt as parts.
+- **Restore:** a part set gets `ARCHIVE_SET_MANIFEST.json`, `RESTORE_INSTRUCTIONS.md` and
+  **`restore_archives.py`**, path-traversal safe on extraction.
 
 ---
 
-## A.9 История экспортов и снапшоты (`export_history.py`)
+## A.9 Export history and snapshots (`export_history.py`)
 
-Каждый успешный (и отменённый — с пометкой) экспорт добавляет запись:
-время, имя проекта, корень, профиль, safe-режим, diff-режим, результат, список архивов,
-краткую статистику копирования, **оценку токенов**, полный **снимок SHA-256** и его статистику.
-
-Снимок служит базлайном для режима `last_export`. Отменённые/ошибочные прогоны **не**
-перезаписывают базлайн. Страница «История» в GUI позволяет просматривать и сравнивать снимки.
-
----
-
-## A.10 Графический интерфейс (`gui/`)
-
-- **Мастер из 8 страниц:** Проект → Настройки → Безопасность → Предпросмотр → Журнал →
-  Результат → История → Аналитика (боковая навигация).
-- **Предпросмотр** — дерево файлов со статусами *included / excluded / warning*;
-  пользователь может вручную включать/исключать файлы (переопределения).
-- **Фоновая работа** (`workers.py`) — экспорт в отдельном потоке, стрим прогресса/лога,
-  кнопка отмены.
-- **Системный трей** — быстрый экспорт, открыть, выход.
-- **Watch-режим** — слежение за изменениями проекта, опц. авто-обновление буфера обмена.
-- **Темы** — светлая/тёмная/системная.
-- **Масштаб UI** — Ctrl +/−/0 (в т.ч. numpad), сохраняется; шорткаты привязаны к пунктам
-  меню «Вид» и переживают смену языка.
-- **Двуязычие RU/EN** (`i18n.py`) — переключение без перезапуска; охватывает меню, метки,
-  кнопки, диалоги, стандартные Yes/No/OK, фильтры файловых диалогов, сообщения валидации,
-  историю, шапки clipboard-дампа.
-
-> ⚠️ **Важное ограничение (по README):** содержимое **отчётов** и строки **прогресса лога**
-> всегда на русском — это артефакты пайплайна, а не элементы интерфейса. См. §B.6.
+Every successful (and, flagged, cancelled) export appends a record: time, project name,
+root, profile, safe mode, diff mode, result, archive list, copy statistics, **token
+estimate**, the full **SHA-256 snapshot** and its statistics. The snapshot is the
+baseline for `last_export`; cancelled/failed runs **do not** overwrite it. The History
+page browses and compares snapshots.
 
 ---
 
-## A.11 Хранилище данных (текущее состояние)
+## A.10 Graphical interface (`gui/`)
 
-💾 Сейчас **нет базы данных** — всё в плоских файлах:
+- **8-page wizard:** Project → Settings → Security → Preview → Log → Result → History →
+  Analytics (side navigation).
+- **Preview:** a file tree with *included / excluded / warning* states and manual overrides.
+- **Background work** (`workers.py`): export on a separate thread, streamed progress/log, cancel.
+- **System tray:** quick export, open, quit.
+- **Watch mode:** watch the project, optionally auto-refresh the clipboard.
+- **Themes:** light/dark/system.
+- **UI zoom:** Ctrl +/−/0 (numpad too), persisted; shortcuts bound to the View menu and
+  surviving a language switch.
+- **RU/EN** (`i18n.py`) switchable without restart: menus, labels, buttons, dialogs,
+  standard Yes/No/OK, file-dialog filters, validation messages, history, clipboard headers.
 
-| Данные | Где | Формат |
+> **Limitation:** report **contents** and **log progress lines** are always Russian —
+> pipeline artifacts, not interface elements. See §B.6.
+
+---
+
+## A.11 Data storage (legacy)
+
+No database — flat files:
+
+| Data | Where | Format |
 |---|---|---|
-| Настройки приложения | `~/.project_exporter_desktop.json` | JSON (dataclass `Config`) |
-| Профили экспорта | `~/.project_exporter_profiles.json` | JSON |
-| История экспортов + снапшоты | файл истории | JSON (список записей) |
-| Логи | `%LOCALAPPDATA%\ProjectExporterDesktop\logs` | текст |
-| Артефакты экспорта | Рабочий стол / выбранная папка | ZIP + отчёты |
+| Settings | `~/.project_exporter_desktop.json` | JSON (`Config`) |
+| Export profiles | `~/.project_exporter_profiles.json` | JSON |
+| History + snapshots | history file | JSON (list of records) |
+| Logs | `%LOCALAPPDATA%\ProjectExporterDesktop\logs` | text |
+| Export artifacts | Desktop / chosen folder | ZIP + reports |
 
-**Проблемы такого подхода** (мотивация для §D): история со снапшотами SHA-256 растёт
-линейно и целиком читается/пишется как один JSON; нет индексов, транзакций, частичных
-запросов; конкурентный доступ не защищён. При переписывании — переход на **SQLite** (§D).
+**Problems** (motivation for §D): history with SHA-256 snapshots grows linearly and is
+read/written whole as one JSON; no indexes, transactions or partial queries; concurrent
+access is unprotected. The rewrite moves to **SQLite** (§D).
 
 ---
 
-## A.12 Сборка, дистрибуция, тесты
+## A.12 Build, distribution, tests
 
-- **Запуск из исходников:** `python main.py` или `python -m project_exporter_desktop`.
+- **From source:** `python main.py` or `python -m project_exporter_desktop`.
 - **EXE:** PyInstaller (`tools/build_exe.py` → `dist/ProjectExporterDesktop.exe`).
-- **Инсталлятор:** Inno Setup 6 (`tools/build_setup.bat`).
-- **Тест-гейт (CI + локально):** `ruff format --check` → `ruff check` → `pytest` →
-  `compileall` → `smoke_export.py`. **22 тестовых модуля** покрывают политики, diff/incremental,
-  stack detector, i18n, валидацию путей, токен-счётчик, метаданные и др.
-- **Линт-правила:** ruff `E,F,I,UP,B`, line-length 100, target py311.
+- **Installer:** Inno Setup 6 (`tools/build_setup.bat`).
+- **Test gate:** `ruff format --check` → `ruff check` → `pytest` → `compileall` →
+  `smoke_export.py`. 22 test modules (policies, diff/incremental, stack detector, i18n,
+  path validation, token counter, metadata, …).
+- **Lint:** ruff `E,F,I,UP,B`, line length 100, target py311.
 
 ---
 
-# ЧАСТЬ B. НОВОВВЕДЕНИЯ И МОДЕРНИЗАЦИЯ (Roadmap)
+# PART B. NEW CAPABILITIES
 
-> Принцип модернизации: **ничего из существующего не выбрасываем** — расширяем.
-> В частности, оценка размера в **байтах остаётся** везде; токены добавляются рядом.
+> Modernization principle: **nothing existing is thrown away** — it is extended. Byte
+> sizes **stay** everywhere; tokens are added beside them.
 
-Приоритеты: **P0** — сделать первым (максимальный рычаг), **P1** — сильное усиление,
-**P2** — ценно, **P3** — полировка.
+Priorities: **P0** first (highest leverage), **P1** strong improvement, **P2** valuable,
+**P3** polish.
 
-## B.1 (P0) Настоящий детектор секретов
+## B.1 (P0) A real secret detector
 
-Дополнить keyword-эвристику (§A.4) двумя слоями:
+Add two layers to the keyword heuristic (§A.4):
 
-1. **Провайдер-специфичные сигнатуры** (высокая точность, почти нет ложных срабатываний):
-   - AWS Access Key `AKIA[0-9A-Z]{16}`, AWS Secret (по контексту);
-   - GitHub `ghp_`, `gho_`, `ghu_`, `ghs_`, `github_pat_`;
-   - Google API `AIza[0-9A-Za-z\-_]{35}`;
-   - Slack `xox[baprs]-…`;
-   - Stripe `sk_live_`, `rk_live_`;
-   - OpenAI/совместимые `sk-…`, Anthropic `sk-ant-…`;
-   - Telegram bot `\d{8,10}:[A-Za-z0-9_-]{35}`;
-   - JWT `eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+`;
-   - приватные ключи PEM (уже есть — сохранить).
-2. **Энтропийный анализ** (Шеннон, §E.2) — ловит случайные секреты **без** ключевого слова.
+1. **Provider signatures** (high precision): AWS access key `AKIA[0-9A-Z]{16}` and AWS
+   secret (by context); GitHub `ghp_`, `gho_`, `ghu_`, `ghs_`, `github_pat_`; Google API
+   `AIza[0-9A-Za-z\-_]{35}`; Slack `xox[baprs]-…`; Stripe `sk_live_`, `rk_live_`;
+   OpenAI-compatible `sk-…`, Anthropic `sk-ant-…`; Telegram bot `\d{8,10}:[A-Za-z0-9_-]{35}`;
+   JWT `eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+`; PEM private keys (keep).
+2. **Entropy analysis** (Shannon, §E.2) — catches random secrets **without** a keyword.
 
-Каждая находка получает `rule_id`, `severity`, `confidence`; всё — в существующие
-`.json` и `.sarif`. Приватность сохраняется: **без сетевой валидации** секретов.
+Each finding carries `rule_id`, `severity`, `confidence`, in the existing `.json` and
+`.sarif`. **No network validation** of secrets. **For people too:** a readable "how many
+and which secrets" summary in the dashboard and human report, not only SARIF.
 
-🎯 **Для людей тоже:** понятная сводка «сколько и каких секретов найдено» в HTML-дашборде
-и в человекочитаемом отчёте — не только SARIF для инструментов.
+## B.2 (P1) Tokens beside bytes (bytes stay)
 
-## B.2 (P1) Токенайзер рядом с байтами (байты остаются!)
+`token_counter.py` uses `T ≈ B / 3.5`. Refine, never replace:
 
-`token_counter.py` сейчас: `T ≈ B / 3.5`. Улучшение — **не заменять, а уточнять**:
+- show **both bytes and tokens** wherever size appears (Preview, Result, history);
+- **per-file** token estimates in Preview;
+- a calibrated coefficient per content type (§E.1); optionally an exact BPE tokenizer;
+- move `MODEL_CONTEXT_LIMITS` into an **updatable JSON** file, with windows up to 1M tokens.
 
-- Показывать **и байты, и токены** везде, где показываем размер (Preview, Result, история).
-- Ввести **пофайловую** оценку токенов в Preview (видно, какой файл «съедает» контекст).
-- Калибруемый коэффициент по типу контента (см. §E.1): код ASCII ≈ 3.6–4.0 симв/токен,
-  кириллица UTF-8 — иначе. Опционально — точный токенайзер (BPE) как подключаемый бэкенд.
-- Вынести `MODEL_CONTEXT_LIMITS` в **обновляемый JSON** (без релиза приложения),
-  добавить актуальные окна до 1M токенов.
+## B.3 (P1) Fit to budget
 
-## B.3 (P1) Режим «Fit to budget» (уложить проект в N токенов)
+The user sets a budget (e.g. 200K tokens); the application **prioritizes files** using the
+existing ranking (`16_key_files_report`, `22_project_health_report`) and includes the
+important ones. Greedy selection math: §E.5.
 
-Киллер-фича для ИИ-передачи. Пользователь задаёт бюджет (напр. 200K токенов) — приложение
-**приоритизирует файлы** по уже существующему ранжированию (`16_key_files_report`,
-`22_project_health_report`) и включает важное, обрезая/суммаризируя остальное.
-Математика жадного отбора — §E.5.
+## B.4 (P0 for the rewrite) Cross-platform
 
-## B.4 (P0 в контексте переписывания) Кроссплатформенность
+Windows only → Windows / macOS / Linux, a consequence of Tauri + Rust (§C). Requires
+abstractions for paths, tray, autostart and settings locations (§D.4).
 
-Windows-only → Windows / macOS / Linux. В новой архитектуре (§C) это следствие выбора
-Tauri + Rust, а не отдельная задача. Требует абстракции: пути, трей, автозапуск, места
-хранения настроек (§D.4).
-
-## B.5 (P1) CLI / headless-режим
-
-Ядро уже развязано с GUI. Дать команду:
+## B.5 (P1) CLI / headless mode
 
 ```bash
 codepack export ./my-project --preset claude --budget 200k --out dump.zip --json
 ```
 
-Открывает **CI/CD**: генерация AI-контекста в pre-commit, в GitHub Action, в скриптах.
-Единый движок для GUI и CLI.
+Opens CI/CD use (pre-commit, GitHub Actions, scripts). One engine for GUI and CLI.
 
-## B.6 (P2) Локализация отчётов и лог-строк
+## B.6 (P2) Localized reports and log lines
 
-Сейчас отчёты и прогресс жёстко на русском (§A.10). Пропустить их через тот же i18n,
-что и UI (минимум RU/EN), с выбором «язык артефактов» отдельно от «языка интерфейса».
+Reports and progress are hard-coded Russian (§A.10). Route them through the same i18n as
+the UI (at least RU/EN), with an "artifact language" separate from the interface language.
 
-## B.7 (P2) Проектный конфиг в репозитории
+## B.7 (P2) Project config in the repository
 
-Помимо глобального `~/.…json` — **версионируемый** `.codepack.toml`/`.yaml` в корне
-проекта, чтобы команда делила единые правила. Расширение уже читаемого `.exportignore`.
+Besides the global settings file, a **versioned** `.codepack.toml`/`.yaml` at the project
+root so a team shares one rule set; an extension of `.exportignore`.
 
-## B.8 (P2) Прямая интеграция с ИИ (по явному запросу пользователя)
+## B.8 (P2) Direct AI integration (explicit user action only)
 
-Кнопка «Отправить в Claude/ChatGPT» с ключом пользователя: собрал контекст → задал вопрос
-→ получил ответ прямо в приложении. **Только по явному действию**, ключ хранится в
-защищённом хранилище ОС (§D.4), запрос — опционально, приватность по умолчанию.
+"Send to Claude/ChatGPT" with the user's key: build context → ask → show the answer in
+the app. **Only on an explicit action**; the key lives in the OS secure store (§D.4);
+private by default.
 
-## B.9 (P1) Человеко-ориентированные возможности (не только для ИИ!)
+## B.9 (P1) Human-oriented results
 
-Пользователь особо подчеркнул: результат — и для людей. Предлагается:
+The result is for people too:
 
-- 🎯 **Человекочитаемый отчёт-обзор (PDF/HTML)** «Что это за проект» — для техлида,
-  заказчика, нетехнического специалиста: стек, размер, здоровье, риски, диаграммы —
-  без чтения кода.
-- 🎯 **«Объясни простыми словами»** — секция в дашборде с плоским языком (что делает
-  проект, из чего состоит, что рискованно), пригодная и для джуна.
-- 🎯 **Режим ревью для команды** — экспорт с акцентом на изменения (diff) + чек-лист
-  ревьюера + ссылки `файл:строка`.
-- 🎯 **Онбординг-трек** — пошаговый маршрут «с чего начать читать проект» (на базе
-  `key_files` + `runbook` + `architecture_map`).
-- 🎯 **Интерактивный HTML-дашборд** — фильтры, поиск, сортировка по находкам/файлам,
-  визуализация dependency graph (Mermaid уже генерируется — отрисовать в браузере).
-- 🎯 **Экспорт диаграмм** (architecture map, dependency graph) в SVG/PNG для презентаций.
+- **New** a readable overview report (PDF/HTML) "What is this project" — stack, size,
+  health, risks, diagrams — without reading code;
+- **New** an "explain in plain words" dashboard section;
+- **New** a team review mode — diff-focused export + reviewer checklist + `file:line` links;
+- **New** an onboarding track — "where to start reading" (key files + runbook + architecture map);
+- **New** an interactive dashboard — filters, search, sorting, a rendered dependency graph;
+- **New** diagram export (architecture map, dependency graph) to SVG/PNG.
 
-## B.10 (P3) Инженерное качество и экосистема
+## B.10 (P3) Engineering quality and ecosystem
 
-- **Публичный плагинный API** для insight-отчётов (уже есть `REPORT_PLUGINS.json`).
-- **Статическая типизация** — mypy/pyright в текущем коде; в Rust — гарантируется компилятором.
-- **Корпус тестов детектора секретов** — фикстуры реальных форматов токенов (замаскированные),
-  метрики precision/recall.
-- **Подпись кода (code-signing)** — снимает предупреждение SmartScreen; на macOS — нотаризация.
-- **Инкрементальный watch** — кэш снапшота, чтобы не пересчитывать хэши всего проекта.
+- a public plugin API for insight reports (`REPORT_PLUGINS.json` exists);
+- static typing (in Rust, guaranteed by the compiler);
+- a secret-detector test corpus (masked real token formats) with precision/recall metrics;
+- code signing (removes the SmartScreen warning) and macOS notarisation;
+- incremental watch with a cached snapshot.
 
 ---
 
-# ЧАСТЬ C. ЦЕЛЕВАЯ АРХИТЕКТУРА (Rust + Tauri)
+# PART C. TARGET ARCHITECTURE (Rust + Tauri)
 
-## C.1 Почему Rust + Tauri
+## C.1 Why Rust + Tauri
 
-💡 **Простыми словами.** Tauri = современный интерфейс (HTML/CSS/JS в системном webview) +
-быстрое и безопасное «ядро» на Rust. По сравнению с текущим Python+Qt:
+Tauri = a modern web UI in the system webview + a fast, safe Rust core. Compared with
+Python + Qt: one codebase for three OSes; a small, fast binary (no Python runtime);
+memory safety and fearless concurrency for parallel walking, hashing and scanning; strict
+typing that catches errors at compile time.
 
-- **Один код — три ОС** (Windows/macOS/Linux) из коробки.
-- **Маленький и быстрый** бинарник (нет тяжёлого Python-рантайма; webview системный).
-- **Безопасность памяти** и **бесстрашная многопоточность** Rust — идеально для параллельного
-  обхода файлов, хэширования и сканирования.
-- **Строгая типизация** ловит ошибки на компиляции, а не у пользователя.
-
-## C.2 Высокоуровневая структура
+## C.2 High-level structure
 
 ```mermaid
 flowchart TB
     subgraph FE["Frontend (webview) — TypeScript"]
-        UI[UI: страницы-мастер, дашборд, предпросмотр]
-        STATE[Состояние + i18n]
+        UI[UI: pages, dashboard, preview]
+        STATE[State + i18n]
     end
     subgraph TAURI["Tauri bridge"]
         CMD[commands (invoke)]
-        EVT[events (прогресс/лог)]
+        EVT[events (progress/log)]
     end
     subgraph CORE["Rust core (workspace)"]
         direction TB
         C_CFG[crate: config]
-        C_SCAN[crate: scanner — обход, стек, ignore]
-        C_SEC[crate: security — сигнатуры + энтропия]
-        C_DIFF[crate: diff — git2 + снапшоты]
+        C_SCAN[crate: scanner — walk, stack, ignore]
+        C_SEC[crate: security — signatures + entropy]
+        C_DIFF[crate: diff — git2 + snapshots]
         C_REP[crate: reports/insights]
         C_ARC[crate: archive — zip, split]
-        C_TOK[crate: tokens — байты + токенайзер]
+        C_TOK[crate: tokens — bytes + tokenizer]
         C_DB[crate: storage — SQLite/rusqlite]
-        C_ENG[crate: engine — оркестратор пайплайна]
+        C_ENG[crate: engine — pipeline orchestrator]
     end
     FE <--> TAURI
     TAURI <--> C_ENG
     C_ENG --> C_SCAN & C_SEC & C_DIFF & C_REP & C_ARC & C_TOK & C_DB & C_CFG
 ```
 
-- **Frontend** общается с ядром только через Tauri `invoke` (команды) и слушает **события**
-  (прогресс, строки лога) — прямой аналог текущей `Queue[str]`.
-- **Rust core** — cargo-**workspace** из независимых crate; тестируется без UI (как сейчас
-  ядро тестируется без Qt) и переиспользуется в **CLI** (§B.5) — просто ещё один бинарник
-  поверх `engine`.
+- The **frontend** talks to the core only through Tauri `invoke` (commands) and listens to
+  **events** (progress, log lines) — the direct analogue of `Queue[str]`.
+- The **Rust core** is a cargo workspace of independent crates, tested without a UI and
+  reused by the **CLI** (§B.5) — just another binary over `engine`. The CLI and the
+  desktop shell sit side by side over the engine, neither wrapping the other.
 
-## C.3 Карта соответствия: Python → Rust
+## C.3 Python → Rust mapping
 
-| Сейчас (Python) | Цель (Rust) | Ключевые crates |
+| Legacy (Python) | Target (Rust) | Key crates |
 |---|---|---|
-| `services/exporter.py` | crate `engine` | (собственный) |
+| `services/exporter.py` | crate `engine` | — |
 | `os.walk` + `path_utils` | crate `scanner` | `ignore`, `walkdir` |
 | `stack_detector.py` | `scanner::stack` | — |
 | `export_ignore.py` (fnmatch, `.exportignore`) | `scanner::ignore` | `globset`, `ignore` |
 | `export_policy.py` | `security::policy` | — |
 | `text_utils.redact_secrets` + `insights/security.py` | crate `security` | `regex`, `aho-corasick` |
-| `diff_service.py` (git subprocess) | crate `diff` | `git2` (libgit2, без subprocess) |
-| хэширование SHA-256 | `diff::snapshot` | `sha2` |
+| `diff_service.py` (git subprocess) | crate `diff` | `git2` (libgit2, no subprocess) |
+| SHA-256 hashing | `diff::snapshot` | `sha2` |
 | `archive_service.py` | crate `archive` | `zip`, `flate2` |
-| `token_counter.py` | crate `tokens` | `tiktoken-rs` (опц.) |
-| `reports/insights/*` | crate `reports` | `serde`, `tera`/`askama` (шаблоны) |
-| JSON-настройки/история | crate `storage` | `rusqlite`/`sqlx`, `serde_json` |
-| `i18n.py` | frontend i18n + `reports::i18n` | `fluent` (опц.) |
+| `token_counter.py` | crate `tokens` | `tiktoken-rs` (optional) |
+| `reports/insights/*` | crate `reports` | `serde`, `tera`/`askama` |
+| JSON settings/history | crate `storage` | `rusqlite`/`sqlx`, `serde_json` |
+| `i18n.py` | frontend i18n + `reports::i18n` | `fluent` (optional) |
 | PySide6 GUI | Tauri + webview | `tauri` |
-| параллелизм (threads+Queue) | `rayon` + `tokio`/каналы | `rayon`, `crossbeam` |
+| threads + Queue | `rayon` + channels | `rayon`, `crossbeam` |
 | PyInstaller/Inno Setup | `tauri build` | tauri bundler (msi/nsis/dmg/AppImage/deb) |
 
-## C.4 Модель конкурентности
+## C.4 Concurrency model
 
-- **Обход и хэширование файлов** — data-parallel через `rayon` (`par_iter`), что даёт
-  почти линейное ускорение на многоядерных машинах (текущий Python ограничен GIL).
-- **Прогресс/лог** — из воркеров в UI через канал (`crossbeam-channel`) → Tauri events.
-- **Отмена** — `Arc<AtomicBool>` (аналог `threading.Event`), проверяется между шагами и
-  внутри параллельных циклов.
+- **Walking and hashing:** data-parallel with `rayon` (`par_iter`), near-linear speed-up
+  on multicore machines (Python is GIL-bound).
+- **Progress/log:** from workers to the UI over a channel (`crossbeam-channel`) → Tauri events.
+- **Cancellation:** `Arc<AtomicBool>` (analogue of `threading.Event`), checked between
+  steps and inside parallel loops.
 
-## C.5 Frontend-стек (рекомендация)
+## C.5 Frontend stack (recommendation)
 
-Лёгкий и предсказуемый: **TypeScript + Svelte** (или React) + Vite; для Mermaid-графов —
-рендер в браузере; тёмная/светлая тема из системной. Строгая изоляция: UI не имеет доступа
-к ФС — только через команды Rust (безопасность Tauri по умолчанию).
+Light and predictable: **TypeScript + Svelte (or React) + Vite**; Mermaid rendered in the
+browser; dark/light theme following the system. Strict isolation: the UI has no
+filesystem access, only Rust commands (Tauri's default security). *Implemented first in
+Svelte (S11); rewritten in React in 2026-11 — see Q57.*
 
 ---
 
-# ЧАСТЬ D. МОДЕЛЬ ДАННЫХ (взгляд архитектора БД)
+# PART D. DATA MODEL
 
-## D.1 Зачем БД вместо JSON
+## D.1 Why a database instead of JSON
 
-Переезд истории/снапшотов/кэша на **SQLite** (встраиваемая, без сервера, кроссплатформенная)
-даёт: транзакции, индексы, частичные выборки, устойчивость к параллельному доступу и
-контролируемый рост. Настройки можно оставить в файле **или** тоже в SQLite (единое хранилище).
+Moving history/snapshots/cache to **SQLite** (embedded, serverless, cross-platform) gives
+transactions, indexes, partial reads, safe concurrent access and controlled growth.
+Settings may stay in a file **or** move to SQLite.
 
-## D.2 Схема (предлагаемая)
+## D.2 Schema
 
 ```mermaid
 erDiagram
@@ -768,218 +712,223 @@ erDiagram
     }
 ```
 
-## D.3 Индексы, целостность, миграции
+## D.3 Indexes, integrity, migrations
 
-- **Индексы:** `PROJECT(root_path)` UNIQUE; `EXPORT_RUN(project_id, started_at)`;
+- **Indexes:** `PROJECT(root_path)` UNIQUE; `EXPORT_RUN(project_id, started_at)`;
   `SNAPSHOT_FILE(snapshot_id, rel_path)`; `FINDING(run_id, severity)`.
-- **Целостность:** `PRAGMA foreign_keys = ON`; каскадное удаление прогонов вместе с их
-  файлами/находками/частями.
-- **Производительность:** `PRAGMA journal_mode = WAL` (конкурентные чтения при записи);
-  вставки снапшот-файлов — одной транзакцией (батч).
-- **Миграции:** таблица `schema_version`; аккуратные `ALTER`/пересоздание; **импорт из
-  старых JSON** истории при первом запуске новой версии (обратная совместимость §G).
-- **Ретеншн:** конфигурируемая политика хранения последних N прогонов на проект + очистка.
+- **Integrity:** `PRAGMA foreign_keys = ON`; cascading delete of runs with their
+  files/findings/parts.
+- **Performance:** `PRAGMA journal_mode = WAL`; snapshot files inserted in one transaction.
+- **Migrations:** a `schema_version` table; careful `ALTER`/recreate; **import of legacy
+  JSON history** on the first run (backward compatibility, §G).
+- **Retention:** keep the last N runs per project, configurable, plus cleanup.
 
-## D.4 Хранилище настроек и секретов (кроссплатформенно)
+## D.4 Settings and secrets storage
 
-| Что | Windows | macOS | Linux |
+| What | Windows | macOS | Linux |
 |---|---|---|---|
-| Настройки/БД | `%APPDATA%\codepack` | `~/Library/Application Support/codepack` | `~/.config/codepack` |
-| Логи | `%LOCALAPPDATA%\codepack\logs` | `~/Library/Logs/codepack` | `~/.local/state/codepack` |
-| API-ключи (§B.8) | Credential Manager | Keychain | Secret Service |
+| Settings/DB | `%APPDATA%\codepack` | `~/Library/Application Support/codepack` | `~/.config/codepack` |
+| Logs | `%LOCALAPPDATA%\codepack\logs` | `~/Library/Logs/codepack` | `~/.local/state/codepack` |
+| API keys (§B.8) | Credential Manager | Keychain | Secret Service |
 
-⚙️ В Rust — пути настроек/логов резолвятся вручную через переменные окружения
-(`APPDATA`/`LOCALAPPDATA`/`HOME`/`USERPROFILE`/`XDG_CONFIG_HOME`), без крейта
-`directories`/`dirs` — он тянет MPL-2.0-зависимость (`option-ext`), и владелец
-предпочёл избежать copyleft вместо разрешения лицензии (решение от 2026-07-22,
-`open-questions.md`). Для секретов ОС — крейт `keyring`.
-**API-ключи никогда не пишутся в обычные файлы настроек.**
+**Impl.** Paths are resolved by hand from environment variables
+(`APPDATA`/`LOCALAPPDATA`/`HOME`/`USERPROFILE`/`XDG_*`), without the `directories`/`dirs`
+crate, which pulls an MPL-2.0 dependency (`option-ext`); the owner chose to avoid copyleft
+rather than allow the licence (decision 2026-07-22). OS secrets use `keyring`.
+**API keys are never written to ordinary settings files.** (Later refinements: on Linux
+the database lives under `$XDG_DATA_HOME/codepack` and logs honour `$XDG_STATE_HOME` —
+see Q49.)
 
-## D.5 Форматы артефактов (контракты остаются)
+## D.5 Artifact formats (contracts stay)
 
-Внешние форматы — **обратно совместимы** с текущими, чтобы не ломать привычки/интеграции:
-`PROJECT_PROFILE.json`, `manifest.json`, `06_security_scan.json`, **`.sarif` 2.1.0**,
-`ARCHIVE_SET_MANIFEST.json`. Для каждого — версионирование через поле `schema_version`.
+External formats stay **backward compatible**: `PROJECT_PROFILE.json`, `manifest.json`,
+`06_security_scan.json`, **SARIF 2.1.0**, `ARCHIVE_SET_MANIFEST.json`, each versioned with
+a `schema_version` field.
 
 ---
 
-# ЧАСТЬ E. МАТЕМАТИЧЕСКОЕ ПРИЛОЖЕНИЕ (взгляд расчётчика)
+# PART E. MATHEMATICAL APPENDIX
 
-## E.1 Оценка токенов (существующая + уточнённая)
+## E.1 Token estimation
 
-**Сейчас:** для размера файла `B` байт число токенов
+**Legacy:** for a file of `B` bytes
 $$T \approx \left\lceil \frac{B}{3.5} \right\rceil, \quad T \ge 1.$$
+(The legacy code actually uses `max(1, round(B/3.5))`; the archive wins over this
+formula — see `ROADMAP.md` S6.)
 
-💡 Это грубо: коэффициент 3.5 «байт на токен» верен для англоязычного кода в ASCII, но
-для кириллицы в UTF-8 один символ занимает ~2 байта, поэтому оценка **завышается** в разы.
+This is coarse: 3.5 bytes/token suits ASCII English code, but Cyrillic in UTF-8 takes ~2
+bytes per character, so the estimate is **inflated** several-fold.
 
-**Уточнение (сохраняя байты как основу).** Ввести коэффициент `k` (символов на токен) и
-плотность байт на символ `b`:
+**Refinement (bytes stay the basis).** With `k` characters per token and `b` bytes per
+character:
 
 $$T \approx \frac{C}{k} = \frac{B}{b \cdot k},$$
 
-где `C` — число символов, `b` — среднее число байт/символ (ASCII-код ≈ 1.0, кириллица UTF-8 ≈ 1.9),
-`k` — символов на токен (код ASCII ≈ 3.6–4.0; естественный язык — иначе). Калибровка `k`, `b`
-по типу файла даёт заметно более точную оценку **без отказа от байтовой основы**.
+where `C` is the character count, `b` ≈ 1.0 for ASCII code and ≈ 1.9 for UTF-8 Cyrillic,
+and `k` ≈ 3.6–4.0 for ASCII code. Calibrating `k` and `b` per file type is markedly more
+accurate **without abandoning bytes**. **Exact path (optional):** a BPE tokenizer
+(`tiktoken-rs`).
 
-**Точный путь (опция):** BPE-токенайзер (`tiktoken-rs`) для абсолютной точности там, где важно.
+## E.2 Shannon entropy for secret detection (§B.1)
 
-## E.2 Энтропия Шеннона для детекции секретов (§B.1)
+For a candidate string `s` with character frequencies `p_i`:
 
-Для строки-кандидата `s` с частотами символов `p_i`:
+$$H(s) = -\sum_{i} p_i \log_2 p_i \quad \text{[bits/character]}.$$
 
-$$H(s) = -\sum_{i} p_i \log_2 p_i \quad \text{[бит/символ]}.$$
+**Thresholds (candidate selection heuristic):** base64-like secrets `H ≳ 4.0` at length
+`≥ 20`; hex-like `H ≳ 3.0` at length `≥ 32`. Combine with an alphabet check (share of
+`[A-Za-z0-9+/=_-]`) and length to reject ordinary words. High entropy **plus** context
+(`=`, `:`, a variable name) raises `confidence`.
 
-**Пороги (эвристика для отбора кандидатов):**
-- base64-подобные секреты: `H ≳ 4.0` бит/символ при длине `≥ 20`;
-- hex-подобные (например, ключи в hex): `H ≳ 3.0` бит/символ при длине `≥ 32`.
+**Plain words.** A real secret looks random (high entropy); ordinary text is predictable.
 
-Комбинируем с проверкой алфавита (доля `[A-Za-z0-9+/=_-]`) и длины, чтобы отсечь обычные
-слова. Высокая энтропия **плюс** контекст (`=`, `:`, имя переменной) → повышение `confidence`.
+## E.3 Detector false-positive assessment
 
-💡 **Простыми словами.** Настоящий секрет выглядит «случайно» (высокая энтропия), а обычный
-текст — предсказуемо. Энтропия численно измеряет эту «случайность».
-
-## E.3 Оценка ложных срабатываний детектора
-
-Качество сканера меряем на корпусе (§B.10):
+Measured on a corpus (§B.10):
 
 $$\text{Precision} = \frac{TP}{TP+FP}, \quad \text{Recall} = \frac{TP}{TP+FN}, \quad
 F_1 = 2\cdot\frac{P\cdot R}{P+R}.$$
 
-Цель усиления §B.1 — поднять **Recall** (ловить больше реальных секретов) провайдер-сигнатурами
-и энтропией, не роняя **Precision** (не заваливать пользователя ложными).
+§B.1 aims to raise **recall** with signatures and entropy without lowering **precision**.
 
-## E.4 Bin-packing архивных частей (§A.8)
+## E.4 Bin-packing archive parts (§A.8)
 
-Разбиение на части — вариант **упаковки в контейнеры (bin packing)**, NP-трудной в общем
-случае. Текущая эвристика ≈ **First-Fit по группам** с целевым размером `target`:
-
-- сортировка по группам → последовательное наполнение части до `target` (500 МБ),
-  крупный файл (`≥ target`) выносится в свою часть.
-
-Гарантия: число частей `m` ограничено
+Splitting is a variant of **bin packing** (NP-hard in general). The legacy heuristic is
+≈ **First-Fit by group** with target `target`: sort by group, fill each part up to
+`target` (500 MB), give a file `≥ target` its own part. The part count `m` is bounded by
 $$m \le \left\lceil \frac{\sum_i s_i}{\text{target}} \right\rceil + g,$$
-где `g` — число групп (границы групп могут создавать неполные части). Улучшение (опц.):
-**First-Fit Decreasing** (сортировка файлов по убыванию размера) даёт классическую границу
-$FFD \le \tfrac{11}{9}\,OPT + \tfrac{6}{9}$ и меньше «недозаполненных» частей.
+where `g` is the number of groups. Optional improvement: **First-Fit Decreasing** (sort by
+decreasing size) with the classic bound $FFD \le \tfrac{11}{9}\,OPT + \tfrac{6}{9}$ (Q14).
 
-## E.5 Жадный отбор под бюджет токенов (§B.3)
+## E.5 Greedy selection under a token budget (§B.3)
 
-Задача «уложить в бюджет `T_max`» — это **0/1 рюкзак** (ценность = важность файла `v_i`,
-вес = токены `t_i`). Точное решение дорого; практичная аппроксимация — **жадный по
-плотности ценности**:
+Fitting into `T_max` is a **0/1 knapsack** (value = file importance `v_i`, weight =
+tokens `t_i`). A practical approximation is **greedy by value density**:
 
-$$\text{ранг}_i = \frac{v_i}{t_i}, \quad \text{берём файлы по убыванию ранга, пока } \sum t_i \le T_{max}.$$
+$$\text{rank}_i = \frac{v_i}{t_i}, \quad \text{take files by decreasing rank while } \sum t_i \le T_{max}.$$
 
-Где `v_i` — уже вычисляемая важность (`16_key_files`, `health`), `t_i` — оценка §E.1.
-Жадный по плотности даёт хорошее приближение и объяснимость («почему включили этот файл»).
+`v_i` is the existing importance (`16_key_files`, health), `t_i` the §E.1 estimate. Greedy
+density gives a good approximation and explainability ("why this file was included").
 
-## E.6 Оценка производительности (сложность)
+## E.6 Performance (complexity)
 
-| Этап | Сложность | Узкое место | Выигрыш в Rust |
+| Step | Complexity | Bottleneck | Rust gain |
 |---|---|---|---|
-| Обход дерева | `O(N)` файлов | системные вызовы | `ignore` + параллелизм |
-| Хэширование снапшота | `O(B)` байт | I/O + CPU | `rayon`, потоковый `sha2` |
-| Сканирование секретов | `O(L)` строк × #паттернов | регэкспы | `aho-corasick` предфильтр, `regex` |
-| Текстовый дамп | `O(B)` | I/O | буферизация |
-| Архивация | `O(B)` | компрессия | параллельные части |
+| Tree walk | `O(N)` files | system calls | `ignore` + parallelism |
+| Snapshot hashing | `O(B)` bytes | I/O + CPU | `rayon`, streaming `sha2` |
+| Secret scan | `O(L)` lines × #patterns | regexes | `aho-corasick` prefilter, `regex` |
+| Text dump | `O(B)` | I/O | buffering |
+| Archiving | `O(B)` | compression | parallel parts |
 
-💡 Главный практический выигрыш от Rust — параллельные обход/хэш/скан без ограничений GIL:
-на 8 ядрах реалистично 3–6× ускорение на I/O-CPU смешанной нагрузке.
+Realistically 3–6× faster on 8 cores for mixed I/O-CPU load.
 
-## E.7 Health score (уточнённая модель — предложение)
+## E.7 Health score (proposed model)
 
-Отчёт `22_project_health_report` оценивает 5 категорий. Предлагаемая **прозрачная** формула
-(взвешенное среднее, каждая под-оценка в `[0..100]`):
+`22_project_health_report` scores five categories. A **transparent** weighted mean, each
+sub-score in `[0..100]`:
 
 $$\text{Health} = \sum_{c} w_c \cdot S_c, \quad \sum_c w_c = 1,$$
 
-например `w = {архитектура .25, безопасность .25, поддерживаемость .20, документация .15,
-AI-готовность .15}`. Каждая `S_c` — детерминированная функция измеримых метрик
-(доля файлов >500 строк, число critical-находок, наличие README/тестов/CI и т.д.).
-Главное требование — **воспроизводимость и объяснимость** каждого балла.
+for example `w = {architecture .25, security .25, maintainability .20, documentation .15,
+AI readiness .15}`. Each `S_c` is a deterministic function of measurable metrics (share of
+files >500 lines, critical findings, README/tests/CI present, …). Every point must be
+**reproducible and explainable**.
 
 ---
 
-# ЧАСТЬ F. НЕФУНКЦИОНАЛЬНЫЕ ТРЕБОВАНИЯ
+# PART F. NON-FUNCTIONAL REQUIREMENTS
 
-| Категория | Требование |
+| Category | Requirement |
 |---|---|
-| **Приватность** | Вся аналитика локальна; сеть — только по явному действию (§B.8); секреты ОС в защищённом хранилище |
-| **Безопасность** | Неизменность источника; защита от path-traversal при распаковке; символические ссылки не следуются |
-| **Производительность** | Параллельный обход/хэш; потоковая обработка больших файлов; отзывчивый UI (работа в фоне) |
-| **Надёжность** | Отказ одного отчёта не рушит экспорт; отмена в любой момент; транзакционная БД |
-| **Кроссплатформенность** | Единый код для Win/macOS/Linux; платформенные пути/трей/автозапуск через абстракции |
-| **Доступность (a11y)** | Масштаб UI, темы, читаемые контрасты, клавиатурная навигация |
-| **Интернационализация** | RU/EN интерфейса и (новое) артефактов; расширяемо на др. языки |
-| **Тестируемость** | Ядро без UI; корпус детектора секретов; smoke-тест полного экспорта |
-| **Обновляемость** | Лимиты моделей и сигнатуры секретов — в обновляемых данных, не в коде |
+| Privacy | All analysis local; network only on an explicit action (§B.8); OS secrets in a secure store |
+| Security | Source immutable; path-traversal-safe extraction; symlinks never followed |
+| Performance | Parallel walk/hash; streaming of large files; responsive UI (background work) |
+| Reliability | One report failing does not fail the export; cancellation at any time; transactional DB |
+| Cross-platform | One codebase for Win/macOS/Linux; platform paths/tray/autostart behind abstractions |
+| Accessibility | UI zoom, themes, readable contrast, keyboard navigation |
+| Internationalization | RU/EN interface and (new) artifacts; extensible |
+| Testability | Core without UI; detector corpus; full-export smoke test |
+| Updatability | Model limits and secret signatures in updatable data, not code |
 
 ---
 
-# ЧАСТЬ G. ПЛАН МИГРАЦИИ (Python → Rust + Tauri)
+# PART G. MIGRATION PLAN (Python → Rust + Tauri)
 
-Пошагово, с сохранением работоспособности и **паритета функций**:
+Step by step, keeping a working product and **feature parity**:
 
-1. **Заморозить контракты.** Зафиксировать форматы артефактов (§D.5) как золотые эталоны;
-   покрыть их snapshot-тестами на текущем Python (эталонные выходы).
-2. **Rust core skeleton.** Cargo-workspace, crate `engine` + пустые под-crate; общий тип
-   прогресса/лога/отмены.
-3. **Портировать ядро снизу вверх:** `scanner` → `ignore/policy` → `security` → `diff` →
-   `archive` → `reports`. После каждого — сверять выход с эталоном из шага 1.
-4. **Storage на SQLite** (§D) + импорт старой JSON-истории.
-5. **CLI-бинарник** поверх `engine` (§B.5) — раньше GUI: так ядро проверяется на реальных
-   проектах без интерфейса.
-6. **Tauri-оболочка + фронтенд** — страницы-мастер, предпросмотр, дашборд; события прогресса.
-7. **Новые фичи** (§B.1 сигнатуры+энтропия, §B.2 токены, §B.3 fit-to-budget, §B.9 человеко-отчёты).
-8. **Упаковка** через tauri bundler (msi/nsis, dmg+нотаризация, AppImage/deb) + подпись кода.
-9. **Паритет и переключение.** Когда CLI+GUI дают тот же (или лучший) результат — объявить
-   Rust-версию основной.
+1. **Freeze contracts.** Capture artifact formats (§D.5) as golden references from the
+   Python version.
+2. **Rust core skeleton.** Cargo workspace, `engine` + empty sub-crates; shared
+   progress/log/cancellation types.
+3. **Port the core bottom-up:** `scanner` → `ignore/policy` → `security` → `diff` →
+   `archive` → `reports`, comparing each against the references.
+4. **Storage on SQLite** (§D) + legacy JSON history import.
+5. **CLI binary** over `engine` (§B.5) — before the GUI, so the core is tested on real
+   projects without an interface.
+6. **Tauri shell + frontend** — pages, preview, dashboard, progress events.
+7. **New features** (§B.1 signatures + entropy, §B.2 tokens, §B.3 fit-to-budget, §B.9
+   human reports).
+8. **Packaging** with the tauri bundler (msi/nsis, dmg + notarisation, AppImage/deb) +
+   code signing.
+9. **Parity and switch-over.** When CLI + GUI give the same (or better) result, the Rust
+   version becomes primary.
 
-**Стратегия тестирования:** золотые эталоны артефактов (детерминизм), property-тесты для
-ignore/diff, корпус-тесты детектора секретов (precision/recall), интеграционный smoke-экспорт
-на наборе демо-проектов разных стеков, кроссплатформенный CI (Win/macOS/Linux).
+**Test strategy:** golden artifact references (determinism), property tests for
+ignore/diff, detector corpus tests (precision/recall), an integration smoke export over
+demo projects of several stacks, cross-platform CI (Win/macOS/Linux).
 
 ---
 
-## Приложение 1. Соответствие «фича → где сейчас → цель»
+## Appendix 1. Feature → legacy module → target
 
-| Возможность | Сейчас (модуль) | Цель (crate) | Статус |
+| Capability | Legacy (module) | Target (crate) | Status |
 |---|---|---|---|
-| Оркестрация экспорта | `services/exporter.py` | `engine` | есть → порт |
-| Safe-режимы | `export_policy.py` | `security::policy` | есть → порт |
-| Редактирование секретов | `text_utils`, `insights/security.py` | `security` | есть → **усилить (B.1)** |
-| Определение стека | `stack_detector.py` | `scanner::stack` | есть → порт |
-| `.exportignore`/правила | `export_ignore.py` | `scanner::ignore` | есть → порт |
-| Diff/incremental | `diff_service.py`, `incremental.py` | `diff` (git2) | есть → порт |
-| Архивация/split/restore | `archive_service.py` | `archive` | есть → порт |
-| ~30 insight-отчётов | `reports/insights/*` | `reports` | есть → порт |
-| История/снапшоты | `export_history.py` (JSON) | `storage` (SQLite) | есть → **БД (D)** |
-| Оценка токенов (+байты) | `token_counter.py` | `tokens` | есть → **уточнить (B.2)** |
-| Fit-to-budget | — | `tokens`+`engine` | **новое (B.3)** |
-| CLI/headless | — | бинарник поверх `engine` | **новое (B.5)** |
-| Человеко-отчёты/PDF | частично (HTML-дашборд) | `reports` | **новое (B.9)** |
-| Интеграция с ИИ | буфер обмена | `engine`+FE | **новое (B.8)** |
-| Кроссплатформенность | нет (Win) | Tauri | **новое (B.4)** |
-| GUI | PySide6 | Tauri + webview | есть → замена |
+| Export orchestration | `services/exporter.py` | `engine` | port |
+| Safe modes | `export_policy.py` | `security::policy` | port |
+| Secret redaction | `text_utils`, `insights/security.py` | `security` | port → **strengthen (B.1)** |
+| Stack detection | `stack_detector.py` | `scanner::stack` | port |
+| `.exportignore`/rules | `export_ignore.py` | `scanner::ignore` | port |
+| Diff/incremental | `diff_service.py`, `incremental.py` | `diff` (git2) | port |
+| Archive/split/restore | `archive_service.py` | `archive` | port |
+| ~30 insight reports | `reports/insights/*` | `reports` | port |
+| History/snapshots | `export_history.py` (JSON) | `storage` (SQLite) | port → **DB (D)** |
+| Tokens (+bytes) | `token_counter.py` | `tokens` | port → **refine (B.2)** |
+| Fit to budget | — | `tokens` + `engine` | **new (B.3)** |
+| CLI/headless | — | binary over `engine` | **new (B.5)** |
+| Human reports/PDF | partial (HTML dashboard) | `reports` | **new (B.9)** |
+| AI integration | clipboard | `engine` + FE | **new (B.8)** |
+| Cross-platform | no (Windows) | Tauri | **new (B.4)** |
+| GUI | PySide6 | Tauri + webview | replace |
 
-## Приложение 2. Внешние форматы-контракты
+## Appendix 2. External format contracts
 
 `PROJECT_PROFILE.json` · `manifest.json` · `INDEX.md` · `06_security_scan.json` ·
-`06_security_scan.sarif` (SARIF 2.1.0) · `ARCHIVE_SET_MANIFEST.json` · `RESTORE_INSTRUCTIONS.md` ·
-`restore_archives.py` · `28_export_plan.json` · `14_dependency_graph.mmd` (Mermaid) ·
-`REPORT_DASHBOARD.html` · `REPORT_PLUGINS.json`.
+`06_security_scan.sarif` (SARIF 2.1.0) · `ARCHIVE_SET_MANIFEST.json` ·
+`RESTORE_INSTRUCTIONS.md` · `restore_archives.py` · `28_export_plan.json` ·
+`14_dependency_graph.mmd` (Mermaid) · `REPORT_DASHBOARD.html` · `REPORT_PLUGINS.json`.
 
-## Приложение 3. Рекомендуемые Rust-crates (сводка)
+## Appendix 3. Recommended Rust crates
 
 `tauri`, `serde`/`serde_json`, `ignore`, `walkdir`, `globset`, `regex`, `aho-corasick`,
 `git2`, `sha2`, `zip`, `flate2`, `rayon`, `crossbeam-channel`, `rusqlite`/`sqlx`,
-`keyring`, `tera`/`askama`, `tiktoken-rs` (опц.), `fluent` (опц., i18n). Пути настроек/
-логов (§D.4) резолвятся вручную, без крейта `directories`/`dirs` (MPL-2.0-зависимость,
-решение от 2026-07-22).
+`keyring`, `tera`/`askama`, `tiktoken-rs` (optional), `fluent` (optional). Settings/log
+paths (§D.4) are resolved by hand, without `directories`/`dirs` (MPL-2.0 dependency,
+decision 2026-07-22).
+
+## Appendix 4. Capabilities added after the original specification
+
+Owner-directed additions that go beyond Parts A–B. Each is recorded with its reasoning in
+`open-questions.md`; behaviour is described in `docs/architecture/overview.md`.
+
+| Capability | Decision |
+|---|---|
+| Sterile copy (`codepack sanitize`): comments stripped by tree-sitter, `PATH` formatters | 2026-07-28 |
+| Archive format choice: ZIP default, 7z, RAR through RARLAB's own tool | Q32, Q54 |
+| Single-file export (`codepack onefile`): whole readable source in one Markdown/TXT file | Q55 |
+| Default save location: the user's Desktop | Q56 |
+| Module system in the desktop app: module 1 "Pack", module 2 "System" (processes, ports) | Q57 |
 
 ---
 
-*Конец блюпринта. Документ предназначен для развития: обновляйте таблицы §B/§G по мере
-реализации и держите форматы §D.5 обратно совместимыми.*
+*End of blueprint. Keep §D.5 formats backward compatible; update Appendix 4 when the
+owner adds a capability the specification did not foresee.*
