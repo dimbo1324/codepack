@@ -9,7 +9,7 @@ name: perf smoke (weekly)
 # what happened on 2026-09-06, and diagnosing it that day took several manual timed
 # runs instead of reading one.
 #
-# `04-TESTS.txt` adversarial items 10 and 12 ride along in the same job:
+# Two other heavy opt-in tests ride along in the same job:
 # `codepack-security`'s `large_file_scan` test writes a 300 MiB fixture to prove a huge
 # file is scanned up to the ceiling rather than read whole, and its own module doc
 # already said "run explicitly or in the weekly job" — this workflow is that job.
@@ -54,14 +54,14 @@ jobs:
           set -o pipefail
           cargo test -p codepack-engine --release -- --ignored --nocapture 2>&1 | tee perf-smoke.log
 
-      # `04-TESTS.txt` item 10: same binary-opt-in convention, its own log so a failure
+      # The large-file scan: same binary-opt-in convention, its own log so a failure
       # here is never mistaken for a `perf_smoke` scaling regression.
       - name: cargo test -p codepack-security --release --test large_file_scan -- --ignored --nocapture
         run: |
           set -o pipefail
           cargo test -p codepack-security --release --test large_file_scan -- --ignored --nocapture 2>&1 | tee large-file-scan.log
 
-      # `04-TESTS.txt` item 12: a characterization test, not a regression test — it is
+      # Mid-file cancellation: a characterization test, not a regression test — it is
       # expected to keep passing until someone deliberately changes the known-debt
       # behavior it documents, at which point it (and the Known Debt entry) get updated
       # together, not silently broken by a red weekly run nobody investigates.
