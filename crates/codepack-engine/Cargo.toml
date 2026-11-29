@@ -24,6 +24,13 @@ encoding_rs = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }
 
+# Opening a planned file without following a link needs a flag `std` does not name.
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Storage_FileSystem"] }
+
 [dev-dependencies]
 tempfile = { workspace = true }
 serde_json = { workspace = true }

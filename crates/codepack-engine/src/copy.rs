@@ -228,46 +228,29 @@ pub fn copy_project(
 ///
 /// ## What this closes, and what it does not
 ///
-/// It refuses a symlink standing where a file was planned, which is the whole of the
-/// reachable attack: the walk vetted a regular file, and anything else appearing there is
-/// refused rather than copied.
+/// Two layers. The `symlink_metadata` pre-check refuses a symlink standing where a file
+/// was planned, with a clear reason. The open itself then does not follow a link either:
+/// `O_NOFOLLOW` on Unix, and on Windows `FILE_FLAG_OPEN_REPARSE_POINT` followed by a
+/// check of the *open handle*, which reports the link rather than its target. A path
+/// swapped for a link between the pre-check and the open is therefore refused, not read.
 ///
-/// A window remains between `symlink_metadata` and `File::open` — microseconds rather
-/// than the seconds or minutes between the walk and the copy, but not zero. Closing it
-/// completely means opening with `O_NOFOLLOW` on Unix and `FILE_FLAG_OPEN_REPARSE_POINT`
-/// on Windows, and neither flag is reachable from `std` without a `libc`-level
-/// dependency. Whether that dependency is worth the last microseconds of a local race is
-/// an owner's call, not one to make while fixing something else; it is recorded as Q43.
-///
-/// Said plainly because the previous version of this comment was not: it claimed the
-/// descriptor check was "the only form with no window", and the descriptor check could
-/// not see this case at all.
+/// Not covered: a parent directory swapped for a link. Both flags apply to the last path
+/// component only, so a link placed on a directory above the file is still resolved by
+/// the operating system.
 fn copy_regular_file(source: &Path, destination: &Path) -> std::io::Result<()> {
     // `symlink_metadata` is the one that does **not** follow a link, so this is what
-    // actually answers "is the thing at this path a symlink". It has to come first and
-    // it has to be this call: `File::open` follows a link, and the metadata of the open
-    // descriptor then describes the *target* — a regular file — so the descriptor check
-    // below cannot see a symlink to an ordinary file at all.
-    //
-    // That is not a hypothetical. This function's first version checked only the
-    // descriptor, with a comment claiming it was "the only form with no window", and it
-    // would have copied a symlink's target straight into the bundle. The `#[cfg(unix)]`
-    // test that catches it existed the whole time and had never run, because CI was
-    // Windows-only.
+    // actually answers "is the thing at this path a symlink". Kept first for the clear
+    // message; the open below is what holds the line if the path changes after it.
     if fs::symlink_metadata(source)?.file_type().is_symlink() {
-        return Err(std::io::Error::other(
-            "not a regular file when it came to be copied; a symlink appeared where the \
-             plan saw an ordinary file",
-        ));
+        return Err(refused_symlink());
     }
 
-    let mut input = fs::File::open(source)?;
+    let mut input = open_without_following(source)?;
     // Kept, and not redundant: it catches what the path check cannot — a directory, a
     // FIFO, a device — and it is the one check made against the thing actually opened.
     if !input.metadata()?.file_type().is_file() {
         return Err(std::io::Error::other(
-            "not a regular file when it came to be copied; a special file appeared where \
-             the plan saw an ordinary file",
+            "not a regular file when it came to be copied; a special file appeared where              the plan saw an ordinary file",
         ));
     }
 
@@ -275,6 +258,47 @@ fn copy_regular_file(source: &Path, destination: &Path) -> std::io::Result<()> {
     std::io::copy(&mut input, &mut output)?;
     // After the bytes: a read-only mode set first would stop the write that follows it.
     preserve_mode(&input, destination)
+}
+
+fn refused_symlink() -> std::io::Error {
+    std::io::Error::other(
+        "not a regular file when it came to be copied; a symlink appeared where the          plan saw an ordinary file",
+    )
+}
+
+#[cfg(unix)]
+fn open_without_following(path: &Path) -> std::io::Result<fs::File> {
+    use std::os::unix::fs::OpenOptionsExt;
+
+    fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(path)
+        .map_err(|error| {
+            if error.raw_os_error() == Some(libc::ELOOP) {
+                refused_symlink()
+            } else {
+                error
+            }
+        })
+}
+
+#[cfg(windows)]
+fn open_without_following(path: &Path) -> std::io::Result<fs::File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows_sys::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT;
+
+    let file = fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+        .open(path)?;
+    // With the flag above a link is opened as itself, and the handle's own metadata says
+    // so (std reads the reparse tag, so a symlink or a junction is `is_symlink`, while
+    // other reparse points such as cloud placeholders stay ordinary files).
+    if file.metadata()?.file_type().is_symlink() {
+        return Err(refused_symlink());
+    }
+    Ok(file)
 }
 
 #[cfg(test)]
@@ -538,6 +562,39 @@ mod descriptor_tests {
             !destination.exists(),
             "the link target's bytes must not reach the bundle"
         );
+    }
+
+    /// The open itself, called directly, so the pre-check cannot be what refuses it: this
+    /// is the swap-after-the-check case that `O_NOFOLLOW` exists for.
+    #[cfg(unix)]
+    #[test]
+    fn opening_a_symlink_directly_is_refused_by_the_open_itself() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = dir.path().join("outside.txt");
+        fs::write(&outside, b"beyond the project").unwrap();
+        let link = dir.path().join("link.txt");
+        std::os::unix::fs::symlink(&outside, &link).unwrap();
+
+        let error = open_without_following(&link).expect_err("a link must not be opened");
+        assert!(error.to_string().contains("symlink"), "{error}");
+        assert!(open_without_following(&outside).is_ok());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn opening_a_symlink_directly_is_refused_by_the_handle_check_on_windows() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = dir.path().join("outside.txt");
+        fs::write(&outside, b"beyond the project").unwrap();
+        let link = dir.path().join("link.txt");
+        if std::os::windows::fs::symlink_file(&outside, &link).is_err() {
+            eprintln!("skipped: this Windows host cannot create symlinks (Developer Mode off).");
+            return;
+        }
+
+        let error = open_without_following(&link).expect_err("a link must not be opened");
+        assert!(error.to_string().contains("symlink"), "{error}");
+        assert!(open_without_following(&outside).is_ok());
     }
 
     /// Audit No. 31, the case that motivated the change: a symlink standing where the plan
