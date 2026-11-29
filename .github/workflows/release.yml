@@ -24,10 +24,12 @@ name: Release
 #                            APPLE_ID, APPLE_PASSWORD (app-specific), APPLE_TEAM_ID
 #
 # A platform with none of its secrets builds unsigned; one with only some of them fails.
-# Certificates are imported by a step of their own, so no build script ever sees a
-# certificate or its password. The notarisation account does reach the signed macOS
-# build step, because Tauri notarises from inside it. This workflow runs on tag pushes
-# alone, so no pull request, from a fork or otherwise, can reach any of these.
+# Certificates are imported by a step of their own, so no build script is handed a
+# certificate file or its password; the imported key cannot be exported, but anything
+# running during the build can still ask the system to sign with it. The notarisation
+# account does reach the signed macOS build step, because Tauri notarises from inside it.
+# This workflow runs on tag pushes alone, so no pull request, from a fork or otherwise,
+# can reach any of these.
 on:
   push:
     tags: ["v*"]
