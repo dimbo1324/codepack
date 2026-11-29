@@ -27,6 +27,8 @@ left is listed in `docs/__arch__/HANDOFF.md` §5–§7.
 - [+] Every open question carries a recommendation, an implementation sketch and a
       rough effort
 - [+] HANDOFF updated where this task finished one of its items
+- [+] Owner decision recorded on request: random bytes only from the OS generator, no
+      hardware TRNG, encrypted bundles not planned
 
 ## Verification
 

@@ -443,6 +443,32 @@ implement it or close it by decision. The recommendations are the assistant's; e
 becomes a decision only on the owner's yes. The context that shapes them: codepack is free
 and open source, used by its author and by anyone who wants it, and it is not sold.
 
+### 2026-11-29 — Random bytes come only from the OS generator; no hardware TRNG
+
+The owner asked whether hashing or cryptography built on true (hardware) random numbers
+would help. Decision: no true-random-number source is added.
+
+- **Hashing stays deterministic — that is a contract, not a weakness.** Snapshot hashes,
+  `.codepack-allow`/`--baseline` fingerprints (`codepack-core::allowlist`), `SHA256SUMS.txt`,
+  golden references and numbered redaction labels all work *because* equal input gives
+  equal output across runs and machines. Fingerprints need no salt or key: the secret is
+  never an input, only the rule, the path and the already-redacted message (I3).
+- **Wherever random bytes are needed, they come from the operating system's CSPRNG**
+  (`BCryptGenRandom`, `getrandom(2)`, `getentropy`), which is itself continuously seeded
+  from hardware entropy — the NIST SP 800-90 construction. A raw TRNG read directly (CPU
+  instruction, USB device) can be biased or fail silently and is not on every platform; a
+  remote quantum service would break I1. Today this already holds: TLS through
+  `rustls`/`ring`, temporary names through `tempfile`.
+- **The rule for any future code:** random bytes are taken only through `getrandom` (already
+  in the dependency graph) behind one `codepack-core` function; a generator error fails the
+  operation, never falls back; time, PIDs or `Math.random` are never a source. Seeded
+  pseudo-randomness stays right for tests and fuzzing, where reproducibility is the point.
+- **Not planned:** encrypted bundles (ZIP AES-256 would be the one feature needing random
+  salts and IVs; ZIP AES leaves file names visible and `sevenz-rust2` has no AES). Users
+  who need it encrypt the bundle with an external tool (`age`, 7-Zip). Wanting it later is
+  a new question. A unique, non-secret id such as the desktop's `new_run_id` needs a
+  counter or a UUID, not cryptography.
+
 ---
 
 ## Open questions
