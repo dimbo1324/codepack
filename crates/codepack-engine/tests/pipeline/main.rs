@@ -53,7 +53,7 @@ fn zip_entry_names(zip_path: &Path) -> Vec<String> {
     let file = fs::File::open(zip_path).unwrap();
     let mut archive = zip::ZipArchive::new(file).unwrap();
     (0..archive.len())
-        .map(|index| archive.by_index(index).unwrap().name().to_string())
+        .map(|index| archive.by_index(index).unwrap().name().unwrap().to_string())
         .collect()
 }
 

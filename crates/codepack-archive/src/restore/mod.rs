@@ -57,7 +57,11 @@ pub fn list_zip_entries(archive_path: &Path) -> Result<Vec<String>> {
                 source,
             })?;
         if member.is_file() {
-            names.push(member.name().to_string());
+            let name = member.name().map_err(|source| ArchiveError::Zip {
+                path: archive_path.to_path_buf(),
+                source,
+            })?;
+            names.push(name.to_string());
         }
     }
     Ok(names)

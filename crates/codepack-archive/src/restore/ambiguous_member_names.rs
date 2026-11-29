@@ -90,7 +90,7 @@ fn directory_entries_do_not_consume_the_byte_budget() {
     let path = dir.path().join("dirs.zip");
     let file = std::fs::File::create(&path).unwrap();
     let mut zip = zip::ZipWriter::new(file);
-    let options: zip::write::FileOptions<'_, ()> = zip::write::FileOptions::default();
+    let options: zip::write::FileOptions<'_, '_, ()> = zip::write::FileOptions::default();
     for index in 0..6 {
         zip.add_directory(format!("nested{index}/"), options)
             .unwrap();

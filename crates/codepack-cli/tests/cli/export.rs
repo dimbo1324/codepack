@@ -65,7 +65,7 @@ fn an_exported_bundle_does_not_contain_the_secret_file() {
     let mut zip = zip::ZipArchive::new(file).unwrap();
 
     let names: Vec<String> = (0..zip.len())
-        .map(|index| zip.by_index(index).unwrap().name().to_string())
+        .map(|index| zip.by_index(index).unwrap().name().unwrap().to_string())
         .collect();
     assert!(
         !names.iter().any(|name| name.ends_with(".env")),

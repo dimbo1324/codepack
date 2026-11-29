@@ -60,7 +60,7 @@ sha2 = "0.10"
 # indexes, and WAL-mode concurrent access (BLUEPRINT §D). `bundled` statically compiles
 # SQLite via the `cc` crate at build time, mirroring S4's `git2`/`vendored-libgit2`
 # precedent — no system libsqlite3/pkg-config required on any of the three CI OSes.
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 # S7 (codepack-reports): the report runner consumes S2/S3/S4/S6's already-computed
 # types directly (`ExportPlan`/`PlannedFile`, `ScanResult`, `DiffSelection`,
 # `format_bytes`/token estimates) rather than re-deriving them — registered here
@@ -75,7 +75,7 @@ codepack-tokens = { path = "crates/codepack-tokens" }
 # compression codecs (`bzip2`, `zstd`, `lzma`), or the `zopfli` high-ratio encoder the
 # broader `deflate` feature bucket also enables — this crate always writes at a fixed
 # level 6 via flate2/zlib-rs, never zopfli's own (different) compression path.
-zip = { version = "8.6", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # The sterile copy's `.7z` output (owner request 2026-07-29). 7z is a different
 # container from ZIP and `zip` cannot write it, so this is a genuinely new capability
 # rather than a duplicate of an existing dependency. Pure Rust — no 7-Zip binary on

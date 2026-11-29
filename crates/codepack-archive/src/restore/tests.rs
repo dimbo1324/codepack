@@ -48,7 +48,7 @@ fn archive_of(dir: &Path, members: &[(&str, usize)]) -> PathBuf {
     let path = dir.join("bundle.zip");
     let file = std::fs::File::create(&path).expect("create the fixture archive");
     let mut zip = zip::ZipWriter::new(file);
-    let options: zip::write::FileOptions<'_, ()> = zip::write::FileOptions::default();
+    let options: zip::write::FileOptions<'_, '_, ()> = zip::write::FileOptions::default();
     for (name, size) in members {
         zip.start_file(*name, options).expect("start a member");
         zip.write_all(&vec![b'a'; *size]).expect("write a member");
@@ -78,7 +78,7 @@ fn part_of(dir: &Path, name: &str, members: &[(&str, usize)]) -> PathBuf {
     let path = dir.join(name);
     let file = std::fs::File::create(&path).expect("create the part");
     let mut zip = zip::ZipWriter::new(file);
-    let options: zip::write::FileOptions<'_, ()> = zip::write::FileOptions::default();
+    let options: zip::write::FileOptions<'_, '_, ()> = zip::write::FileOptions::default();
     for (member, size) in members {
         zip.start_file(*member, options).expect("start a member");
         zip.write_all(&vec![b'a'; *size]).expect("write a member");

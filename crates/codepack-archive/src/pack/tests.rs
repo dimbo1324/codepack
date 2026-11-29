@@ -41,7 +41,7 @@ fn read_back(archive: &Path, format: ArchiveFormat) -> Vec<(String, Vec<u8>)> {
                 if entry.is_dir() {
                     continue;
                 }
-                let name = entry.name().to_string();
+                let name = entry.name().unwrap().to_string();
                 let mut bytes = Vec::new();
                 std::io::Read::read_to_end(&mut entry, &mut bytes).unwrap();
                 found.push((name, bytes));

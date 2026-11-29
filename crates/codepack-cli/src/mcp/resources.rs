@@ -466,7 +466,7 @@ mod tests {
         let path = dir.join("demo_export.zip");
         let file = std::fs::File::create(&path).unwrap();
         let mut zip = zip::ZipWriter::new(file);
-        let options: zip::write::FileOptions<'_, ()> = zip::write::FileOptions::default();
+        let options: zip::write::FileOptions<'_, '_, ()> = zip::write::FileOptions::default();
 
         for (name, body) in [
             ("manifest.json", "{\"archives\":{}}"),

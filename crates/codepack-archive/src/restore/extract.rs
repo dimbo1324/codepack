@@ -51,7 +51,13 @@ pub(super) fn extract_zip_inner(
                 path: archive_path.to_path_buf(),
                 source,
             })?;
-        let member_name = zip_entry.name().to_string();
+        let member_name = zip_entry
+            .name()
+            .map_err(|source| ArchiveError::Zip {
+                path: archive_path.to_path_buf(),
+                source,
+            })?
+            .to_string();
         // Read before the entry is consumed by the copy below. Masked and applied by
         // `crate::unix_mode::apply_extracted`, which is where the reasoning lives: this
         // value comes out of an archive and is untrusted like every other field in one.
