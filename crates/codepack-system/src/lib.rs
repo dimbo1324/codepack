@@ -10,6 +10,7 @@
 
 mod action;
 mod autostart;
+mod elevation;
 mod join;
 mod model;
 mod protection;

@@ -3,6 +3,7 @@
 import type { Translate, TranslationKey } from "@/i18n/translate";
 
 const ERROR_KEYS: Record<string, TranslationKey> = {
+  elevated: "system.error.elevated",
   protected: "system.error.protected",
   identity_changed: "system.error.identity_changed",
   not_found: "system.error.not_found",

@@ -7,6 +7,7 @@ use std::io;
 
 use serde::{Deserialize, Serialize};
 
+use crate::elevation::is_elevated;
 use crate::model::{Protection, SystemError};
 use crate::platform;
 use crate::protection::HOST_RULES;
@@ -60,6 +61,8 @@ pub struct ActionOutcome {
 
 #[derive(Debug, thiserror::Error)]
 pub enum ActionError {
+    #[error("codepack is running as administrator; process actions are off")]
+    Elevated,
     #[error("process {pid} is protected ({reason}) and cannot be changed")]
     Protected { pid: u32, reason: Protection },
     #[error("pid {pid} now belongs to a different process")]
@@ -94,6 +97,7 @@ impl ActionError {
     /// The stable machine-readable name of the failure.
     pub fn code(&self) -> &'static str {
         match self {
+            Self::Elevated => "elevated",
             Self::Protected { .. } => "protected",
             Self::IdentityChanged { .. } => "identity_changed",
             Self::NotFound { .. } => "not_found",
@@ -130,7 +134,8 @@ impl std::fmt::Debug for VerifiedTarget {
 }
 
 /// Checks that `identity` still names a running process and that codepack may perform
-/// `action` on it. Elevation is never requested.
+/// `action` on it. Elevation is never requested, and a codepack that is itself elevated
+/// refuses every action with [`ActionError::Elevated`].
 pub fn verify_target(
     identity: ProcessIdentity,
     action: ProcessAction,
@@ -139,6 +144,7 @@ pub fn verify_target(
         identity,
         action,
         HOST_RULES,
+        is_elevated(),
         || platform::pin(identity.pid, action),
         crate::list_processes,
     )
@@ -166,7 +172,13 @@ impl VerifiedTarget {
 /// last. Protected processes and everything below them are left out; a protected `root`
 /// is an error. Each entry still has to pass [`verify_target`].
 pub fn process_tree(root: ProcessIdentity) -> Result<Vec<ProcessIdentity>, ActionError> {
-    guard::tree(root, HOST_RULES, crate::list_processes, is_running)
+    guard::tree(
+        root,
+        HOST_RULES,
+        is_elevated(),
+        crate::list_processes,
+        is_running,
+    )
 }
 
 /// Whether the process `identity` names is still running. `false` also when the OS will
@@ -190,6 +202,7 @@ mod tests {
                 },
                 "protected",
             ),
+            (ActionError::Elevated, "elevated"),
             (ActionError::IdentityChanged { pid: 1 }, "identity_changed"),
             (ActionError::NotFound { pid: 1 }, "not_found"),
             (ActionError::AccessDenied { pid: 1 }, "access_denied"),

@@ -105,9 +105,13 @@ pub(crate) fn verify<P: PinnedProcess>(
     identity: ProcessIdentity,
     action: ProcessAction,
     rules: &Rules,
+    elevated: bool,
     pin: impl FnOnce() -> Result<P, ActionError>,
     list: impl FnOnce() -> Result<Vec<ProcessInfo>, SystemError>,
 ) -> Result<Checked<P>, ActionError> {
+    if elevated {
+        return Err(ActionError::Elevated);
+    }
     let pid = identity.pid;
     if rules.is_reserved(pid) {
         return Err(protected(pid, Protection::System));
@@ -148,9 +152,13 @@ pub(crate) fn verify<P: PinnedProcess>(
 pub(crate) fn tree(
     root: ProcessIdentity,
     rules: &Rules,
+    elevated: bool,
     list: impl FnOnce() -> Result<Vec<ProcessInfo>, SystemError>,
     is_running: impl Fn(ProcessIdentity) -> bool,
 ) -> Result<Vec<ProcessIdentity>, ActionError> {
+    if elevated {
+        return Err(ActionError::Elevated);
+    }
     if rules.is_reserved(root.pid) {
         return Err(protected(root.pid, Protection::System));
     }
@@ -246,6 +254,7 @@ mod tests {
             TARGET,
             ProcessAction::Kill,
             &LINUX_RULES,
+            false,
             || pinned,
             || Ok(listed),
         )
@@ -279,6 +288,7 @@ mod tests {
             TARGET,
             action,
             &LINUX_RULES,
+            false,
             || Ok(fake.clone()),
             || Ok(good_entry()),
         )
@@ -333,12 +343,59 @@ mod tests {
                 identity,
                 ProcessAction::Kill,
                 &WINDOWS_RULES,
+                false,
                 || -> Result<Fake, ActionError> { panic!("a reserved pid must not be opened") },
                 || panic!("a reserved pid needs no listing"),
             );
             assert_eq!(code(result), "protected");
-            let tree = tree(identity, &WINDOWS_RULES, || panic!("no listing"), |_| true);
+            let tree = tree(
+                identity,
+                &WINDOWS_RULES,
+                false,
+                || panic!("no listing"),
+                |_| true,
+            );
             assert_eq!(tree.unwrap_err().code(), "protected");
+        }
+    }
+
+    const EVERY_ACTION: [ProcessAction; 6] = [
+        ProcessAction::LowerPriority,
+        ProcessAction::RestorePriority,
+        ProcessAction::Suspend,
+        ProcessAction::Resume,
+        ProcessAction::RequestClose,
+        ProcessAction::Kill,
+    ];
+
+    #[test]
+    fn an_elevated_codepack_refuses_every_action_before_touching_anything() {
+        for action in EVERY_ACTION {
+            let result = verify(
+                TARGET,
+                action,
+                &LINUX_RULES,
+                true,
+                || -> Result<Fake, ActionError> { panic!("an elevated codepack must not open") },
+                || panic!("an elevated codepack needs no listing"),
+            );
+            assert_eq!(code(result), "elevated", "{action:?}");
+        }
+        let tree = tree(
+            TARGET,
+            &LINUX_RULES,
+            true,
+            || panic!("no listing"),
+            |_| true,
+        );
+        assert_eq!(tree.unwrap_err().code(), "elevated");
+    }
+
+    #[test]
+    fn a_codepack_that_is_not_elevated_acts_as_before() {
+        for action in EVERY_ACTION {
+            let fake = Fake::running(Some(1_000));
+            assert!(verified_for(action, &fake).perform().is_ok(), "{action:?}");
         }
     }
 
@@ -433,7 +490,7 @@ mod tests {
         let mut guarded = entry(902, Some(1_002), Some(Protection::Own));
         guarded.parent_pid = Some(900);
         let listed = vec![root, child, guarded];
-        let identities = tree(TARGET, &LINUX_RULES, || Ok(listed), |_| true).unwrap();
+        let identities = tree(TARGET, &LINUX_RULES, false, || Ok(listed), |_| true).unwrap();
         let pids: Vec<_> = identities
             .iter()
             .map(|identity| (identity.pid, identity.started_at_ms))
@@ -447,16 +504,16 @@ mod tests {
         zombie.parent_pid = Some(900);
         let listed = vec![entry(900, Some(1_000), None), zombie];
         let running = |identity: ProcessIdentity| identity.pid == 900;
-        let identities = tree(TARGET, &LINUX_RULES, || Ok(listed.clone()), running).unwrap();
+        let identities = tree(TARGET, &LINUX_RULES, false, || Ok(listed.clone()), running).unwrap();
         assert_eq!(identities, [TARGET]);
-        let result = tree(TARGET, &LINUX_RULES, || Ok(listed), |_| false);
+        let result = tree(TARGET, &LINUX_RULES, false, || Ok(listed), |_| false);
         assert_eq!(result.unwrap_err().code(), "not_found");
     }
 
     #[test]
     fn a_tree_refuses_a_wrong_or_protected_root() {
         let refused = |listed: Vec<ProcessInfo>| {
-            tree(TARGET, &LINUX_RULES, || Ok(listed), |_| true)
+            tree(TARGET, &LINUX_RULES, false, || Ok(listed), |_| true)
                 .unwrap_err()
                 .code()
         };

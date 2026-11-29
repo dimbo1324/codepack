@@ -65,6 +65,8 @@ export const systemActionsRu: Record<keyof typeof systemActionsEn, string> = {
   "system.error.already_suspended": "codepack уже приостановил этот процесс.",
   "system.error.not_suspended":
     "Этот процесс приостановил не codepack, поэтому он не будет его возобновлять.",
+  "system.error.elevated":
+    "codepack запущен от имени администратора; действия над процессами отключены.",
   "system.error.unknown": "Действие не выполнено.",
   "system.managed.title": "Изменено codepack",
   "system.managed.suspended": "Приостановлен",

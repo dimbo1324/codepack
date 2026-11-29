@@ -116,6 +116,7 @@ describe("descendants", () => {
 describe("process errors", () => {
   it("turns each code into a sentence in both languages", () => {
     const codes = [
+      "elevated",
       "protected",
       "identity_changed",
       "not_found",

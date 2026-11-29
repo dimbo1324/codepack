@@ -156,6 +156,16 @@ mod tests {
     }
 
     #[test]
+    fn an_elevated_refusal_reaches_the_frontend_with_its_code_and_reason() {
+        let error = ProcessCommandError::from(ActionError::Elevated);
+        assert_eq!(error.code, "elevated");
+        assert_eq!(
+            error.message,
+            "codepack is running as administrator; process actions are off"
+        );
+    }
+
+    #[test]
     fn a_process_failure_message_is_redacted_too() {
         let error = ProcessCommandError::new(OS_ERROR_CODE, "TOKEN=abc123-not-for-the-screen");
         assert!(!error.message.contains("abc123-not-for-the-screen"));

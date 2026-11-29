@@ -47,9 +47,13 @@ const WINDOWS_CRITICAL_NAMES: &[&str] = &[
     "dwm.exe",
     "fontdrvhost.exe",
     "explorer.exe",
+    "sihost.exe",
+    "ctfmon.exe",
+    "taskhostw.exe",
 ];
 
-/// Linux truncates a command name to 15 bytes, hence `dbus-broker-lau`.
+/// Linux truncates a command name to 15 bytes, hence `dbus-broker-lau`, `gdm-session-wor`
+/// and `gnome-session-b`.
 const LINUX_CRITICAL_NAMES: &[&str] = &[
     "systemd",
     "init",
@@ -63,9 +67,40 @@ const LINUX_CRITICAL_NAMES: &[&str] = &[
     "kwin",
     "kwin_wayland",
     "kwin_x11",
+    "plasmashell",
+    "Xwayland",
+    "pipewire",
+    "pipewire-pulse",
+    "wireplumber",
+    "pulseaudio",
+    "gdm",
+    "gdm-session-wor",
+    "sddm",
+    "lightdm",
+    "systemd-logind",
+    "gnome-session-b",
+    "mutter",
+    "sway",
+    "Hyprland",
+    "polkitd",
+    "NetworkManager",
+    "udisksd",
 ];
 
-const MACOS_CRITICAL_NAMES: &[&str] = &["launchd", "kernel_task", "WindowServer", "loginwindow"];
+const MACOS_CRITICAL_NAMES: &[&str] = &[
+    "launchd",
+    "kernel_task",
+    "WindowServer",
+    "loginwindow",
+    "Finder",
+    "Dock",
+    "SystemUIServer",
+    "ControlCenter",
+    "NotificationCenter",
+    "coreaudiod",
+    "cfprefsd",
+    "UserEventAgent",
+];
 
 /// On macOS the WebView's helper processes are children of `launchd`, not of the
 /// application, so the ancestry rule cannot recognise codepack's own. All are refused.
@@ -215,21 +250,8 @@ mod tests {
 
     #[test]
     fn every_listed_windows_name_is_protected_ignoring_case() {
-        for name in [
-            "System",
-            "Registry",
-            "smss.exe",
-            "csrss.exe",
-            "wininit.exe",
-            "winlogon.exe",
-            "services.exe",
-            "lsass.exe",
-            "svchost.exe",
-            "dwm.exe",
-            "fontdrvhost.exe",
-            "explorer.exe",
-        ] {
-            for variant in [name.to_owned(), name.to_ascii_uppercase()] {
+        for name in WINDOWS_CRITICAL_NAMES {
+            for variant in [(*name).to_owned(), name.to_ascii_uppercase()] {
                 assert_eq!(
                     one(raw(900, None, &variant, Some(1)), &WINDOWS_RULES),
                     Some(Protection::System),
@@ -237,35 +259,24 @@ mod tests {
                 );
             }
         }
-        assert_eq!(
-            one(raw(900, None, "explorer.exe.bak", Some(1)), &WINDOWS_RULES),
-            None
-        );
+        for name in ["sihost.exe", "ctfmon.exe", "taskhostw.exe"] {
+            assert!(WINDOWS_CRITICAL_NAMES.contains(&name), "{name}");
+        }
+        for name in ["explorer.exe.bak", "RuntimeBroker.exe", "conhost.exe"] {
+            assert_eq!(one(raw(900, None, name, Some(1)), &WINDOWS_RULES), None);
+        }
     }
 
     #[test]
     fn every_listed_unix_name_is_protected_exactly() {
-        for name in [
-            "systemd",
-            "init",
-            "kthreadd",
-            "dbus",
-            "dbus-daemon",
-            "dbus-broker",
-            "dbus-broker-lau",
-            "Xorg",
-            "gnome-shell",
-            "kwin",
-            "kwin_wayland",
-            "kwin_x11",
-        ] {
+        for name in LINUX_CRITICAL_NAMES {
             assert_eq!(
                 one(raw(900, None, name, Some(1)), &LINUX_RULES),
                 Some(Protection::System),
                 "{name}"
             );
         }
-        for name in ["launchd", "kernel_task", "WindowServer", "loginwindow"] {
+        for name in MACOS_CRITICAL_NAMES {
             assert_eq!(
                 one(raw(900, None, name, Some(1)), &MACOS_RULES),
                 Some(Protection::System),
@@ -277,6 +288,53 @@ mod tests {
             one(raw(900, None, "systemd-helper", Some(1)), &LINUX_RULES),
             None
         );
+    }
+
+    #[test]
+    fn the_session_processes_are_listed() {
+        for name in [
+            "plasmashell",
+            "Xwayland",
+            "pipewire",
+            "pipewire-pulse",
+            "wireplumber",
+            "pulseaudio",
+            "gdm",
+            "gdm-session-wor",
+            "sddm",
+            "lightdm",
+            "systemd-logind",
+            "gnome-session-b",
+            "mutter",
+            "sway",
+            "Hyprland",
+            "polkitd",
+            "NetworkManager",
+            "udisksd",
+        ] {
+            assert!(LINUX_CRITICAL_NAMES.contains(&name), "{name}");
+        }
+        for name in [
+            "Finder",
+            "Dock",
+            "SystemUIServer",
+            "ControlCenter",
+            "NotificationCenter",
+            "coreaudiod",
+            "cfprefsd",
+            "UserEventAgent",
+        ] {
+            assert!(MACOS_CRITICAL_NAMES.contains(&name), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_linux_name_longer_than_the_kernel_keeps_is_listed_as_the_kernel_reports_it() {
+        for name in LINUX_CRITICAL_NAMES {
+            assert!(name.len() <= 15, "{name} can never match a 15-byte comm");
+        }
+        assert_eq!("gdm-session-worker".as_bytes()[..15], *b"gdm-session-wor");
+        assert_eq!("gnome-session-binary".as_bytes()[..15], *b"gnome-session-b");
     }
 
     #[test]
