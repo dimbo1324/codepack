@@ -149,6 +149,9 @@ pub fn run() {
             commands::watch::start_watch,
             commands::watch::stop_watch,
             commands::window::set_ui_zoom,
+            commands::system::list_processes,
+            commands::system::list_ports,
+            commands::system::system_snapshot,
         ])
         .run(tauri::generate_context!())
         .expect("the Tauri context is generated at build time and cannot fail to load");

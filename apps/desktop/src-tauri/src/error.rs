@@ -64,6 +64,7 @@ from_error!(
     codepack_scanner::ScannerError,
     codepack_security::SecurityError,
     codepack_storage::StorageError,
+    codepack_system::SystemError,
     std::io::Error,
     serde_json::Error,
 );

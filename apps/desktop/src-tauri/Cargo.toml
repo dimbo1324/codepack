@@ -40,6 +40,8 @@ codepack-sanitize.workspace = true
 codepack-scanner.workspace = true
 codepack-security.workspace = true
 codepack-storage.workspace = true
+# Module 2, "System": read-only process and port lists over the OS's own interfaces.
+codepack-system.workspace = true
 codepack-tokens.workspace = true
 codepack-archive.workspace = true
 # Stage S13's offline handoff: no transport, no credential store.
