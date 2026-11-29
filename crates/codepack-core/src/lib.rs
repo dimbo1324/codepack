@@ -10,6 +10,7 @@ mod types;
 
 pub mod config;
 mod desktop;
+pub mod display;
 pub mod profiles;
 
 pub use allowlist::{ALLOWLIST_FILE_NAME, AllowEntry, Allowlist, AllowlistError};

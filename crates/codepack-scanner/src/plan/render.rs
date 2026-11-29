@@ -11,6 +11,7 @@ use std::path::Path;
 use crate::error::{Result, ScannerError};
 
 use super::ExportPlan;
+use codepack_core::display::format_thousands;
 
 pub fn write_export_plan_files(plan: &ExportPlan, json_path: &Path, md_path: &Path) -> Result<()> {
     if let Some(parent) = json_path.parent() {
@@ -55,19 +56,19 @@ fn render_markdown(plan: &ExportPlan) -> String {
     out.push_str(&format!("- Incremental: `{}`\n", plan.incremental_enabled));
     out.push_str(&format!(
         "- Included files: {}\n",
-        format_count(plan.summary.included_count as u64)
+        format_thousands(plan.summary.included_count as u64)
     ));
     out.push_str(&format!(
         "- Excluded files: {}\n",
-        format_count(plan.summary.excluded_count as u64)
+        format_thousands(plan.summary.excluded_count as u64)
     ));
     out.push_str(&format!(
         "- Skipped directories: {}\n",
-        format_count(plan.skipped_dirs.len() as u64)
+        format_thousands(plan.skipped_dirs.len() as u64)
     ));
     out.push_str(&format!(
         "- Estimated selected project size: {} bytes\n\n",
-        format_count(plan.summary.estimated_included_bytes)
+        format_thousands(plan.summary.estimated_included_bytes)
     ));
 
     if !plan.warnings.is_empty() {
@@ -80,7 +81,7 @@ fn render_markdown(plan: &ExportPlan) -> String {
 
     out.push_str("## Included files by group\n\n");
     for (group, count) in group_counts_most_common_first(plan) {
-        out.push_str(&format!("- {group}: {}\n", format_count(count)));
+        out.push_str(&format!("- {group}: {}\n", format_thousands(count)));
     }
 
     out.push_str("\n## Sensitive / high-risk excluded files\n\n");
@@ -125,7 +126,7 @@ fn render_markdown(plan: &ExportPlan) -> String {
     if plan.included_files.len() > 300 {
         out.push_str(&format!(
             "- ... and {} more\n",
-            format_count((plan.included_files.len() - 300) as u64)
+            format_thousands((plan.included_files.len() - 300) as u64)
         ));
     }
 
@@ -151,18 +152,6 @@ fn group_counts_most_common_first(plan: &ExportPlan) -> Vec<(String, u64)> {
     pairs
 }
 
-fn format_count(value: u64) -> String {
-    let digits = value.to_string();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
-    for (index, ch) in digits.chars().rev().enumerate() {
-        if index > 0 && index % 3 == 0 {
-            out.push(',');
-        }
-        out.push(ch);
-    }
-    out.chars().rev().collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -172,10 +161,10 @@ mod tests {
 
     #[test]
     fn format_count_inserts_thousands_separators() {
-        assert_eq!(format_count(0), "0");
-        assert_eq!(format_count(999), "999");
-        assert_eq!(format_count(1000), "1,000");
-        assert_eq!(format_count(1_234_567), "1,234,567");
+        assert_eq!(format_thousands(0), "0");
+        assert_eq!(format_thousands(999), "999");
+        assert_eq!(format_thousands(1000), "1,000");
+        assert_eq!(format_thousands(1_234_567), "1,234,567");
     }
 
     #[test]

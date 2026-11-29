@@ -7,15 +7,12 @@
 //! backslashes on Windows, making this a no-op there; on Linux/macOS it rewrites the
 //! forward slashes `Path::strip_prefix`/git2 both produce).
 
-use std::path::Path;
-
-pub(crate) fn to_backslash_path(path: &Path) -> String {
-    path.to_string_lossy().replace('/', "\\")
-}
+pub(crate) use codepack_core::display::to_backslash_path;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::Path;
 
     #[test]
     fn leaves_backslash_paths_unchanged() {

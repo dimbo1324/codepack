@@ -10,6 +10,7 @@ use std::path::Path;
 
 use crate::error::{DiffError, Result};
 use crate::selection::{DiffSelection, FileStatus};
+use codepack_core::display::format_thousands;
 
 const TRUNCATE_AT: usize = 500;
 
@@ -50,11 +51,11 @@ fn render_markdown(selection: &DiffSelection) -> String {
     ));
     out.push_str(&format!(
         "- Изменённых файлов в архиве: {}\n",
-        format_count(changed as u64)
+        format_thousands(changed as u64)
     ));
     out.push_str(&format!(
         "- Удалённых файлов в manifest: {}\n\n",
-        format_count(deleted as u64)
+        format_thousands(deleted as u64)
     ));
 
     if let Some(warning) = &selection.warning {
@@ -88,24 +89,12 @@ fn render_markdown(selection: &DiffSelection) -> String {
         if items.len() > TRUNCATE_AT {
             out.push_str(&format!(
                 "- ... и ещё {}\n",
-                format_count((items.len() - TRUNCATE_AT) as u64)
+                format_thousands((items.len() - TRUNCATE_AT) as u64)
             ));
         }
         out.push('\n');
     }
     out
-}
-
-fn format_count(value: u64) -> String {
-    let digits = value.to_string();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
-    for (index, ch) in digits.chars().rev().enumerate() {
-        if index > 0 && index % 3 == 0 {
-            out.push(',');
-        }
-        out.push(ch);
-    }
-    out.chars().rev().collect()
 }
 
 #[cfg(test)]

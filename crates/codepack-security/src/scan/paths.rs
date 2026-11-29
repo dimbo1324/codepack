@@ -1,16 +1,4 @@
-use std::path::Path;
-
-fn display_backslash(relative_path: &Path) -> String {
-    relative_path.to_string_lossy().replace('/', "\\")
-}
-
-pub(crate) fn rel_display(relative_path: &Path) -> String {
-    if relative_path.as_os_str().is_empty() {
-        ".".to_string()
-    } else {
-        format!(".\\{}", display_backslash(relative_path))
-    }
-}
+pub(crate) use codepack_core::display::rel_display;
 
 pub(crate) fn sarif_uri(display: &str) -> String {
     display

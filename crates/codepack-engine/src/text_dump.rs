@@ -52,35 +52,14 @@ use codepack_scanner::{looks_binary, should_consider_text_file};
 use crate::decode::{decode_best_effort, peek_sample};
 
 use crate::error::{EngineError, Result};
+use codepack_core::display::format_thousands;
+
 use crate::layout::{file_banner_rule, section_rule};
 use crate::timestamp::{human_from_system_time, human_now_utc};
 
-/// Legacy `f"{size:,}"`: groups digits into runs of three, separated by `,`.
-fn format_thousands(value: u64) -> String {
-    let raw = value.to_string();
-    let bytes = raw.as_bytes();
-    let mut out = String::with_capacity(raw.len() + raw.len() / 3);
-    for (index, byte) in bytes.iter().enumerate() {
-        if index > 0 && (bytes.len() - index).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(*byte as char);
-    }
-    out
-}
-
-/// Same backslash-joined display convention as [`crate::structure`]'s `rel_display`
-/// (duplicated rather than shared: both are tiny, module-local formatting helpers over
-/// different walk contexts — the same duplication-over-coupling tradeoff already
-/// documented in `crate::timestamp`'s own module doc comment).
+/// `path` under `root` in the legacy `.\a\b` spelling.
 fn rel_display(path: &Path, root: &Path) -> String {
-    let rel = path.strip_prefix(root).unwrap_or(path);
-    let joined = rel
-        .components()
-        .map(|component| component.as_os_str().to_string_lossy().into_owned())
-        .collect::<Vec<_>>()
-        .join("\\");
-    format!(".\\{joined}")
+    codepack_core::display::rel_display(path.strip_prefix(root).unwrap_or(path))
 }
 
 /// Legacy `root.rglob("*")` filtered to files, sorted by lowercased relative path. No

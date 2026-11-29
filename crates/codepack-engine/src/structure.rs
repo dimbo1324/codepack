@@ -47,20 +47,9 @@ fn ps_date(mtime: SystemTime) -> String {
     format!("{day:02}-{month_name}-{short_year:02}     {hour:02}:{minute:02}")
 }
 
-/// Legacy `rel_display`: `"."` for `root` itself, otherwise `".\\a\\b\\c"` — always
-/// backslash-joined, matching this project's cross-platform relative-path display
-/// convention (the same one `PlannedFile.relative_path` uses).
+/// `current` under `root` in the legacy `.\a\b` spelling (`.` for `root` itself).
 fn rel_display(current: &Path, root: &Path) -> String {
-    let rel = current.strip_prefix(root).unwrap_or(current);
-    if rel.as_os_str().is_empty() {
-        return ".".to_string();
-    }
-    let joined = rel
-        .components()
-        .map(|component| component.as_os_str().to_string_lossy().into_owned())
-        .collect::<Vec<_>>()
-        .join("\\");
-    format!(".\\{joined}")
+    codepack_core::display::rel_display(current.strip_prefix(root).unwrap_or(current))
 }
 
 fn should_ignore_dir(name: &str, ignored_lower: &HashSet<String>) -> bool {

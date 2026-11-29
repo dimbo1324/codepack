@@ -22,6 +22,7 @@ use std::path::Path;
 use rayon::prelude::*;
 
 use codepack_core::CancellationToken;
+use codepack_core::display::{rel_display, to_backslash_path};
 
 use crate::error::Result;
 use crate::ignore::{ExportIgnoreRules, ScanOptions};
@@ -129,7 +130,7 @@ fn classify_file(
     safety: SafetyClassifier<'_>,
     cancel: &CancellationToken,
 ) -> PlannedFile {
-    let display_path = display_backslash(&file.relative_path);
+    let display_path = to_backslash_path(&file.relative_path);
     let group = classify_group(&file.relative_path).to_string();
 
     if cancel.is_cancelled() {
@@ -232,23 +233,6 @@ fn classify_file(
         reason: String::new(),
         severity: "info".to_string(),
         group,
-    }
-}
-
-/// Legacy `_normalise_rel`: backslash-joined on every platform, deliberately not
-/// OS-dependent (`str(path).replace("/", "\\")`).
-fn display_backslash(relative_path: &Path) -> String {
-    relative_path.to_string_lossy().replace('/', "\\")
-}
-
-/// Legacy `rel_display`: same backslash join, additionally prefixed with `.\` (or
-/// rendered as a lone `.` for the project root itself, which `skipped_dirs` never
-/// actually contains in practice).
-fn rel_display(relative_path: &Path) -> String {
-    if relative_path.as_os_str().is_empty() {
-        ".".to_string()
-    } else {
-        format!(".\\{}", display_backslash(relative_path))
     }
 }
 

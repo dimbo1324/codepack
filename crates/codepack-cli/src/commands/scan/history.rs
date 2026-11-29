@@ -141,13 +141,8 @@ pub(super) fn relabel_onto_repository_paths(
     (ScanResult { summary, findings }, origins)
 }
 
-/// The `.\a\b` spelling `codepack-security` gives a relative path. Reproduced here
-/// rather than exported from that crate: this is the one place outside it that has to
-/// speak its display convention, and a test below pins the two together.
+/// The `.\a\b` spelling `codepack-security` gives a relative path; a test in
+/// `scan::tests` pins the two together.
 pub(super) fn display_of(relative: &std::path::Path) -> String {
-    if relative.as_os_str().is_empty() {
-        ".".to_string()
-    } else {
-        format!(".\\{}", relative.to_string_lossy().replace('/', "\\"))
-    }
+    codepack_core::display::rel_display(relative)
 }
