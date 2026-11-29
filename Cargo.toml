@@ -251,6 +251,17 @@ tree-sitter-kotlin-ng = "1.1"
 # codepack-sanitize's own crate, depended on only by codepack-cli (and, in a later task,
 # the desktop shell) — never by codepack-engine (see the decision record for why).
 codepack-sanitize = { path = "crates/codepack-sanitize" }
+# 2026-11-28 (desktop module 2): read-only process and port inspection. Its own crate
+# because it is the one place in the workspace allowed `unsafe` (owner instruction
+# 2026-11-28: the OS's own interfaces, not `sysinfo`/`netstat2`/`listeners`/`procfs`).
+codepack-system = { path = "crates/codepack-system" }
+# codepack-system, Windows only: Toolhelp32, the process query calls and IP Helper's
+# owner-PID TCP/UDP tables. Already in the graph through Tauri and others at this
+# version, so no new crate is downloaded; raw bindings, no runtime of its own.
+windows-sys = "0.61"
+# codepack-system, macOS only: libproc's `proc_listallpids`/`proc_pidinfo`/
+# `proc_pidfdinfo` declarations. Already in the graph; bindings only.
+libc = "0.2"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

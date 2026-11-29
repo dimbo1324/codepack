@@ -846,6 +846,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "codepack-system"
+version = "2.1.0"
+dependencies = [
+ "libc",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.19",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "codepack-tokens"
 version = "2.1.0"
 dependencies = [

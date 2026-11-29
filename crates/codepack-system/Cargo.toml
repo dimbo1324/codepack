@@ -1,0 +1,45 @@
+[package]
+name = "codepack-system"
+description = "Read-only inspection of running processes and occupied network ports."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_Networking_WinSock",
+  "Win32_System_Threading",
+  "Win32_System_ProcessStatus",
+] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+# Not `[lints] workspace = true`: the workspace sets `unsafe_code = "forbid"`, which no
+# item can relax, and this crate is the owner-approved exception (owner instruction
+# 2026-11-28 — the OS process and socket tables are reachable only through FFI on Windows
+# and macOS). Everything else is copied verbatim from the root `[workspace.lints]`; keep
+# the two tables in step. `deny` still rejects `unsafe` everywhere except the two FFI
+# modules that opt out by name (`windows.rs`, `macos.rs`).
+[lints.rust]
+unsafe_code = "deny"
+rust_2018_idioms = { level = "warn", priority = -1 }
+unreachable_pub = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+print_stdout = "warn"
+todo = "warn"
