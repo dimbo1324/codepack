@@ -39,7 +39,10 @@ pub(crate) fn suspend_all<C: ThreadControl>(control: &C) -> Result<(), ActionErr
         }
     }
     Err(match stuck {
-        Some(error) => as_os("rolling back a partial suspend", &error),
+        Some(error) => ActionError::LeftSuspended {
+            call: "rolling back a partial suspend",
+            source: io::Error::other(error.to_string()),
+        },
         None => as_os("suspending every thread", &failure),
     })
 }
@@ -204,7 +207,9 @@ mod tests {
     fn a_refused_open_rolls_the_others_back() {
         let mut fake = Fake::new(&[&[1, 2, 3]]);
         fake.refuse_open = Some(2);
-        assert_eq!(suspend_all(&fake).unwrap_err().code(), "os");
+        let error = suspend_all(&fake).unwrap_err();
+        assert_eq!(error.code(), "os");
+        assert!(!error.left_suspended());
         assert_eq!(fake.counts(), [(1, 0)]);
     }
 
@@ -215,6 +220,8 @@ mod tests {
         fake.refuse_resume = Some(2);
         let error = suspend_all(&fake).unwrap_err();
         assert!(error.to_string().contains("rolling back"), "{error}");
+        assert!(error.left_suspended());
+        assert_eq!(error.code(), "os");
         assert_eq!(fake.counts(), [(1, 0), (2, 1)]);
     }
 

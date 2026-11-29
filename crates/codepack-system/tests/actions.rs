@@ -263,6 +263,39 @@ fn priority_is_lowered_and_restored() {
     }
 }
 
+#[cfg(windows)]
+#[test]
+fn a_lowered_priority_is_restored_to_what_it_was_not_to_normal() {
+    use codepack_system::PriorityLevel;
+    use windows_sys::Win32::System::Threading::{
+        ABOVE_NORMAL_PRIORITY_CLASS, BELOW_NORMAL_PRIORITY_CLASS,
+    };
+    let (_helpers, identity) = Helpers::detached("sleep");
+    support::os::set_priority_class(identity.pid, ABOVE_NORMAL_PRIORITY_CLASS);
+    let class = || support::os::priority_class(identity.pid);
+
+    let lowered = verify_target(identity, ProcessAction::LowerPriority)
+        .unwrap()
+        .perform()
+        .unwrap();
+    assert_eq!(class(), BELOW_NORMAL_PRIORITY_CLASS);
+    let original = lowered.previous_priority.expect("the priority was changed");
+    assert_eq!(original, PriorityLevel(ABOVE_NORMAL_PRIORITY_CLASS as i32));
+
+    // Already low: nothing changed, so nothing to put back.
+    let again = verify_target(identity, ProcessAction::LowerPriority)
+        .unwrap()
+        .perform()
+        .unwrap();
+    assert_eq!(again.previous_priority, None);
+
+    verify_target(identity, ProcessAction::RestorePriority)
+        .unwrap()
+        .perform_restoring(original)
+        .unwrap();
+    assert_eq!(class(), ABOVE_NORMAL_PRIORITY_CLASS);
+}
+
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 #[test]
 fn priority_is_lowered_and_restoring_reports_honestly() {

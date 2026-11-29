@@ -41,8 +41,8 @@ use windows as platform;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub use action::{
-    ActionError, ActionOutcome, ProcessAction, ProcessIdentity, VerifiedTarget, is_running,
-    process_tree, verify_target,
+    ActionError, ActionOutcome, PriorityLevel, ProcessAction, ProcessIdentity, VerifiedTarget,
+    is_running, process_tree, verify_target,
 };
 pub use autostart::{AutostartEntry, list_autostart};
 pub use model::{

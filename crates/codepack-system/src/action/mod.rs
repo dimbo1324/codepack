@@ -40,12 +40,22 @@ pub enum ProcessAction {
     Kill,
 }
 
+/// A process priority as the operating system states it, kept so that it can be put
+/// back exactly: Windows, the priority class; Linux and macOS, the nice value (on Linux
+/// the one of the process's first thread).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct PriorityLevel(pub i32);
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ActionOutcome {
     pub pid: u32,
     pub action: ProcessAction,
     pub name: String,
     pub exe_path: Option<String>,
+    /// Set by [`ProcessAction::LowerPriority`] when it changed the priority: what it was.
+    /// `None` when the process was already as low and nothing was changed.
+    pub previous_priority: Option<PriorityLevel>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -68,6 +78,14 @@ pub enum ActionError {
         #[source]
         source: io::Error,
     },
+    /// A suspension that failed part-way and could not be undone: some threads of the
+    /// process are still suspended.
+    #[error("{call} failed: {source}")]
+    LeftSuspended {
+        call: &'static str,
+        #[source]
+        source: io::Error,
+    },
     #[error(transparent)]
     Inspect(#[from] SystemError),
 }
@@ -82,8 +100,14 @@ impl ActionError {
             Self::AccessDenied { .. } => "access_denied",
             Self::NoWindow { .. } => "no_window",
             Self::Unsupported | Self::Inspect(SystemError::Unsupported) => "unsupported",
-            Self::Os { .. } | Self::Inspect(_) => "os",
+            Self::Os { .. } | Self::LeftSuspended { .. } | Self::Inspect(_) => "os",
         }
+    }
+
+    /// Whether the action that failed with this error left the process suspended,
+    /// wholly or in part.
+    pub fn left_suspended(&self) -> bool {
+        matches!(self, Self::LeftSuspended { .. })
     }
 }
 
@@ -124,6 +148,17 @@ pub fn verify_target(
 impl VerifiedTarget {
     pub fn perform(self) -> Result<ActionOutcome, ActionError> {
         self.checked.perform()
+    }
+
+    /// Puts the priority back to `original`, taken from the outcome of the lowering, in
+    /// place of the default [`ProcessAction::RestorePriority`] sets. Only a target
+    /// verified for that action can do this.
+    pub fn perform_restoring(self, original: PriorityLevel) -> Result<ActionOutcome, ActionError> {
+        self.checked.perform_restoring(original)
+    }
+
+    pub fn name(&self) -> &str {
+        &self.checked.name
     }
 }
 

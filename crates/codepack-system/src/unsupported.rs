@@ -1,4 +1,4 @@
-use crate::action::{ActionError, PinnedProcess, ProcessAction, ProcessIdentity};
+use crate::action::{ActionError, PinnedProcess, PriorityLevel, ProcessAction, ProcessIdentity};
 use crate::autostart::AutostartEntry;
 use crate::join::RawSocket;
 use crate::model::{HostInfo, SystemError, VolumeInfo};
@@ -41,6 +41,14 @@ impl PinnedProcess for Pinned {
     }
 
     fn apply(&self, _action: ProcessAction) -> Result<(), ActionError> {
+        match *self {}
+    }
+
+    fn priority(&self) -> Result<PriorityLevel, ActionError> {
+        match *self {}
+    }
+
+    fn set_priority_level(&self, _level: PriorityLevel) -> Result<(), ActionError> {
         match *self {}
     }
 }

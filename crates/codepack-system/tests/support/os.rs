@@ -21,6 +21,24 @@ pub(crate) fn priority_class(pid: u32) -> u32 {
     class
 }
 
+/// Sets the Windows priority class of a process, as somebody other than codepack.
+#[cfg(windows)]
+pub(crate) fn set_priority_class(pid: u32, class: u32) {
+    use windows_sys::Win32::Foundation::{CloseHandle, FALSE};
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, PROCESS_SET_INFORMATION, SetPriorityClass,
+    };
+
+    // SAFETY: no pointer arguments; the handle is checked and closed below.
+    let handle = unsafe { OpenProcess(PROCESS_SET_INFORMATION, FALSE, pid) };
+    assert!(!handle.is_null(), "cannot open {pid}");
+    // SAFETY: `handle` is a live process handle opened with PROCESS_SET_INFORMATION.
+    let set = unsafe { SetPriorityClass(handle, class) };
+    // SAFETY: `handle` is owned here and closed once.
+    unsafe { CloseHandle(handle) };
+    assert_ne!(set, 0, "cannot set the priority class of {pid}");
+}
+
 /// Owns a one-pixel window far off screen until it is closed, then reports `closed`.
 #[cfg(windows)]
 pub(crate) fn run_window(visible: bool, keep: impl Fn() -> bool, ready: impl FnOnce()) -> ! {

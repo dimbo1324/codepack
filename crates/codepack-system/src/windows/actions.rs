@@ -15,7 +15,7 @@ use windows_sys::Win32::System::Threading::{
 
 use super::handle::{OwnedHandle, last_error_code, os_error};
 use super::{process, threads, window};
-use crate::action::{ActionError, PinnedProcess, ProcessAction, ProcessIdentity};
+use crate::action::{ActionError, PinnedProcess, PriorityLevel, ProcessAction, ProcessIdentity};
 use crate::freeze;
 
 /// The exit code of a process codepack terminates.
@@ -121,11 +121,7 @@ impl Pinned {
     }
 
     fn set_priority(&self, action: ProcessAction) -> Result<(), ActionError> {
-        // SAFETY: `self.process` is a live process handle.
-        let current = unsafe { GetPriorityClass(self.process.raw()) };
-        if current == 0 {
-            return Err(self.failure("GetPriorityClass"));
-        }
+        let current = self.current_class()?;
         let Some(class) = priority_change(action, current) else {
             return Ok(());
         };
@@ -134,6 +130,15 @@ impl Pinned {
             return Err(self.failure("SetPriorityClass"));
         }
         Ok(())
+    }
+
+    fn current_class(&self) -> Result<u32, ActionError> {
+        // SAFETY: `self.process` is a live process handle.
+        let class = unsafe { GetPriorityClass(self.process.raw()) };
+        if class == 0 {
+            return Err(self.failure("GetPriorityClass"));
+        }
+        Ok(class)
     }
 
     fn terminate(&self) -> Result<(), ActionError> {
@@ -164,6 +169,28 @@ impl PinnedProcess for Pinned {
             ProcessAction::RequestClose => window::request_close(self.pid),
             ProcessAction::Kill => self.terminate(),
         }
+    }
+
+    fn priority(&self) -> Result<PriorityLevel, ActionError> {
+        // The classes are small bit flags, far below `i32::MAX`.
+        i32::try_from(self.current_class()?)
+            .map(PriorityLevel)
+            .map_err(|error| ActionError::Os {
+                call: "GetPriorityClass",
+                source: std::io::Error::other(error),
+            })
+    }
+
+    fn set_priority_level(&self, level: PriorityLevel) -> Result<(), ActionError> {
+        let class = u32::try_from(level.0).map_err(|error| ActionError::Os {
+            call: "SetPriorityClass",
+            source: std::io::Error::other(error),
+        })?;
+        // SAFETY: `self.process` is a live handle opened with PROCESS_SET_INFORMATION.
+        if unsafe { SetPriorityClass(self.process.raw(), class) } == FALSE {
+            return Err(self.failure("SetPriorityClass"));
+        }
+        Ok(())
     }
 }
 

@@ -29,6 +29,11 @@ pub(crate) fn nice_change(action: ProcessAction, current: i32) -> Option<i32> {
     }
 }
 
+/// The nice value that puts a thread back to `original`, or `None` if it is there.
+pub(crate) fn nice_towards(original: i32, current: i32) -> Option<i32> {
+    (current != original).then_some(original)
+}
+
 pub(crate) fn classify_errno(call: &'static str, pid: u32, error: io::Error) -> ActionError {
     match error.raw_os_error() {
         Some(libc::ESRCH | libc::ENOENT) => ActionError::NotFound { pid },
@@ -66,6 +71,13 @@ mod tests {
         assert_eq!(nice_change(RestorePriority, 0), None);
         assert_eq!(nice_change(RestorePriority, -5), None);
         assert_eq!(nice_change(ProcessAction::Kill, 0), None);
+    }
+
+    #[test]
+    fn a_thread_is_moved_only_if_it_is_not_at_the_original() {
+        assert_eq!(nice_towards(5, 10), Some(5));
+        assert_eq!(nice_towards(5, 5), None);
+        assert_eq!(nice_towards(-3, 10), Some(-3));
     }
 
     #[test]

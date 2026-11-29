@@ -1,7 +1,7 @@
 //! The order of the checks, independent of the operating system so every branch can be
 //! tested with a stand-in process.
 
-use super::{ActionError, ActionOutcome, ProcessAction, ProcessIdentity};
+use super::{ActionError, ActionOutcome, PriorityLevel, ProcessAction, ProcessIdentity};
 use crate::model::{ProcessInfo, Protection, SystemError};
 use crate::protection::Rules;
 use crate::tree;
@@ -13,6 +13,8 @@ pub(crate) trait PinnedProcess {
     fn started_at_ms(&self) -> Option<u64>;
     fn has_exited(&self) -> Result<bool, ActionError>;
     fn apply(&self, action: ProcessAction) -> Result<(), ActionError>;
+    fn priority(&self) -> Result<PriorityLevel, ActionError>;
+    fn set_priority_level(&self, level: PriorityLevel) -> Result<(), ActionError>;
 }
 
 pub(crate) struct Checked<P> {
@@ -29,13 +31,42 @@ impl<P: PinnedProcess> Checked<P> {
         if self.pinned.has_exited()? {
             return Err(ActionError::NotFound { pid });
         }
+        let before = match self.action {
+            ProcessAction::LowerPriority => Some(self.pinned.priority()?),
+            _ => None,
+        };
         self.pinned.apply(self.action)?;
-        Ok(ActionOutcome {
-            pid,
+        // A priority that cannot be read afterwards is taken as changed: an original
+        // that is restored over an unchanged priority harms nothing.
+        let previous_priority =
+            before.filter(|&before| self.pinned.priority().ok() != Some(before));
+        Ok(self.outcome(previous_priority))
+    }
+
+    pub(crate) fn perform_restoring(
+        self,
+        original: PriorityLevel,
+    ) -> Result<ActionOutcome, ActionError> {
+        if self.action != ProcessAction::RestorePriority {
+            return Err(ActionError::Unsupported);
+        }
+        if self.pinned.has_exited()? {
+            return Err(ActionError::NotFound {
+                pid: self.identity.pid,
+            });
+        }
+        self.pinned.set_priority_level(original)?;
+        Ok(self.outcome(None))
+    }
+
+    fn outcome(self, previous_priority: Option<PriorityLevel>) -> ActionOutcome {
+        ActionOutcome {
+            pid: self.identity.pid,
             action: self.action,
             name: self.name,
             exe_path: self.exe_path,
-        })
+            previous_priority,
+        }
     }
 }
 
@@ -158,6 +189,7 @@ mod tests {
         started: Option<u64>,
         exited: Rc<RefCell<bool>>,
         applied: Rc<RefCell<Vec<ProcessAction>>>,
+        level: Rc<RefCell<i32>>,
     }
 
     impl Fake {
@@ -166,6 +198,7 @@ mod tests {
                 started,
                 exited: Rc::default(),
                 applied: Rc::default(),
+                level: Rc::default(),
             }
         }
     }
@@ -181,6 +214,18 @@ mod tests {
 
         fn apply(&self, action: ProcessAction) -> Result<(), ActionError> {
             self.applied.borrow_mut().push(action);
+            if action == ProcessAction::LowerPriority {
+                *self.level.borrow_mut() = 10;
+            }
+            Ok(())
+        }
+
+        fn priority(&self) -> Result<PriorityLevel, ActionError> {
+            Ok(PriorityLevel(*self.level.borrow()))
+        }
+
+        fn set_priority_level(&self, level: PriorityLevel) -> Result<(), ActionError> {
+            *self.level.borrow_mut() = level.0;
             Ok(())
         }
     }
@@ -227,6 +272,54 @@ mod tests {
         assert_eq!(outcome.name, "victim");
         assert_eq!(outcome.exe_path.as_deref(), Some("/opt/victim"));
         assert_eq!(*fake.applied.borrow(), [ProcessAction::Kill]);
+    }
+
+    fn verified_for(action: ProcessAction, fake: &Fake) -> Checked<Fake> {
+        verify(
+            TARGET,
+            action,
+            &LINUX_RULES,
+            || Ok(fake.clone()),
+            || Ok(good_entry()),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn lowering_reports_the_priority_it_replaced_and_restoring_puts_it_back() {
+        let fake = Fake::running(Some(1_000));
+        *fake.level.borrow_mut() = 5;
+        let lowered = verified_for(ProcessAction::LowerPriority, &fake)
+            .perform()
+            .unwrap();
+        assert_eq!(lowered.previous_priority, Some(PriorityLevel(5)));
+        assert_eq!(*fake.level.borrow(), 10);
+
+        let restored = verified_for(ProcessAction::RestorePriority, &fake)
+            .perform_restoring(PriorityLevel(5))
+            .unwrap();
+        assert_eq!(restored.previous_priority, None);
+        assert_eq!(*fake.level.borrow(), 5);
+    }
+
+    #[test]
+    fn lowering_what_is_already_low_reports_nothing_to_restore() {
+        let fake = Fake::running(Some(1_000));
+        *fake.level.borrow_mut() = 10;
+        let outcome = verified_for(ProcessAction::LowerPriority, &fake)
+            .perform()
+            .unwrap();
+        assert_eq!(outcome.previous_priority, None);
+    }
+
+    #[test]
+    fn only_a_target_verified_to_restore_can_restore_a_level() {
+        let fake = Fake::running(Some(1_000));
+        let refused = verified_for(ProcessAction::Kill, &fake)
+            .perform_restoring(PriorityLevel(0))
+            .unwrap_err();
+        assert_eq!(refused.code(), "unsupported");
+        assert!(fake.applied.borrow().is_empty());
     }
 
     #[test]

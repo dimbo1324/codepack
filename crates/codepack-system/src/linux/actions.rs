@@ -6,8 +6,8 @@ use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 
 use super::live::{Clock, numbered_dirs, process_dir, read_stat};
-use crate::action::{ActionError, PinnedProcess, ProcessAction, ProcessIdentity};
-use crate::unix::{classify_errno, nice_change, signal_for};
+use crate::action::{ActionError, PinnedProcess, PriorityLevel, ProcessAction, ProcessIdentity};
+use crate::unix::{classify_errno, nice_change, nice_towards, signal_for};
 
 /// Threads can appear while priorities are being changed; each pass picks those up.
 const PRIORITY_PASSES: u32 = 8;
@@ -115,6 +115,10 @@ impl Pinned {
 
     /// Linux keeps a nice value per thread, so every thread is changed.
     fn set_priority(&self, action: ProcessAction) -> Result<(), ActionError> {
+        self.change_priority(|current| nice_change(action, current))
+    }
+
+    fn change_priority(&self, target: impl Fn(i32) -> Option<i32>) -> Result<(), ActionError> {
         let tasks = process_dir(self.pid).join("task");
         for _ in 0..PRIORITY_PASSES {
             let threads = numbered_dirs(&tasks)
@@ -124,7 +128,7 @@ impl Pinned {
                 let Some(current) = read_stat(&directory).and_then(|stat| stat.nice) else {
                     continue;
                 };
-                let Some(nice) = nice_change(action, current) else {
+                let Some(nice) = target(current) else {
                     continue;
                 };
                 self.ensure_alive()?;
@@ -152,6 +156,20 @@ impl Pinned {
 }
 
 impl PinnedProcess for Pinned {
+    fn priority(&self) -> Result<PriorityLevel, ActionError> {
+        read_stat(&process_dir(self.pid))
+            .and_then(|stat| stat.nice)
+            .map(PriorityLevel)
+            .ok_or_else(|| ActionError::Os {
+                call: "reading the priority",
+                source: io::Error::other("the process's nice value is not readable"),
+            })
+    }
+
+    fn set_priority_level(&self, level: PriorityLevel) -> Result<(), ActionError> {
+        self.change_priority(|current| nice_towards(level.0, current))
+    }
+
     fn started_at_ms(&self) -> Option<u64> {
         self.started_at_ms
     }

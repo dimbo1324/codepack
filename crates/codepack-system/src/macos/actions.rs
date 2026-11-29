@@ -6,8 +6,8 @@
 use std::io;
 
 use super::processes::{bsd_info, is_zombie, started_at_ms};
-use crate::action::{ActionError, PinnedProcess, ProcessAction, ProcessIdentity};
-use crate::unix::{classify_errno, nice_change, signal_for};
+use crate::action::{ActionError, PinnedProcess, PriorityLevel, ProcessAction, ProcessIdentity};
+use crate::unix::{classify_errno, nice_change, nice_towards, signal_for};
 
 pub(crate) struct Pinned {
     /// Greater than zero, so no call below can address a process group.
@@ -65,6 +65,27 @@ impl Pinned {
 }
 
 impl PinnedProcess for Pinned {
+    fn priority(&self) -> Result<PriorityLevel, ActionError> {
+        Ok(PriorityLevel(self.recheck()?.pbi_nice))
+    }
+
+    fn set_priority_level(&self, level: PriorityLevel) -> Result<(), ActionError> {
+        let info = self.recheck()?;
+        let pid = unsigned(self.pid);
+        let Some(nice) = nice_towards(level.0, info.pbi_nice) else {
+            return Ok(());
+        };
+        // SAFETY: `setpriority` takes only integers; `pid` is positive.
+        if unsafe { libc::setpriority(libc::PRIO_PROCESS, pid, nice) } != 0 {
+            return Err(classify_errno(
+                "setpriority",
+                pid,
+                io::Error::last_os_error(),
+            ));
+        }
+        Ok(())
+    }
+
     fn started_at_ms(&self) -> Option<u64> {
         self.started_at_ms
     }
