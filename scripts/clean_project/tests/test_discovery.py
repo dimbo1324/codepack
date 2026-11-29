@@ -26,7 +26,7 @@ from scripts.clean_project.core.discovery import discover
 from scripts.clean_project.core.protection import ProtectionRules
 from scripts.clean_project.core.removal import prune_empty_dirs
 
-_PATTERNS = [".env", ".env.*", "!.env.example", "*.pem", ".vscode/", "codepack.db"]
+_PATTERNS = [".env", ".env.*", "!.env.example", "*.pem", ".vscode/", "homedeck.db"]
 
 
 @contextlib.contextmanager
@@ -114,7 +114,7 @@ class DiscoveryTest(unittest.TestCase):
         self.assertIn("signing.pem", reason)
 
     def test_a_local_database_protects_its_directory(self) -> None:
-        _write(self.root / "state" / "codepack.db")
+        _write(self.root / "state" / "homedeck.db")
         self.assert_protected("state")
 
     def test_a_nested_repository_at_the_top_level_is_protected(self) -> None:

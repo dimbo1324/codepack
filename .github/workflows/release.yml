@@ -114,7 +114,7 @@ jobs:
           }
           $config = Join-Path $env:RUNNER_TEMP 'tauri-signing.conf.json'
           $override | ConvertTo-Json -Depth 3 | Set-Content -Path $config -Encoding utf8NoBOM
-          "CODEPACK_TAURI_CONFIG=$config" >> $env:GITHUB_ENV
+          "HOMEDECK_TAURI_CONFIG=$config" >> $env:GITHUB_ENV
 
       - name: cargo xtask package
         run: cargo xtask package
@@ -175,7 +175,7 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
 
       # 2026-09-08: see the identical step in package-linux.yml for the full story — a
-      # `codepack` built natively here (Ubuntu 24.04, glibc 2.39) refuses to start at
+      # `homedeck` built natively here (Ubuntu 24.04, glibc 2.39) refuses to start at
       # all on Debian 12 (glibc 2.36) with `version 'GLIBC_2.39' not found`, confirmed
       # by hand against real containers. This job publishes the file a real user
       # downloads, so it needs the fix even more than the CI-only validation job does.
@@ -183,17 +183,17 @@ jobs:
       # plus one step per phase rather than one long inline `bash -c`: a monolithic
       # step's failure annotation names no phase at all, which cost a whole CI round
       # trip to diagnose there.
-      - name: Start a debian:12 container for an older-glibc build of codepack-cli
-        run: docker run -d --name codepack-cli-glibc-baseline -v "$PWD:/repo" -w /repo debian:12 sleep 1800
+      - name: Start a debian:12 container for an older-glibc build of homedeck-cli
+        run: docker run -d --name homedeck-cli-glibc-baseline -v "$PWD:/repo" -w /repo debian:12 sleep 1800
 
       - name: "debian:12 build: install system packages"
         run: |
-          docker exec codepack-cli-glibc-baseline bash -c "
+          docker exec homedeck-cli-glibc-baseline bash -c "
             set -euo pipefail
             apt-get -o Acquire::Retries=5 update -qq
             # No OpenSSL packages here, and that is a decision rather than an omission.
-            # The first v2.1.0 tag failed on this step because `codepack-cli` had just
-            # gained `codepack-ai-api`, whose `ureq` was configured for native-TLS —
+            # The first v2.1.0 tag failed on this step because `homedeck-cli` had just
+            # gained `homedeck-ai-api`, whose `ureq` was configured for native-TLS —
             # OpenSSL on Linux. Chasing that led to the discovery that the TLS provider
             # was never actually selected and every HTTPS request panicked, so the fix
             # was not `libssl-dev` but rustls with the OS trust store. OpenSSL is no
@@ -205,40 +205,40 @@ jobs:
       - name: "debian:12 build: install the pinned Rust toolchain"
         run: |
           toolchain=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
-          docker exec codepack-cli-glibc-baseline bash -c "
+          docker exec homedeck-cli-glibc-baseline bash -c "
             set -euo pipefail
             curl --proto '=https' --tlsv1.2 --retry 5 -sSf https://sh.rustup.rs -o /tmp/rustup.sh
             sh /tmp/rustup.sh -y --default-toolchain '$toolchain' --profile minimal -q
           "
 
       - name: "debian:12 build: install cargo-auditable"
-        run: docker exec codepack-cli-glibc-baseline bash -c '. "$HOME/.cargo/env" && cargo install cargo-auditable --locked -q'
+        run: docker exec homedeck-cli-glibc-baseline bash -c '. "$HOME/.cargo/env" && cargo install cargo-auditable --locked -q'
 
       # `CARGO_TARGET_DIR=/build`, not the bind-mounted `/repo/target`: see
       # package-linux.yml's identical step for why — a from-scratch release build of
-      # codepack-cli's own dependency graph alone measured over 2 GiB, verified by
+      # homedeck-cli's own dependency graph alone measured over 2 GiB, verified by
       # hand, and this workspace's native Tauri build needs much of the same graph
       # again from a different toolchain path. `/build` disappears with the container
       # instead of eating into the runner's limited disk before the native build even
       # starts; only the finished binary crosses back out, via `docker cp`.
-      - name: "debian:12 build: cargo auditable build codepack-cli"
-        run: docker exec -e CARGO_TARGET_DIR=/build codepack-cli-glibc-baseline bash -c '. "$HOME/.cargo/env" && cargo auditable build --release -p codepack-cli'
+      - name: "debian:12 build: cargo auditable build homedeck-cli"
+        run: docker exec -e CARGO_TARGET_DIR=/build homedeck-cli-glibc-baseline bash -c '. "$HOME/.cargo/env" && cargo auditable build --release -p homedeck-cli'
 
       - name: Copy the built CLI out of the container
         run: |
           mkdir -p target/release
-          docker cp codepack-cli-glibc-baseline:/build/release/codepack target/release/codepack
+          docker cp homedeck-cli-glibc-baseline:/build/release/homedeck target/release/homedeck
 
       - name: Stop the debian:12 build container
         if: always()
-        run: docker rm -f codepack-cli-glibc-baseline
+        run: docker rm -f homedeck-cli-glibc-baseline
 
       - name: Verify the CLI needs no newer glibc than debian:12 provides
-        run: docker run --rm -v "$PWD:/repo" -w /repo debian:12 ./target/release/codepack --version
+        run: docker run --rm -v "$PWD:/repo" -w /repo debian:12 ./target/release/homedeck --version
 
       - name: cargo xtask package
         env:
-          CODEPACK_CLI_PREBUILT: "1"
+          HOMEDECK_CLI_PREBUILT: "1"
         run: cargo xtask package
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -354,7 +354,7 @@ jobs:
         if: env.MACOS_SIGNING == 'true'
         run: |
           set -euo pipefail
-          app=target/release/bundle/macos/codepack.app
+          app=target/release/bundle/macos/homedeck.app
           codesign --verify --deep --strict --verbose=2 "$app"
           xcrun stapler validate "$app"
 

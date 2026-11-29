@@ -10,7 +10,7 @@
   "build_steps": [
     {
       "label": "frontend bundle",
-      "argv": ["pnpm", "--filter", "@codepack/ui", "build"]
+      "argv": ["pnpm", "--filter", "@homedeck/ui", "build"]
     },
     {
       "label": "release binary with the frontend embedded",
@@ -19,11 +19,11 @@
         "build",
         "--release",
         "-p",
-        "codepack-desktop",
+        "homedeck-desktop",
         "--features",
         "tauri/custom-protocol"
       ]
     }
   ],
-  "test_argv": ["pnpm", "--filter", "@codepack/e2e", "test:e2e"]
+  "test_argv": ["pnpm", "--filter", "@homedeck/e2e", "test:e2e"]
 }

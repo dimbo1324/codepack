@@ -28,7 +28,7 @@ class DegradingErrorHandlerTest(unittest.TestCase):
 
     def test_an_em_dash_does_not_kill_a_cp866_console(self) -> None:
         # The exact string shape every script's first heading has.
-        self.assertEqual(self._write("codepack — check", "cp866"), "codepack -- check")
+        self.assertEqual(self._write("homedeck — check", "cp866"), "homedeck -- check")
 
     def test_cyrillic_survives_the_legacy_russian_code_pages(self) -> None:
         # Cyrillic was never the problem, and a fix that mangled it to fix the dash
@@ -46,7 +46,7 @@ class DegradingErrorHandlerTest(unittest.TestCase):
         self.assertEqual(self._write("emoji \U0001f600", "cp1251"), "emoji ?")
 
     def test_utf8_is_untouched(self) -> None:
-        self.assertEqual(self._write("codepack — ✓", "utf-8"), "codepack — ✓")
+        self.assertEqual(self._write("homedeck — ✓", "utf-8"), "homedeck — ✓")
 
 
 class AsciiFallbackTest(unittest.TestCase):

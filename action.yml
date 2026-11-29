@@ -1,8 +1,8 @@
-name: "codepack secret scan"
+name: "homedeck secret scan"
 description: >-
   Scan a repository for committed secrets and risky code, entirely on the runner,
   and optionally upload the findings as SARIF.
-author: "codepack"
+author: "homedeck"
 
 branding:
   icon: "shield"
@@ -12,7 +12,7 @@ branding:
 # an `action.yml` at the root of that repository, and nowhere else. It is the one file
 # in this project whose location is dictated by somebody else's tool.
 #
-# What this action is NOT: a network scanner. `codepack scan` reads the checkout on the
+# What this action is NOT: a network scanner. `homedeck scan` reads the checkout on the
 # runner and nothing else — invariant I1 holds here exactly as it does on a laptop, and
 # the binary this action installs contains no HTTP client at all.
 
@@ -24,7 +24,7 @@ inputs:
   fail-on:
     description: >-
       Lowest severity that fails the job: critical (default), high, medium or low.
-      The default matches codepack's published exit-code contract.
+      The default matches homedeck's published exit-code contract.
     required: false
     default: "critical"
   history:
@@ -49,10 +49,10 @@ inputs:
       Where to write SARIF 2.1.0. Empty writes none. Upload it with
       github/codeql-action/upload-sarif to get findings as code-scanning alerts.
     required: false
-    default: "codepack.sarif"
+    default: "homedeck.sarif"
   ref:
     description: >-
-      Git ref of codepack to install: a tag, a branch, or a full commit sha. Defaults to
+      Git ref of homedeck to install: a tag, a branch, or a full commit sha. Defaults to
       a pinned commit so a run is reproducible — `main` moves, and an action that
       installs from a moving branch cannot promise the same result twice.
     required: false
@@ -69,7 +69,7 @@ outputs:
 runs:
   using: composite
   steps:
-    # Built from source rather than downloaded: codepack has no signed release binaries
+    # Built from source rather than downloaded: homedeck has no signed release binaries
     # yet (stage S14), and an action that curls an unsigned binary from the internet
     # would be doing the exact thing this tool exists to argue against. GitHub-hosted
     # runners ship a Rust toolchain, so this needs no toolchain action.
@@ -80,46 +80,46 @@ runs:
     # not data. In a workflow triggered by `pull_request_target` or `issue_comment` that
     # text can come from a stranger. For an action whose whole purpose is finding
     # secrets, handing the runner's token to one would be a particularly poor irony.
-    - name: Install codepack
+    - name: Install homedeck
       shell: bash
       env:
-        CODEPACK_REF: ${{ inputs.ref }}
+        HOMEDECK_REF: ${{ inputs.ref }}
       run: |
         set -e
-        if command -v codepack >/dev/null 2>&1; then
-          echo "codepack is already on PATH; using it."
+        if command -v homedeck >/dev/null 2>&1; then
+          echo "homedeck is already on PATH; using it."
           exit 0
         fi
 
         # A ref is a tag, a branch or a commit; nothing else is accepted, so a value that
         # tried to be an argument or a URL stops here rather than reaching cargo.
-        if ! printf '%s' "$CODEPACK_REF" | grep -Eq '^[A-Za-z0-9._/-]{1,128}$'; then
-          echo "::error::ref must be a plain git ref; got: $CODEPACK_REF"
+        if ! printf '%s' "$HOMEDECK_REF" | grep -Eq '^[A-Za-z0-9._/-]{1,128}$'; then
+          echo "::error::ref must be a plain git ref; got: $HOMEDECK_REF"
           exit 2
         fi
 
         # A full commit sha is a `--rev`; anything else is a branch or a tag. Cargo
         # rejects the wrong one rather than guessing, so the choice is made here.
-        if printf '%s' "$CODEPACK_REF" | grep -Eq '^[0-9a-f]{40}$'; then
-          selector=(--rev "$CODEPACK_REF")
-        elif printf '%s' "$CODEPACK_REF" | grep -Eq '^v[0-9]'; then
-          selector=(--tag "$CODEPACK_REF")
+        if printf '%s' "$HOMEDECK_REF" | grep -Eq '^[0-9a-f]{40}$'; then
+          selector=(--rev "$HOMEDECK_REF")
+        elif printf '%s' "$HOMEDECK_REF" | grep -Eq '^v[0-9]'; then
+          selector=(--tag "$HOMEDECK_REF")
         else
-          selector=(--branch "$CODEPACK_REF")
+          selector=(--branch "$HOMEDECK_REF")
         fi
-        cargo install --locked --git https://github.com/dimbo1324/codepack \
-          "${selector[@]}" codepack-cli
+        cargo install --locked --git https://github.com/dimbo1324/homedeck \
+          "${selector[@]}" homedeck-cli
 
     - name: Scan
       id: scan
       shell: bash
       env:
-        CODEPACK_PROJECT: ${{ inputs.project }}
-        CODEPACK_FAIL_ON: ${{ inputs.fail-on }}
-        CODEPACK_HISTORY: ${{ inputs.history }}
-        CODEPACK_SINCE: ${{ inputs.since }}
-        CODEPACK_MAX_COMMITS: ${{ inputs.max-commits }}
-        CODEPACK_SARIF: ${{ inputs.sarif }}
+        HOMEDECK_PROJECT: ${{ inputs.project }}
+        HOMEDECK_FAIL_ON: ${{ inputs.fail-on }}
+        HOMEDECK_HISTORY: ${{ inputs.history }}
+        HOMEDECK_SINCE: ${{ inputs.since }}
+        HOMEDECK_MAX_COMMITS: ${{ inputs.max-commits }}
+        HOMEDECK_SARIF: ${{ inputs.sarif }}
       run: |
         # `set -e` is deliberately NOT used: exit code 3 is a *result*, not a crash, and
         # this step has to read it before deciding anything. GitHub runs `bash -eo
@@ -130,46 +130,46 @@ runs:
         # GitHub does not type-check `inputs`, so the two values that steer behaviour are
         # checked against a whitelist here. A typo becomes an error rather than a silently
         # different scan.
-        case "$CODEPACK_FAIL_ON" in
+        case "$HOMEDECK_FAIL_ON" in
           critical|high|medium|low) ;;
-          *) echo "::error::fail-on must be critical, high, medium or low; got: $CODEPACK_FAIL_ON"; exit 2 ;;
+          *) echo "::error::fail-on must be critical, high, medium or low; got: $HOMEDECK_FAIL_ON"; exit 2 ;;
         esac
-        case "$CODEPACK_HISTORY" in
+        case "$HOMEDECK_HISTORY" in
           true|false) ;;
-          *) echo "::error::history must be true or false; got: $CODEPACK_HISTORY"; exit 2 ;;
+          *) echo "::error::history must be true or false; got: $HOMEDECK_HISTORY"; exit 2 ;;
         esac
-        if ! printf '%s' "$CODEPACK_MAX_COMMITS" | grep -Eq '^[0-9]+$'; then
-          echo "::error::max-commits must be a number; got: $CODEPACK_MAX_COMMITS"
+        if ! printf '%s' "$HOMEDECK_MAX_COMMITS" | grep -Eq '^[0-9]+$'; then
+          echo "::error::max-commits must be a number; got: $HOMEDECK_MAX_COMMITS"
           exit 2
         fi
 
-        args=(scan "$CODEPACK_PROJECT" --fail-on "$CODEPACK_FAIL_ON")
+        args=(scan "$HOMEDECK_PROJECT" --fail-on "$HOMEDECK_FAIL_ON")
 
-        if [ "$CODEPACK_HISTORY" = "true" ]; then
-          args+=(--history --max-commits "$CODEPACK_MAX_COMMITS")
-          if [ -n "$CODEPACK_SINCE" ]; then
-            args+=(--since "$CODEPACK_SINCE")
+        if [ "$HOMEDECK_HISTORY" = "true" ]; then
+          args+=(--history --max-commits "$HOMEDECK_MAX_COMMITS")
+          if [ -n "$HOMEDECK_SINCE" ]; then
+            args+=(--since "$HOMEDECK_SINCE")
           fi
         fi
 
-        if [ -n "$CODEPACK_SARIF" ]; then
-          args+=(--sarif "$CODEPACK_SARIF")
+        if [ -n "$HOMEDECK_SARIF" ]; then
+          args+=(--sarif "$HOMEDECK_SARIF")
           # A heredoc delimiter, because a value containing a newline would otherwise let
           # a caller append step outputs of its own choosing.
           {
-            echo "sarif-file<<CODEPACK_EOF"
-            printf '%s\n' "$CODEPACK_SARIF"
-            echo "CODEPACK_EOF"
+            echo "sarif-file<<HOMEDECK_EOF"
+            printf '%s\n' "$HOMEDECK_SARIF"
+            echo "HOMEDECK_EOF"
           } >> "$GITHUB_OUTPUT"
         fi
 
-        codepack "${args[@]}"
+        homedeck "${args[@]}"
         status=$?
         echo "exit-code=$status" >> "$GITHUB_OUTPUT"
 
         case $status in
-          0) echo "::notice::codepack found nothing at or above $CODEPACK_FAIL_ON." ;;
-          3) echo "::error::codepack found secrets at or above $CODEPACK_FAIL_ON." ;;
-          *) echo "::error::codepack failed with exit code $status." ;;
+          0) echo "::notice::homedeck found nothing at or above $HOMEDECK_FAIL_ON." ;;
+          3) echo "::error::homedeck found secrets at or above $HOMEDECK_FAIL_ON." ;;
+          *) echo "::error::homedeck failed with exit code $status." ;;
         esac
         exit $status

@@ -51,7 +51,7 @@ jobs:
           # replaced by a compromised update between one run and the next.
           persist-credentials: false
 
-      # `codepack-desktop` is a normal cargo workspace member (BLUEPRINT §C.2), so
+      # `homedeck-desktop` is a normal cargo workspace member (BLUEPRINT §C.2), so
       # `cargo clippy --workspace`/`cargo test --workspace` build it on every OS, not just
       # when packaging. Tauri's Linux backend links against these system libraries via
       # pkg-config; without them the workspace fails to compile before `cargo xtask gate`
@@ -136,7 +136,7 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
-          cargo build --release -p codepack-cli || exit 1
+          cargo build --release -p homedeck-cli || exit 1
           mkdir -p "$RUNNER_TEMP/bundle"
 
           # `|| exported=$?` rather than a bare call followed by `$?`: the shell
@@ -144,11 +144,11 @@ jobs:
           # abort the step before the code below ever got to look at it -- which is
           # exactly what happens on 3, the case this step exists to tolerate.
           exported=0
-          ./target/release/codepack export . --out "$RUNNER_TEMP/bundle" --safe-mode safe --json > "$RUNNER_TEMP/export.json" || exported=$?
+          ./target/release/homedeck export . --out "$RUNNER_TEMP/bundle" --safe-mode safe --json > "$RUNNER_TEMP/export.json" || exported=$?
 
           # 0 and 3 both mean the export itself worked; 3 additionally reports that the
           # bundle contains critical findings. This repository trips that on purpose --
-          # codepack-security's own fixtures are credential-shaped, which is the point
+          # homedeck-security's own fixtures are credential-shaped, which is the point
           # of them -- so treating 3 as failure here would make the acceptance step fail
           # for a reason that has nothing to do with whether headless export works.
           if [ "$exported" -ne 0 ] && [ "$exported" -ne 3 ]; then
@@ -171,14 +171,14 @@ jobs:
           printf 'API_KEY=%s\n' 'totally-fake-value-0001' > "$fixture/.env"
 
           found=0
-          ./target/release/codepack scan "$fixture" > /dev/null 2>&1 || found=$?
+          ./target/release/homedeck scan "$fixture" > /dev/null 2>&1 || found=$?
           if [ "$found" -ne 3 ]; then
             echo "expected exit 3 for a project carrying a credential, got $found" >&2
             exit 1
           fi
 
           missing=0
-          ./target/release/codepack scan "$RUNNER_TEMP/definitely-absent" > /dev/null 2>&1 || missing=$?
+          ./target/release/homedeck scan "$RUNNER_TEMP/definitely-absent" > /dev/null 2>&1 || missing=$?
           if [ "$missing" -ne 1 ]; then
             echo "expected exit 1 for a missing project, got $missing" >&2
             exit 1

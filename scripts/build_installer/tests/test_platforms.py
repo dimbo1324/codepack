@@ -1,6 +1,6 @@
 """The platform table, the catalog and the bundler config have to agree.
 
-Three files name the platforms codepack bundles for, and nothing else compares them: a
+Three files name the platforms homedeck bundles for, and nothing else compares them: a
 format added to one alone shows up only after a release build.
 
 Run with:  python -m unittest discover -s scripts -t .

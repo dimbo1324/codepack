@@ -13,7 +13,7 @@
     "*.key",
     "*.pfx",
     "*.p12",
-    "codepack.db",
+    "homedeck.db",
     "*.sqlite",
     "*.sqlite3"
   ],

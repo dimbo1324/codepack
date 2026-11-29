@@ -35,8 +35,8 @@ class SplitArgumentsTest(unittest.TestCase):
     @unittest.skipUnless(os.name == "nt", "backslash is only a path separator on Windows")
     def test_a_quoted_windows_path_with_spaces_survives_whole(self) -> None:
         self.assertEqual(
-            split_arguments(r'--out "C:\Program Files\codepack"'),
-            ["--out", r"C:\Program Files\codepack"],
+            split_arguments(r'--out "C:\Program Files\homedeck"'),
+            ["--out", r"C:\Program Files\homedeck"],
         )
 
 

@@ -12,7 +12,7 @@ AGENTS.md
 
 # Golden parity data. `tests/golden/reference/` holds the archived legacy
 # implementation's real output, compared byte for byte by
-# `crates/codepack-engine/tests/golden.rs`; `tests/golden/fixtures/` holds the inputs that
+# `crates/homedeck-engine/tests/golden.rs`; `tests/golden/fixtures/` holds the inputs that
 # produced it. Reformatting either would rewrite the thing under test — the exact bytes
 # are the assertion.
 tests/golden/

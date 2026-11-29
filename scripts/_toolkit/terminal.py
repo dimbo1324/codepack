@@ -51,7 +51,7 @@ _SUBSTITUTIONS = {
 
 #: The name the error handler is registered under. Registration is global to the
 #: interpreter and idempotent, so a second call is harmless.
-ERROR_HANDLER = "codepack.degrade"
+ERROR_HANDLER = "homedeck.degrade"
 
 _registered = False
 

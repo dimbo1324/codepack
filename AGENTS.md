@@ -4,7 +4,7 @@ Source of truth: .ai/universal/*.md and .ai/project/*.md.
 Edit a module, then run: cargo xtask sync-agents
 -->
 
-# codepack - working notes for Codex
+# homedeck - working notes for Codex
 
 This file is the Codex entry point. It is assembled from the shared rule modules in
 `.ai/` so Codex and Claude Code always follow identical rules. Later sections override
@@ -323,7 +323,9 @@ sessions; git is the coordination surface and the rule modules are shared.
 
 <!-- module: .ai/project/10-project-map.md -->
 
-# Project: codepack
+# Project: homedeck
+
+Formerly codepack (renamed 2026-11-29, owner decision).
 
 A cross-platform desktop application that turns a source folder into a **clean, safe
 snapshot**: an archive plus a set of reports fit to hand to an AI assistant **and to a
@@ -371,7 +373,7 @@ hub — it links every external document and no internal one.
 
 ## Product guardrails
 
-- **Privacy is absolute.** Analysis is local. Only `codepack-ai-api` reaches the
+- **Privacy is absolute.** Analysis is local. Only `homedeck-ai-api` reaches the
   network, from the front ends, on an explicit user action (I1).
 - **The source is immutable.** Export never writes into the source project folder.
 - **Bytes stay.** Byte-based size reporting is preserved everywhere it existed; tokens
@@ -460,7 +462,7 @@ the part that applies to every task.
 
 <!-- module: .ai/project/12-domain-rules.md -->
 
-# Domain Rules and House Style (codepack)
+# Domain Rules and House Style (homedeck)
 
 These sharpen the universal rules for this codebase. Stricter wins.
 
@@ -468,13 +470,13 @@ These sharpen the universal rules for this codebase. Stricter wins.
 
 - A module over roughly 600 lines (stricter than the universal 1000) becomes a directory
   module, keeping its public surface so external imports still work.
-- Crates know nothing about the UI: no `codepack-*` crate depends on Tauri or the
+- Crates know nothing about the UI: no `homedeck-*` crate depends on Tauri or the
   frontend. The core builds and tests headless — the CLI depends on it.
 - Dependencies point strictly downward: `engine` → domain crates → `core`. Reverse and
   circular ones are forbidden.
 - Errors: `thiserror` in libraries, `anyhow` only in binaries and `xtask`.
 - `unsafe` is forbidden without an explicit owner decision and a justification in code.
-  The one approved exception (owner decision 2026-11-28, Q53): `codepack-system`'s FFI
+  The one approved exception (owner decision 2026-11-28, Q53): `homedeck-system`'s FFI
   modules, each `unsafe` block with a `// SAFETY:` comment.
 - `unwrap()`/`expect()` outside tests need an adjacent comment proving they cannot fail.
 - Workspace lints live in the root `Cargo.toml`; crates inherit them with
@@ -489,11 +491,11 @@ These sharpen the universal rules for this codebase. Stricter wins.
 
 ## Domain constraints
 
-- **Network access is forbidden** in every workspace crate but `codepack-ai-api`,
-  which only the two front ends may depend on. `codepack-system` lists sockets; it never
+- **Network access is forbidden** in every workspace crate but `homedeck-ai-api`,
+  which only the two front ends may depend on. `homedeck-system` lists sockets; it never
   opens one.
-- **Process actions go only through `codepack_system::VerifiedTarget`.** System and
-  critical processes, codepack's own family, other users' and unidentified processes are
+- **Process actions go only through `homedeck_system::VerifiedTarget`.** System and
+  critical processes, homedeck's own family, other users' and unidentified processes are
   refused; elevation is never requested.
 - **Symlinks are never followed** while walking — this prevents escaping the tree.
 - **Extraction is path-traversal safe**: an entry's target is validated before writing.
@@ -509,7 +511,7 @@ These sharpen the universal rules for this codebase. Stricter wins.
 
 - Every domain crate carries golden tests against legacy behavior; per-stack project
   fixtures live in the crate's test data.
-- `codepack-security` additionally requires an accuracy corpus test
+- `homedeck-security` additionally requires an accuracy corpus test
   (precision / recall / F1). Lowering a threshold to make the gate green is forbidden.
 - Tests must not depend on a `git` binary being installed: git work goes through `git2`
   and test repositories are created programmatically.

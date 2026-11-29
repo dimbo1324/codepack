@@ -76,7 +76,7 @@ class MenuRenderer:
     def print_top_menu(self, lang: Lang) -> None:
         default = self._registry.default_script()
         print(f"\n{_RULE}")
-        print("codepack dev tools" if lang == "en" else "codepack: инструменты разработки")
+        print("homedeck dev tools" if lang == "en" else "homedeck: инструменты разработки")
         print(_RULE)
         print(f"  {self._root_dir}")
         print(f"  python {sys.version.split()[0]} on {sys.platform}")

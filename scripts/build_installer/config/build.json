@@ -9,13 +9,13 @@
     }
   ],
 
-  "_platforms_note": "Keyed by the prefix of sys.platform. A platform absent from this table is one codepack does not bundle for yet, and the script refuses with 'refusals' rather than starting a ten-minute release build that ends inside the bundler.",
+  "_platforms_note": "Keyed by the prefix of sys.platform. A platform absent from this table is one homedeck does not bundle for yet, and the script refuses with 'refusals' rather than starting a ten-minute release build that ends inside the bundler.",
   "platforms": {
     "win32": {
       "label": "Windows installer",
       "artifacts": [{ "dir": "target/release/bundle/nsis", "glob": "*-setup.exe" }],
       "notes": [
-        "Unsigned unless CODEPACK_TAURI_CONFIG names a Tauri config with signing settings: SmartScreen warns about an unknown publisher."
+        "Unsigned unless HOMEDECK_TAURI_CONFIG names a Tauri config with signing settings: SmartScreen warns about an unknown publisher."
       ]
     },
     "linux": {
@@ -28,7 +28,7 @@
       "notes": [
         "The AppImage carries its own WebKitGTK and runs on any distribution; the .deb and .rpm rely on the distribution's own, declared in tauri.conf.json.",
         "Unsigned: there is no GPG signature on the packages yet. Verify SHA256SUMS.txt beside them.",
-        "Needs the cargo-auditable subcommand on PATH (cargo install cargo-auditable): the CLI bundled at /usr/bin/codepack is built with it, embedding a dependency list `cargo audit bin` can read (audit 2026-09-07, S-10)."
+        "Needs the cargo-auditable subcommand on PATH (cargo install cargo-auditable): the CLI bundled at /usr/bin/homedeck is built with it, embedding a dependency list `cargo audit bin` can read (audit 2026-09-07, S-10)."
       ],
       "_optional_note": "A format missing from the build is reported, not fatal: rpm bundling needs no extra tool, but a stripped-down container can still lack what one format wants, and two packages out of three is a usable result."
     },
@@ -42,7 +42,7 @@
     }
   },
 
-  "_refusals_note": "A specific reason for a platform codepack cannot bundle for, keyed like 'platforms'. Empty while every platform with a known reason is supported; default_refusal covers the rest.",
+  "_refusals_note": "A specific reason for a platform homedeck cannot bundle for, keyed like 'platforms'. Empty while every platform with a known reason is supported; default_refusal covers the rest.",
   "refusals": {},
-  "default_refusal": "codepack has no installer for this platform. Bundle targets are declared in apps/desktop/src-tauri/tauri.conf.json."
+  "default_refusal": "homedeck has no installer for this platform. Bundle targets are declared in apps/desktop/src-tauri/tauri.conf.json."
 }

@@ -77,17 +77,17 @@ jobs:
         run: cargo install tauri-driver --locked
 
       - name: Build the frontend
-        run: pnpm --filter @codepack/ui build
+        run: pnpm --filter @homedeck/ui build
 
       # `tauri/custom-protocol` is what `tauri build` adds: without it a release binary
       # loads the dev server URL instead of the embedded frontend.
       - name: Build the release binary
-        run: cargo build --release -p codepack-desktop --features tauri/custom-protocol
+        run: cargo build --release -p homedeck-desktop --features tauri/custom-protocol
 
       - name: Run the real-window suite
         env:
-          CODEPACK_E2E_ARTIFACTS: ${{ runner.temp }}/e2e-artifacts
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" pnpm --filter @codepack/e2e test:e2e
+          HOMEDECK_E2E_ARTIFACTS: ${{ runner.temp }}/e2e-artifacts
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" pnpm --filter @homedeck/e2e test:e2e
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: failure()

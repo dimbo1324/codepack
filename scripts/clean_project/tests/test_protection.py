@@ -20,7 +20,7 @@ _PATTERNS = [
     "*.local.json",
     ".vscode/",
     "*.pem",
-    "codepack.db",
+    "homedeck.db",
 ]
 
 

@@ -5,7 +5,7 @@ gets a ``.dmg``. What each platform produces, and where, is data in
 ``config/build.json`` — the script only
 runs ``cargo xtask package`` and reports what it then finds on disk.
 
-On a platform codepack does not bundle for, it refuses immediately with the reason
+On a platform homedeck does not bundle for, it refuses immediately with the reason
 instead of starting a long release build that would fail somewhere inside the bundler. A
 tool that wastes ten minutes before admitting it cannot do the job is worse than one that
 says so up front.
@@ -29,7 +29,7 @@ def _human_mib(size: int) -> str:
 
 
 def platform_entry(config: dict, platform: str) -> dict | None:
-    """The artifact table for ``platform``, or ``None`` if codepack does not bundle for it.
+    """The artifact table for ``platform``, or ``None`` if homedeck does not bundle for it.
 
     Matched by prefix because ``sys.platform`` is ``linux`` on modern Python but
     ``linux2`` on older ones, and ``win32`` on 64-bit Windows.

@@ -1,4 +1,4 @@
-"""Asserts a `codepack export --json` report is well-formed and describes a real bundle.
+"""Asserts a `homedeck export --json` report is well-formed and describes a real bundle.
 
 Used by the CI step that satisfies stage S10's acceptance criterion. Kept as a file
 rather than inlined in the workflow so it can be run by hand when the CI step fails,

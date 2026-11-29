@@ -32,7 +32,7 @@ class ContainmentTest(unittest.TestCase):
     def test_an_absolute_path_is_refused(self) -> None:
         # `Path("/a") / "C:/x"` is `C:/x`: one absolute string reaching here would
         # silently retarget the deletion outside the project.
-        outside = Path(tempfile.gettempdir()).resolve() / "codepack-elsewhere"
+        outside = Path(tempfile.gettempdir()).resolve() / "homedeck-elsewhere"
         with self.assertRaises(EscapesRootError):
             _inside(self.root, str(outside))
 

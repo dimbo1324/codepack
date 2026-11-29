@@ -122,7 +122,7 @@ def main(argv: list[str]) -> int:
     root = repo_root()
     config = load_config(SCRIPT_DIR, "tools.json")
 
-    heading("codepack — environment check")
+    heading("homedeck — environment check")
     info(f"repository   {root}")
     info(f"python       {sys.version.split()[0]}  ({sys.executable})")
     info(f"platform     {platform.platform()}")

@@ -8,9 +8,9 @@ the Rust test suite compares against files, not against a live Python run.
 Why this exists at all: the S2 and S9 acceptance criteria require the export to match
 the legacy implementation's own output. Until 2026-07-25 that was checked by *reading*
 the archived Python sources, which verifies intent rather than result. Running legacy
-turned out to cost seconds (`exporter.py` imports no PySide6 and needs no installed
-dependencies), and the very first run found a real invariant I5 break, so the
-criteria are now met by execution.
+turned out to cost seconds once the legacy dependencies are installed (it needs
+PySide6, which `exporter.py` pulls in through the legacy package), and the very first
+run found a real invariant I5 break, so the criteria are now met by execution.
 
 ## The comparison specification
 
@@ -44,7 +44,7 @@ Per-artifact rules:
 * `manifest.json` -- only the source-describing subtrees are compared: `project_name`,
   `cancelled`, `settings`, `diff_selection`, `ignored_dirs`. Deliberately excluded and
   why:
-    - `app`/`app_version`: we are `codepack`, legacy was `Project Exporter Desktop`.
+    - `app`/`app_version`: we are `homedeck`, legacy was `Project Exporter Desktop`.
       An intended rebrand (decision Q5, 2026-07-25), not drift.
     - `stats`/`archives`/`layout`/`notes`: these measure the export's *own output*,
       whose prose legitimately differs from legacy's report-for-report text.
@@ -55,7 +55,7 @@ Per-artifact rules:
   missing or extra artifact is precisely the class of regression this catches --
   except three stage-S12 additions with no legacy equivalent at all
   (`PROJECT_OVERVIEW.html`, `ONBOARDING_GUIDE.md`, `REVIEW_CHECKLIST.md`, BLUEPRINT
-  §B.9), which the Rust comparison (`crates/codepack-engine/tests/golden.rs`) excludes
+  §B.9), which the Rust comparison (`crates/homedeck-engine/tests/golden.rs`) excludes
   by name for the same reason `REPORT_PLUGINS.json`'s own comparison already excludes
   `AI_CONTEXT`/`AI_PROMPTS`/`REPORT_DASHBOARD.html`: additive new capability, not
   drift. This reference generator does not need its own change for that -- legacy's
@@ -209,7 +209,7 @@ def main() -> int:
     # never staged inside the working tree. It holds a full export of every fixture,
     # including copies of their `.env` files, and a hard kill used to leave that sitting
     # untracked where `git add -A` would sweep it in.
-    staging = pathlib.Path(tempfile.mkdtemp(prefix="codepack-golden-"))
+    staging = pathlib.Path(tempfile.mkdtemp(prefix="homedeck-golden-"))
 
     try:
         for fixture in fixtures:

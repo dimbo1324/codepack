@@ -16,7 +16,7 @@ class FindToolTest(unittest.TestCase):
         self.assertIsNotNone(processes.find_tool(sys.executable))
 
     def test_a_tool_that_does_not_exist_is_none(self) -> None:
-        self.assertIsNone(processes.find_tool("codepack-no-such-tool-xyz"))
+        self.assertIsNone(processes.find_tool("homedeck-no-such-tool-xyz"))
 
     def test_the_shim_suffixes_hold_no_unreachable_entry(self) -> None:
         # An empty entry was skipped by the loop that consumes this tuple, so it looked
@@ -26,7 +26,7 @@ class FindToolTest(unittest.TestCase):
 
 class CaptureTest(unittest.TestCase):
     def test_a_missing_tool_reports_not_found_rather_than_raising(self) -> None:
-        code, out, err = processes.capture_bytes(["codepack-no-such-tool-xyz"], _HERE)
+        code, out, err = processes.capture_bytes(["homedeck-no-such-tool-xyz"], _HERE)
         self.assertEqual(code, processes.NOT_FOUND)
         self.assertEqual((out, err), (b"", b""))
 
