@@ -39,19 +39,18 @@ reference module.
 
 - Completed a stage or a significant slice → add or refresh the `**Status.**` line under
   that stage in `docs/__arch__/ROADMAP.md` (what shipped: crates, modules, commands, tests) and update
-  the status column in §1. Write it in Russian to match that file.
+  the status column in §1. Write it in English, like every document.
 - Changed the system's shape (new crate, new layer, new operational job) → update
   `docs/architecture/overview.md`.
 - Made or received an owner decision that constrains the future → record it in
   `docs/__arch__/open-questions.md`, not only in the chat.
 - Introduced an invariant → record it in `docs/architecture/invariants.md`.
 - Changed a rule module → record it in `.ai/CHANGELOG.md` and regenerate `AGENTS.md`.
-- Changed what a user can do, install or run → update `README.md`, in English. It is the
+- Changed what a user can do, install or run → update `README.md`. It is the
   external entry point, and a stale one is the first thing a new user reads.
 - Wrote a new document → decide which audience it serves *before* choosing where it
   lives (see the internal/external split in the project map). An internal document goes
-  in `docs/__arch__/` and is written in Russian; an external one is English and
-  reachable from `README.md`.
+  in `docs/__arch__/`; an external one is reachable from `README.md`. Both are English.
 
 ## Drift guard
 

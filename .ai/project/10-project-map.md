@@ -12,63 +12,57 @@ handoff with local-only analysis.
 
 Rust workspace under `crates/`:
 
-- `codepack-core` — domain types, configuration, errors, progress and cancellation.
+- `codepack-core` — domain types, configuration, paths, errors, progress, cancellation.
 - `codepack-scanner` — tree walking, ignore rules, stack detection, export planning.
 - `codepack-security` — export safety modes, secret redaction, the detector.
 - `codepack-diff` — differential export and snapshots (via `git2`).
 - `codepack-storage` — SQLite: history, snapshots, findings, migrations.
 - `codepack-tokens` — bytes and tokens, budget mode.
 - `codepack-reports` — insight reports, AI context packs, dashboard.
-- `codepack-archive` — archive building (ZIP/7z), splitting, restore.
-- `codepack-engine` — orchestrator of the eight-step pipeline.
-- `codepack-cli` — headless binary.
-- `xtask` — the project's task runner and quality gate.
+- `codepack-archive` — archive building (ZIP/7z/RAR via RARLAB's tool), splitting, restore.
+- `codepack-sanitize` — the sterile copy.
+- `codepack-system` — read-only process and port lists over OS interfaces.
+- `codepack-ai`, `codepack-ai-api` — stage S13: offline handoff; the API path.
+- `codepack-engine` — the eight-step pipeline and the single-file export.
+- `codepack-cli` — headless binary. `xtask` — task runner and quality gate.
 
 Other areas:
 
-- `apps/desktop/ui` — Svelte + Vite + TypeScript frontend (pnpm workspace).
-- `apps/desktop/src-tauri` — the Tauri shell (crate/binary `codepack-desktop`), a member
-  of the same cargo workspace. It calls `codepack-engine` directly rather than shelling
-  out to `codepack-cli`: the two front ends sit side by side over the engine
-  (BLUEPRINT §C.2), not in a chain. The webview holds **no filesystem permission**
-  (`capabilities/default.json`); every file operation is a `#[tauri::command]`, and the
-  frontend's only route to the backend is `ui/src/lib/api/client.ts`.
-- `dev_tools_scripts_runner.py` (root) — a thin entry shim, nothing else.
-- `scripts/` — the Python dev-tools orchestrator. `runner/` is its own logic and
-  hand-edited JSON catalog; one directory per script, each with its own `config/*.json`;
-  `_toolkit/` is the only thing scripts share. Scripts never import each other.
-- `docs/` — see the internal/external split below.
-- `.ai/`, `.claude/`, `.codex/` — assistant rules and workspaces.
-
-The full map of state documents is in the progress-tracking module.
+- `apps/desktop/ui` — React 19 + TypeScript + Vite + Tailwind CSS v4 + zustand frontend
+  (pnpm workspace, vitest).
+- `apps/desktop/src-tauri` — the Tauri shell (crate/binary `codepack-desktop`), a
+  workspace member calling `codepack-engine` directly, beside the CLI rather than over it
+  (BLUEPRINT §C.2). The webview holds **no filesystem permission**
+  (`capabilities/default.json`); every file operation is a `#[tauri::command]`, reached
+  only through `ui/src/lib/api/client.ts`.
+- `dev_tools_scripts_runner.py` (root) — a thin entry shim. `scripts/` — the Python
+  dev-tools orchestrator: `runner/` and its JSON catalog, one directory per script with
+  its own `config/*.json`, `_toolkit/` shared. Scripts never import each other.
+- `docs/` — see the internal/external split below. `.ai/`, `.claude/`, `.codex/` —
+  assistant rules and workspaces.
 
 ## Internal vs external documents
 
-Owner decision 2026-07-30. Two audiences; a document belongs to exactly one.
+Owner decisions 2026-07-30 (the split) and 2026-11-28 (all English). A document belongs
+to exactly one audience.
 
-**Internal — everything in `docs/__arch__/`, written in Russian.** For whoever builds
-this, never advertised to a user of the product: `BLUEPRINT.md` (the specification),
-`ROADMAP.md` (the plan and what is done), `open-questions.md` (owner decisions),
-`codepack-main.zip` (the legacy implementation). Nothing outside that directory links
-to them.
+**Internal — everything in `docs/__arch__/`.** For whoever builds this: `BLUEPRINT.md`
+(the specification), `ROADMAP.md` (the plan and what is done), `open-questions.md` (owner
+decisions), `codepack-main.zip` (the legacy implementation). No external document links
+to them; rule modules and code comments may.
 
-**External — written in English.** For whoever picks the product up, including someone
-who has never seen this repository: `README.md`, `docs/architecture/overview.md`,
-`docs/architecture/invariants.md`. `README.md` is the hub — every external document is
-reachable from it, and it must not link to an internal one.
+**External.** For whoever picks the product up: `README.md`, `CHANGELOG.md`,
+`docs/architecture/overview.md`, `docs/architecture/invariants.md`. `README.md` is the
+hub — it links every external document and no internal one.
 
 ## Language policy
 
-- **English**: `.ai/`, `.claude/`, `.codex/`, `CLAUDE.md`, `AGENTS.md`,
-  `task-checklist.md`, code, comments, commit messages, test names, and every external
-  document above.
-- **Russian**: the internal documents in `docs/__arch__/`. A `**Status.**` line added to
-  `ROADMAP.md` is Russian, matching that file.
-- **Reports to the owner are Russian.**
-
-Do not mix languages inside a single file. An external document needing a term with no
-good Russian equivalent simply uses the English term — those files have no Russian
-readers by design.
+- **Every file in the repository is English** (owner decision 2026-11-28): documents
+  internal and external, `.ai/`, `.claude/`, `.codex/`, `CLAUDE.md`, `AGENTS.md`,
+  `task-checklist.md`, code, comments, commit messages, test names. A `**Status.**` line
+  in `ROADMAP.md` is English too.
+- Localized UI strings and contract strings live in code, not in documents.
+- **Reports to the owner in chat are Russian.**
 
 ## Documentation policy
 
@@ -77,7 +71,7 @@ readers by design.
 - `docs/__arch__/ROADMAP.md` is the plan and progress record; update it when a stage
   completes.
 - The no-new-docs rule's exception (`03-scope-and-code-style.md`) names
-  `docs/architecture/`, `README.md` and `ROADMAP.md`.
+  `docs/architecture/`, `README.md`, `CHANGELOG.md` and `ROADMAP.md`.
 
 ## Product guardrails
 
@@ -88,7 +82,7 @@ readers by design.
   are an addition, never a replacement (owner decision).
 - **Parity before novelty.** Within a stage, reproduce the legacy behavior first, then
   add new capability.
-- **Stage order is binding** (`docs/__arch__/ROADMAP.md` §1, S0→S14). Skipping ahead requires an owner
-  decision recorded in `docs/__arch__/open-questions.md`.
+- **Stage order is binding** (`docs/__arch__/ROADMAP.md` §1, S0→S14). Skipping ahead
+  requires an owner decision recorded in `docs/__arch__/open-questions.md`.
 - **Artifact formats are backward compatible**; changing one requires bumping
   `schema_version`.

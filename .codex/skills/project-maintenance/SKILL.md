@@ -52,8 +52,8 @@ cargo xtask sync-agents --check   # verify it is in sync
 
 ## State documents
 
-- Stage completed → `**Status.**` line under that stage in `docs/__arch__/ROADMAP.md` (in Russian, to
-  match the file) plus the §1 table.
+- Stage completed → `**Status.**` line under that stage in `docs/__arch__/ROADMAP.md` (in English,
+  like every document) plus the §1 table.
 - System shape changed → `docs/architecture/overview.md`.
 - Owner decision → `docs/__arch__/open-questions.md`.
 - New invariant → `docs/architecture/invariants.md`.

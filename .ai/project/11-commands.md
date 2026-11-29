@@ -58,7 +58,7 @@ the part that applies to every task.
   intermediate pushes. Documentation- and configuration-only changes still run it.
 - `sync-agents --check` is part of the gate: drift between `AGENTS.md` and `.ai/` breaks
   the build on purpose.
-- Frontend `format`/`typecheck`/`lint` are part of it too. Without
+- Frontend `format`/`typecheck`/`lint`/`test` are part of it too. Without
   `apps/desktop/ui/node_modules` they skip with a notice so a Rust-only checkout still
   gates — but with `CI` set they **fail** instead, since a silent skip there would let
   unformatted frontend code through.

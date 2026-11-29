@@ -1,6 +1,6 @@
-# Проектные настройки Codex по умолчанию для codepack.
-# Личные учётные данные, авторизация плагинов и машинно-специфичные абсолютные пути
-# принадлежат ~/.codex/config.toml, а не этому репозиторию.
+# Project-level Codex defaults for codepack.
+# Personal credentials, plugin authorization and machine-specific absolute paths
+# belong in ~/.codex/config.toml, not in this repository.
 
 model = "gpt-5.5"
 model_reasoning_effort = "high"

@@ -63,8 +63,8 @@ finalizing.
 ## 6. Completion
 
 - Mark checklist items `+`/`-` honestly.
-- Add the `**Status.**` line under the stage in `docs/__arch__/ROADMAP.md` (in Russian, matching that
-  file) and update the §1 table.
+- Add the `**Status.**` line under the stage in `docs/__arch__/ROADMAP.md` (in English, like every
+  document) and update the §1 table.
 - Update `docs/architecture/overview.md` if the system's shape changed.
 - If the stage exposed stale or missing rules, apply the `rules-evolution` skill.
 - Fast-forward merge into `main` only with a green gate.

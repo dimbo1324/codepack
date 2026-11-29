@@ -12,6 +12,8 @@ These sharpen the universal rules for this codebase. Stricter wins.
   circular ones are forbidden.
 - Errors: `thiserror` in libraries, `anyhow` only in binaries and `xtask`.
 - `unsafe` is forbidden without an explicit owner decision and a justification in code.
+  The one approved exception (owner decision 2026-11-28, Q53): `codepack-system`'s FFI
+  modules, each `unsafe` block with a `// SAFETY:` comment.
 - `unwrap()`/`expect()` outside tests need an adjacent comment proving they cannot fail.
 - Workspace lints live in the root `Cargo.toml`; crates inherit them with
   `[lints] workspace = true` rather than redefining their own.
@@ -26,7 +28,8 @@ These sharpen the universal rules for this codebase. Stricter wins.
 ## Domain constraints
 
 - **Network access is forbidden** in every workspace crate but `codepack-ai-api`,
-  which only the two front ends may depend on.
+  which only the two front ends may depend on. `codepack-system` lists sockets; it never
+  opens one.
 - **Symlinks are never followed** while walking — this prevents escaping the tree.
 - **Extraction is path-traversal safe**: an entry's target is validated before writing.
 - **Secrets are never logged**: a finding's text is redacted before it reaches a log,

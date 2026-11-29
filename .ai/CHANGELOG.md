@@ -6,6 +6,45 @@ History of changes to the AI assistant rule system (`.ai/`, `CLAUDE.md`, `AGENTS
 
 Format: date, what changed, why, who decided. Newest first.
 
+## 2026-11-28 — every document in English; `codepack-system` may use `unsafe`
+
+**Changed.**
+
+- `project/10-project-map.md`: the language policy now says every file in the repository
+  is English, internal documents included; owner reports in chat stay Russian. The
+  internal/external audience split stays, with `CHANGELOG.md` listed as external and the
+  linking rule stated once: `README.md` links every external document and no internal
+  one. The repository map gains `codepack-sanitize`, `codepack-system`, the two S13
+  crates, and the React frontend.
+- `project/13-progress-tracking.md`: a `**Status.**` line in `ROADMAP.md` is written in
+  English; a new internal document is English too.
+- `project/12-domain-rules.md`: the `unsafe` rule names its one approved exception —
+  `codepack-system`'s FFI modules, each block with a `// SAFETY:` comment — and the
+  network rule notes that `codepack-system` lists sockets but never opens one.
+- `project/11-commands.md`, `project/15-command-reference.md`: the frontend gate includes
+  the vitest suite; `pnpm --filter @codepack/ui test`; the frontend stack; where RAR
+  output comes from and how the `rar` tool is found.
+- Mirrors: `codepack-repo-maintainer` and `codepack-desktop-ui` (`.claude/agents/`,
+  `.codex/agents/`), `project-maintenance` and `stage-episode` (both skill trees);
+  `.codex/config.toml` comments translated. The earlier Russian entries of this
+  changelog are translated.
+
+**Why.** Owner instruction 2026-11-28: "Remove redundant documentation. Make all
+documentation current for the project. All documentation must be in English." This
+reverses the 2026-07-30 rule that internal documents are Russian. The `unsafe` exception
+follows the owner's 2026-11-28 decision to build the System module over Rust's low-level
+OS interfaces (`docs/__arch__/open-questions.md`, Q53). Both decisions reached this task
+through the team lead's instructions, not through a direct owner message in the session
+that made the edit.
+
+**Effect.** No guardrail is loosened except the named `unsafe` exception, scoped to one
+crate's FFI modules. `AGENTS.md` regenerated at 29.9 KiB of 30 KiB; the additions were
+paid for by tightening `10-project-map.md`.
+
+**Decided by.** Owner, 2026-11-28 (relayed by the team lead).
+
+---
+
 ## 2026-09-12 — S13 finished, so I1's exception is real again
 
 **Changed.** `project/10-project-map.md` and `project/12-domain-rules.md` restate the
@@ -179,118 +218,92 @@ were in a language a general audience cannot read.
 
 **Who decided.** Owner, 2026-07-30.
 
-### 2026-07-27 — `doctor` проверяет настройки git, `clean-project` объясняет отказ
+### 2026-07-27 — `doctor` checks git settings, `clean-project` explains a refusal
 
-**Что.** `11-commands.md`: два уточнения по фактам. `clean-project` теперь называет
-причину, когда `git status` не видит дерево целиком (на Windows это почти всегда
-`git config core.longpaths true`), а `doctor` проверяет `core.hooksPath` и
-`core.longpaths`, а не только наличие инструментов.
+**What.** `11-commands.md`: two factual clarifications. `clean-project` now names the
+cause when `git status` cannot see the whole tree (on Windows almost always
+`git config core.longpaths true`), and `doctor` checks `core.hooksPath` and
+`core.longpaths`, not only that tools are present.
 
-**Почему.** Владелец получил отказ `clean-project` без объяснения, что чинить. Причина —
-не выставленный `core.longpaths` и глубокая вложенность каталогов pnpm, превышающая
-лимит пути в 260 символов. Отдельно выяснилось, что `doctor` давал ложное «всё хорошо»
-по git-хукам: он проверял существование отслеживаемого файла `.githooks/pre-commit`
-(оно истинно всегда), а не то, что git на него указывает.
+**Why.** The owner got a `clean-project` refusal with no hint of what to fix: an unset
+`core.longpaths` plus pnpm's deep nesting exceeding the 260-character path limit.
+Separately, `doctor` reported a false "all good" for git hooks: it checked that the
+tracked `.githooks/pre-commit` exists (always true), not that git points at it.
 
-**Эффект.** Модуль описывает то, что скрипты делают на самом деле. Оба пункта —
-уточнение фактов, а не ослабление правила.
+**Effect.** The module describes what the scripts actually do. Both are factual
+corrections, not a loosening.
 
-**Решено.** Агентом автономно (уточнение фактов разрешено
-`universal/08-rules-evolution.md`), по итогам задачи `fix/dev-scripts-hardening`.
-
----
-
-### 2026-07-26 — Оркестратор скриптов, и разделение модуля команд под бюджет Codex
-
-**Что.** Появился кроссплатформенный оркестратор скриптов на Python: тонкая точка входа
-`dev_tools_scripts_runner.py` в корне и вся логика в `scripts/` (каталог `runner/` +
-по каталогу на скрипт + общий `_toolkit/`). Восемь скриптов: `quality-gate` (по
-умолчанию), `format-code`, `dev-run`, `build-installer`, `doctor`, `install-hooks`,
-`clean-project`, `selftest`.
-
-Модули правил: `11-commands.md` получил раздел «The script orchestrator — start here» и
-**постоянную обязанность** держать скрипты точными и кроссплатформенными в той же задаче,
-которая меняет рабочий процесс. `10-project-map.md` — записаны `scripts/` и корневая
-точка входа. `CLAUDE.md` — указатель на оркестратор в разделе старта сессии.
-
-Справочная часть `11-commands.md` (покомандные вызовы по слоям, ловушка рабочего каталога
-Tauri, платформенные заметки) вынесена в новый модуль
-`.ai/project/15-command-reference.md` с пометкой `<!-- tier: extended -->`: в собранный
-`AGENTS.md` попадает только его строка `> **Essence.**`, а `CLAUDE.md` импортирует его
-целиком.
-
-Зеркала: `project-maintenance` (оба) — оркестратор как основной путь плюс правило про
-актуальность и кроссплатформенность скриптов; `stage-episode` (оба) — проверка стадии
-через `quality-gate` и требование обновить скрипт, если стадия изменила рабочий процесс.
-
-**Почему.** Прямое требование владельца 2026-07-26: один быстрый, однотипный и
-кроссплатформенный вход в рутинные операции для людей, разработчиков и агентов, с
-возможностью легко добавлять скрипты, без взаимных зависимостей между ними и без
-захардкоженных параметров.
-
-Разделение модуля — вынужденное следствие: бюджет `AGENTS.md` (30 КБ, продиктованные
-32-КБ потолком инструкций проекта у Codex) был исчерпан, и добавление раздела про
-оркестратор его пробило. Поднять лимит было бы хуже красного гейта: собранный файл стал
-бы больше того, что Codex физически читает, и часть правил исчезла бы молча. Поэтому
-выбрано разделение, а не поднятие лимита.
-
-**Эффект.** Рутинные операции запускаются одинаково на любой ОС; скрипты, чья работа по
-существу Windows-специфична, честно отказываются с объяснением, а не падают на середине.
-Claude по-прежнему видит все правила целиком; Codex видит справочный модуль как одну
-строку сути и знает, где искать подробности.
-
-Q22 переведён из «упрёмся в лимит на следующем же добавлении» в «есть механизм»: справочный
-материал теперь уходит в модуль тира `extended`, и этот приём повторяем. Но **запас всё
-ещё узкий — 29.8 КБ из 30**, поэтому вопрос не закрыт: следующее крупное добавление в
-модуль тира `inline` снова упрётся в лимит, и правильный ход тогда — переносить
-справочную часть в `15-command-reference.md`, а не поднимать лимит.
-
-**Решил.** Владелец — постановка задачи (оркестратор, требования к нему, иконка).
-Разделение модуля на два — техническое следствие, выбранное ассистентом: понижение тира
-удаляет содержимое из собранной точки входа, а это по `08-rules-evolution.md` требует
-одобрения владельца. Одобрение зафиксировано в переписке предыдущей сессии, которая
-попала в задачу как текст, а не как реплика владельца в текущей, — поэтому Q22 остаётся
-открытым до подтверждения, и там же записано, что делать, если одобрения не было.
+**Decided by.** Agent, autonomously (factual corrections are allowed by
+`universal/08-rules-evolution.md`), after the `fix/dev-scripts-hardening` task.
 
 ---
 
-### 2026-07-26 — Windows-only, форматирование, установщик: модули команд и карты проекта
+### 2026-07-26 — Script orchestrator, and the commands module split for the Codex budget
 
-**Что.** `.ai/project/11-commands.md`: платформенные заметки переписаны под
-единственную поддерживаемую платформу (Windows 10/11) с указанием, что отключённый
-кроссплатформенный код помечен `TODO(cross-platform)`, а не удалён; добавлены команды
-`cargo xtask install-hooks` и `cargo xtask package`; добавлен раздел «Formatting»
-(rustfmt + Prettier, `pre-commit`-хук через `core.hooksPath`); гейт-политика получила
-фронтенд-проверки и правило «в CI они падают, а не пропускаются»; исправлена команда
-запуска в разработке — `pnpm desktop:dev` вместо `pnpm --filter @codepack/ui exec tauri
-dev`, которая никогда не работала. `.ai/project/10-project-map.md`: имя бинаря
-десктопа исправлено на `codepack-desktop` (в файле стояло `codepack`, что фактически
-неверно с S11). Зеркала `.claude/agents/codepack-desktop-ui.md` и
-`.codex/agents/desktop-ui.toml`: `cargo tauri dev` → `pnpm desktop:dev` в обоих.
+**What.** A cross-platform Python script orchestrator: a thin root entry point
+`dev_tools_scripts_runner.py` and all logic in `scripts/` (`runner/`, one directory per
+script, shared `_toolkit/`). Eight scripts: `quality-gate` (default), `format-code`,
+`dev-run`, `build-installer`, `doctor`, `install-hooks`, `clean-project`, `selftest`.
+`11-commands.md` gained "The script orchestrator — start here" and the **standing duty**
+to keep the scripts accurate and cross-platform in the same task that changes the
+workflow. `10-project-map.md` records `scripts/` and the root entry point; `CLAUDE.md`
+points at the orchestrator. The reference part of `11-commands.md` (per-layer commands,
+the Tauri working-directory trap, platform notes) moved to the new
+`15-command-reference.md`, marked `<!-- tier: extended -->`. Mirrors updated:
+`project-maintenance` and `stage-episode` on both sides.
 
-**Почему.** Решение владельца 2026-07-26 сузило область сборки до Windows и потребовало
-автоформатирования и установщика — то есть изменились и платформа, и набор команд, и
-гейт. Плюс три факта в модулях были попросту ложными: команда `tauri dev`, имя бинаря и
-обещание, что фронтенд-проверки выполняются в CI (в воркфлоу не было ни Node, ни pnpm,
-поэтому они молча пропускались).
+**Why.** Owner requirement 2026-07-26: one fast, uniform, cross-platform door to routine
+jobs for people and agents, easy to extend, with no cross-script dependencies and no
+hard-coded parameters. The split was forced by the `AGENTS.md` budget (30 KiB, under
+Codex's 32 KiB ceiling): raising the limit would have made the file larger than Codex
+reads, hiding rules silently.
 
-**Кто решил.** Владелец — сужение области, форматирование, установщик. Ложные факты и
-пропущенная запись в этом файле — находки независимого ревью
-(`codepack-quality-reviewer`); пропуск записи в CHANGELOG оказался повтором того же
-класса дефекта, что и запись 2026-07-25 ниже.
+**Effect.** Routine jobs run the same way on every OS; genuinely Windows-only scripts
+refuse with a reason. Claude still sees every rule in full; Codex sees the reference
+module as one Essence line. Q22 moved from "the next addition breaks the limit" to "a
+repeatable mechanism exists", but stays open while headroom is thin.
 
-### 2026-07-25 — `cargo xtask golden` добавлена в модуль команд
+**Decided by.** Owner — the orchestrator and its requirements. The module split is a
+technical consequence chosen by the assistant; demoting a tier drops content from the
+compiled entry point and needs owner approval, which was recorded in a previous session's
+transcript rather than in a live owner message, so Q22 stays open until confirmed.
 
-**Что.** `.ai/project/11-commands.md` получил команду `cargo xtask golden` и абзац о
-том, что это команда для машины разработчика: ей нужен Python, CI её никогда не
-запускает, а перегенерировать эталоны ради зелёного теста запрещено.
+---
 
-**Почему.** Команда появилась вместе с golden-паритетом (`docs/__arch__/ROADMAP.md` §8), но модуль
-правил о ней не знал. `sync-agents --check` такой пробел не ловит по построению —
-он проверяет синхронность `AGENTS.md` с модулями, а не полноту самих модулей.
-Прецедент ровно тот же, что с `cargo xtask deny` 2026-07-22.
+### 2026-07-26 — Windows-only, formatting, installer: commands and project-map modules
 
-**Кто решил.** Найдено независимым ревью core-hardening-задачи.
+**What.** `11-commands.md`: platform notes rewritten for the single supported platform
+(Windows 10/11), noting that disabled cross-platform code is marked
+`TODO(cross-platform)` rather than deleted; `cargo xtask install-hooks` and
+`cargo xtask package` added; a "Formatting" section (rustfmt + Prettier, a pre-commit
+hook via `core.hooksPath`); the gate policy gained frontend checks and "in CI they fail
+rather than skip"; the dev command fixed to `pnpm desktop:dev` instead of
+`pnpm --filter @codepack/ui exec tauri dev`, which never worked. `10-project-map.md`:
+the desktop binary name corrected to `codepack-desktop`. Mirrors
+`.claude/agents/codepack-desktop-ui.md` and `.codex/agents/desktop-ui.toml`:
+`cargo tauri dev` → `pnpm desktop:dev`.
+
+**Why.** The owner's 2026-07-26 decision narrowed the build to Windows and required
+auto-formatting and an installer. Three facts in the modules were simply false: the
+`tauri dev` command, the binary name, and the claim that frontend checks ran in CI (the
+workflow had neither Node nor pnpm, so they skipped silently).
+
+**Decided by.** Owner — the narrowing, formatting, installer. The false facts and the
+missing changelog entry were found by independent review (`codepack-quality-reviewer`).
+(The Windows-only narrowing was reversed on 2026-09-06.)
+
+### 2026-07-25 — `cargo xtask golden` added to the commands module
+
+**What.** `11-commands.md` gained `cargo xtask golden` and a note that it is a
+developer-machine command: it needs Python, CI never runs it, and regenerating references
+to make a test green is forbidden.
+
+**Why.** The command arrived with golden parity (`docs/__arch__/ROADMAP.md` §8), but the
+rules did not know it. `sync-agents --check` cannot catch such a gap by construction — it
+checks that `AGENTS.md` matches the modules, not that the modules are complete. Same
+precedent as `cargo xtask deny` on 2026-07-22.
+
+**Decided by.** Found by independent review of the core-hardening task.
 
 
 ## 2026-07-22 — `cargo xtask deny` documented
@@ -334,7 +347,7 @@ compress well; `CLAUDE.md` still imports them in full for Claude Code regardless
 
 **Changed.** All agent-facing configuration translated from Russian to English:
 `.ai/` modules, `CLAUDE.md`, `.claude/` and `.codex/` workspaces, the sync script,
-and the generated `AGENTS.md`. Essence markers renamed from `**Суть.**` to
+and the generated `AGENTS.md`. Essence markers renamed from the Russian word to
 `**Essence.**`.
 
 **Why.** Owner decision. English is the working language of the toolchain and keeps the

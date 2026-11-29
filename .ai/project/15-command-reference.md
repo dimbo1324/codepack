@@ -21,10 +21,13 @@ pnpm format                        # Prettier, check only
 pnpm format:write                  # Prettier, rewrite in place
 pnpm --filter @codepack/ui typecheck
 pnpm --filter @codepack/ui lint
+pnpm --filter @codepack/ui test     # vitest
 pnpm --filter @codepack/ui build
 ```
 
-Frontend commands need `pnpm install` once. `apps/desktop/src-tauri` (crate
+Frontend commands need `pnpm install` once. The frontend is React 19 + TypeScript + Vite +
+Tailwind CSS v4 + zustand; `cargo xtask gate` runs its format, typecheck, lint and vitest
+suite. `apps/desktop/src-tauri` (crate
 `codepack-desktop`) is a normal workspace member, so `cargo xtask gate` builds and tests
 it like any other crate.
 
@@ -93,6 +96,11 @@ first. It refuses to plan when `git status` cannot see the whole tree, and names
 `clean-project` cannot plan.
 
 ## Other tools
+
+RAR output is written by RARLAB's own `rar` / `Rar.exe` (WinRAR), never by codepack: the
+encoder is proprietary. Lookup order: the `CODEPACK_RAR` environment variable, then
+`PATH`, then the standard install folders (`%ProgramFiles%\WinRAR`, `/usr/local/bin`,
+`/usr/bin`, `/opt/homebrew/bin`). `codepack doctor` prints what it found.
 
 `cargo deny check` needs the `cargo-deny` binary installed separately (`cargo install
 cargo-deny`, not a toolchain component; CI uses `taiki-e/install-action`).
