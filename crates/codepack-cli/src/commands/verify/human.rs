@@ -13,7 +13,7 @@ pub(super) fn print_human(report: &VerifyReport) {
         // Before the verdict, not after it: a reader who stops at "Clean" must have
         // already been told the check did not cover everything.
         output::line(format!(
-            "WARNING:   this bundle is nested deeper than {MAX_BUNDLE_DEPTH} levels, and              anything below that was NOT checked."
+            "WARNING:   this bundle is nested deeper than {MAX_BUNDLE_DEPTH} levels, and anything below that was NOT checked."
         ));
     }
 

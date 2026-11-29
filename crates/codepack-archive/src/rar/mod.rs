@@ -75,11 +75,6 @@ impl RarAvailability {
             ),
         }
     }
-
-    #[must_use]
-    pub fn is_available(&self) -> bool {
-        self.tool.is_some()
-    }
 }
 
 /// Finds the tool: the explicit override first, then `PATH`, then install locations.

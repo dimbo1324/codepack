@@ -62,8 +62,7 @@ pub fn list_export_runs(
                LIMIT ?2";
 
     let mut statement = conn.prepare(sql)?;
-    // Saturating rather than `as`: a `usize` past `i64::MAX` would wrap negative, and a
-    // negative `LIMIT` is SQLite's spelling of "no limit" — the opposite of the intent.
+    // Saturating rather than `as`, so the value never depends on wrapping arithmetic.
     let limit = i64::try_from(limit).unwrap_or(i64::MAX);
     let rows = statement.query_map(params![project_id, limit], |row| {
         Ok(ExportRunRecord {
