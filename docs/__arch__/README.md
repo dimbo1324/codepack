@@ -1,49 +1,45 @@
-# Документация codepack
+# codepack — internal documents
 
-Индекс документов. Здесь живёт **состояние проекта** — то, что должно пережить потерю
-любого чата и смену любой модели.
+The index of the documents that hold **the project's state** — what must survive the loss
+of any chat and the switch to any model. Everything here is internal (for whoever builds
+codepack) and, like every document in the repository, written in English (owner decision
+2026-11-28, Q52). Nothing a user reads links here.
 
-## Внутренние документы (здесь, `docs/__arch__/`, по-русски)
+## Internal documents (`docs/__arch__/`)
 
-| Файл | Отвечает на вопрос |
+| File | Answers |
 |---|---|
-| `BLUEPRINT.md` | Что за продукт, как устроен, вся логика, форматы и математика |
-| `ROADMAP.md` | Что строим, в каком порядке, что уже готово |
-| `open-questions.md` | Решения владельца и открытые вопросы |
-| `AUDIT-2026-09-07/` | Внешний аудит от 2026-09-07, 10 файлов по темам (Linux, безопасность, качество кода, тесты, конкурентность и производительность, логирование, установщик, CI, план). Аудит от 2026-09-05 разобран целиком (`ROADMAP.md` §10) и удалён 2026-09-08 — он устарел после этого аудита и последовавшего исправления замечаний |
+| [`BLUEPRINT.md`](BLUEPRINT.md) | What the product is: logic, formats, algorithms |
+| [`ROADMAP.md`](ROADMAP.md) | What is built, in what order, and what is done |
+| [`open-questions.md`](open-questions.md) | Owner decisions and open questions (stable IDs `Q1`…) |
+| `codepack-main.zip` | The legacy Python implementation — the behavioural reference |
 
-## В корне репозитория
+The legacy archive is consulted per `.ai/project/14-legacy-reference.md` and the
+`legacy-lookup` skill: extract it only into a temporary directory outside the repository.
 
-| Файл | Отвечает на вопрос |
+The two external audits (2026-09-05 and 2026-09-07) were resolved in full and their texts
+deleted (2026-09-08 and 2026-11-28); what each changed is in `ROADMAP.md` §10–§11, and
+everything still open from them is a question in `open-questions.md`.
+
+## At the repository root
+
+| File | Answers |
 |---|---|
-| `AGENTS.md` | Правила работы для ИИ-агентов (сгенерированный свод) |
-| `CLAUDE.md` | Точка входа Claude Code |
-| `task-checklist.md` | Текущая или последняя задача |
+| `AGENTS.md` | Rules for AI agents (generated from `.ai/`) |
+| `CLAUDE.md` | The Claude Code entry point |
+| `task-checklist.md` | The current or last task |
 
-## Внешние документы (по-английски, для пользователя продукта)
+## External documents (for users of the product)
 
-| Файл | Отвечает на вопрос |
+| File | Answers |
 |---|---|
-| `README.md` (корень) | Что это, как поставить, как пользоваться — точка входа |
-| `architecture/overview.md` | Что **реально** построено в коде прямо сейчас |
-| `architecture/invariants.md` | Что нельзя ломать никогда |
+| `README.md` (root) | What it is, how to install and use it — the hub |
+| `CHANGELOG.md` (root) | What changed in each release |
+| `docs/architecture/overview.md` | What is **actually** built in the code right now |
+| `docs/architecture/invariants.md` | What must never break |
 
-## Архив
+## The freshness rule
 
-| Путь | Содержимое |
-|---|---|
-| `codepack-main.zip` | Старая реализация на Python (эталон поведения) |
-
-Правила обращения к архиву — в `.ai/project/14-legacy-reference.md` и в скилле
-`legacy-lookup`. Распаковывать только во временный каталог вне репозитория.
-
-## Правило актуальности
-
-Если план, документ состояния и код противоречат друг другу — **код является фактом,
-план является намерением**. Расхождение устраняется в той же задаче либо явно
-сообщается. Устаревшая документация хуже её отсутствия.
-
-Этот индекс сам был тому примером: он ссылался на `decisions/open-questions.md` и
-помещал `BLUEPRINT.md`/`ROADMAP.md` «вне `docs/`» уже после того, как оба переехали
-сюда. Исправлено 2026-09-06 вместе с замечанием №25 аудита — тем самым, которое было
-про устаревший комментарий, противоречащий коду.
+When the plan, a state document and the code disagree, **the code is the fact and the plan
+is the intent**. The mismatch is fixed in the same task or reported explicitly. Stale
+documentation is worse than none.
