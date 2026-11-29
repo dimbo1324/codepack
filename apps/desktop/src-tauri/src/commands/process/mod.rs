@@ -1,15 +1,15 @@
 //! Changing a process, on the user's word: the commands of module "System" that do not
 //! only read.
 //!
-//! What may be touched is decided by `codepack-system`: [`codepack_system::verify_target`]
+//! What may be touched is decided by `homedeck-system`: [`homedeck_system::verify_target`]
 //! is the only route to an action, and it refuses system processes, other users'
-//! processes and codepack's own family. This layer adds what only the running application
+//! processes and homedeck's own family. This layer adds what only the running application
 //! can know, which is what *it* changed ([`control`]), and records every action in the
 //! activity log. All of it runs on the blocking pool.
 
 pub mod control;
 
-use codepack_system::{ProcessAction, ProcessIdentity};
+use homedeck_system::{ProcessAction, ProcessIdentity};
 use tauri::State;
 
 use crate::error::ProcessCommandError;
@@ -52,10 +52,10 @@ pub async fn kill_process_tree(
 #[tauri::command]
 pub async fn process_is_running(pid: u32, started_at_ms: u64) -> ProcessResult<bool> {
     let identity = ProcessIdentity { pid, started_at_ms };
-    blocking(move || Ok(codepack_system::is_running(identity))).await
+    blocking(move || Ok(homedeck_system::is_running(identity))).await
 }
 
-/// What codepack changed and has not undone, for processes that are still running.
+/// What homedeck changed and has not undone, for processes that are still running.
 #[tauri::command]
 pub async fn managed_processes(state: State<'_, AppState>) -> ProcessResult<Vec<ManagedProcess>> {
     let control = state.processes.clone();

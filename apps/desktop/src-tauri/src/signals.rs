@@ -1,6 +1,6 @@
 //! `SIGTERM`, `SIGINT` and `SIGHUP` on Unix: the ways a session, a service manager or a
 //! closing terminal asks the application to stop. Without a handler each ends the process
-//! at once, and any process codepack had paused stays paused.
+//! at once, and any process homedeck had paused stays paused.
 //!
 //! The first signal asks the application to exit, which runs [`crate::shutdown::release`]
 //! through `RunEvent::Exit` like any other exit. A second one means that did not happen in

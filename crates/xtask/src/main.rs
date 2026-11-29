@@ -1,4 +1,4 @@
-//! Task runner and quality gate for the codepack workspace.
+//! Task runner and quality gate for the homedeck workspace.
 //!
 //! Run with `cargo xtask <command>`; see `.ai/project/11-commands.md`.
 
@@ -27,7 +27,7 @@ use gate_report::GateReport;
 use sha2::Digest;
 
 const USAGE: &str = "\
-codepack task runner
+homedeck task runner
 
 Usage: cargo xtask <command> [options]
 

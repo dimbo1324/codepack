@@ -11,7 +11,7 @@ use super::*;
 fn a_dependency_declared_as_its_own_table_is_seen() {
     let manifest = r#"
 [package]
-name = "codepack-scanner"
+name = "homedeck-scanner"
 
 [dependencies.reqwest]
 version = "0.12"
@@ -29,7 +29,7 @@ features = ["json"]
 fn a_platform_specific_dependency_is_seen() {
     let manifest = r#"
 [package]
-name = "codepack-core"
+name = "homedeck-core"
 
 [target.'cfg(windows)'.dependencies]
 reqwest = "0.12"
@@ -46,7 +46,7 @@ version = "1"
 fn dev_and_build_dependencies_are_seen_too() {
     let manifest = r#"
 [package]
-name = "codepack-tokens"
+name = "homedeck-tokens"
 
 [dev-dependencies]
 reqwest = "0.12"
@@ -63,7 +63,7 @@ version = "0.4"
 fn the_plain_inline_form_still_works() {
     let manifest = r#"
 [package]
-name = "codepack-diff"
+name = "homedeck-diff"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
@@ -78,8 +78,8 @@ git2 = "0.19"
 /// from the manifest rather than from the directory it happens to sit in.
 #[test]
 fn the_package_name_comes_from_the_manifest() {
-    let manifest = "[package]\nname = \"codepack-ai\"\nversion = \"1.0.0\"\n";
-    assert_eq!(package_name(manifest).as_deref(), Some("codepack-ai"));
+    let manifest = "[package]\nname = \"homedeck-ai\"\nversion = \"1.0.0\"\n";
+    assert_eq!(package_name(manifest).as_deref(), Some("homedeck-ai"));
     assert_eq!(package_name("not a manifest"), None);
     assert_eq!(package_name("[package]\nversion = \"1\"\n"), None);
 }
@@ -112,10 +112,10 @@ fn every_workspace_member_is_checked() {
         .collect();
 
     for expected in [
-        "codepack-core",
-        "codepack-security",
-        "codepack-desktop",
-        "codepack-ai-api",
+        "homedeck-core",
+        "homedeck-security",
+        "homedeck-desktop",
+        "homedeck-ai-api",
         "xtask",
     ] {
         assert!(

@@ -1,4 +1,4 @@
-//! Enforces invariant I1: `codepack-ai-api` is the only crate allowed to reach the
+//! Enforces invariant I1: `homedeck-ai-api` is the only crate allowed to reach the
 //! network, and only the two front ends may depend on it.
 //!
 //! The invariant already existed as a written rule. A rule everyone has to remember is
@@ -22,19 +22,19 @@ use std::path::Path;
 /// all. Owner decision 2026-09-12 finished the stage instead of deleting it, so the
 /// exception is back — but it is *named*, and the two rules below are what keep "named"
 /// from decaying into "wherever somebody needed a request".
-const API_CRATE: &str = "codepack-ai-api";
+const API_CRATE: &str = "homedeck-ai-api";
 
 /// The crates allowed to depend on [`API_CRATE`].
 ///
 /// The front ends, and nothing else. This is the half of the rule that matters most now
-/// that the transport is back in the product: a client reachable from `codepack-engine`
+/// that the transport is back in the product: a client reachable from `homedeck-engine`
 /// or any domain crate would sit *underneath* the pipeline, where every export passes
 /// through it and no user action gates it. Keeping it above the engine is what makes
 /// "only on an explicit user action" a property of the dependency graph rather than a
 /// promise in a doc comment.
 ///
 /// Adding a name here is an owner decision, not a build fix.
-const ALLOWED_API_DEPENDENTS: &[&str] = &["codepack-cli", "codepack-desktop"];
+const ALLOWED_API_DEPENDENTS: &[&str] = &["homedeck-cli", "homedeck-desktop"];
 
 /// Dependencies that can perform network I/O.
 ///
@@ -44,7 +44,7 @@ const ALLOWED_API_DEPENDENTS: &[&str] = &["codepack-cli", "codepack-desktop"];
 /// `default-features = false` precisely to exclude its network features, and that
 /// narrowing is verified by the manifest it already lives in.
 const NETWORK_CRATES: &[&str] = &[
-    // The client `codepack-ai` itself uses. Its absence here was a real hole: the one
+    // The client `homedeck-ai` itself uses. Its absence here was a real hole: the one
     // transport already proven to build in this workspace — the one a developer would
     // copy from the crate next door — was the one the check could not see.
     "ureq",
@@ -79,7 +79,7 @@ pub(crate) fn check(root: &Path) -> Result<(), String> {
                 offenders.push(format!("{package} depends on {dependency}"));
             }
             // The second half of the rule: who may reach the exception. A crate that
-            // takes `codepack-ai-api` inherits a transport without naming any client, so
+            // takes `homedeck-ai-api` inherits a transport without naming any client, so
             // this is the one shape the denylist above cannot see.
             if dependency == API_CRATE && !ALLOWED_API_DEPENDENTS.contains(&package.as_str()) {
                 offenders.push(format!(
@@ -136,7 +136,7 @@ fn workspace_manifests(root: &Path) -> Result<Vec<std::path::PathBuf>, String> {
 
     // `exclude` subtracts from the glob, exactly as cargo does. Without this the check
     // walks packages cargo does not build — and it did: `crates/*` swept up
-    // `codepack-ai-api`, whose whole purpose is to be outside the workspace, and the
+    // `homedeck-ai-api`, whose whole purpose is to be outside the workspace, and the
     // check reported the product violating I1 because of a crate the product does not
     // contain. A checker whose idea of membership differs from cargo's is wrong in both
     // directions; this is the one that bit.

@@ -1,6 +1,6 @@
 use super::*;
 
-/// Writes the workspace root's own manifest, which is where the `codepack-ai`
+/// Writes the workspace root's own manifest, which is where the `homedeck-ai`
 /// default-features decision has to live (a member cannot override it).
 fn write_root_manifest(root: &Path, ai_declaration: &str) {
     std::fs::write(
@@ -12,7 +12,7 @@ fn write_root_manifest(root: &Path, ai_declaration: &str) {
     .unwrap();
 }
 
-/// A root manifest for a fixture that has nothing to say about `codepack-ai`.
+/// A root manifest for a fixture that has nothing to say about `homedeck-ai`.
 /// Discovery reads `workspace.members`, so every fixture needs one.
 fn write_bare_root_manifest(root: &Path) {
     std::fs::write(
@@ -32,16 +32,16 @@ fn a_front_end_may_depend_on_the_api_crate() {
     write_bare_root_manifest(&root);
     write_crate(
         &root,
-        "codepack-cli",
+        "homedeck-cli",
         "[dependencies]
-codepack-ai-api = { workspace = true }
+homedeck-ai-api = { workspace = true }
 ",
     );
     write_crate(
         &root,
-        "codepack-desktop",
+        "homedeck-desktop",
         "[dependencies]
-codepack-ai-api = { workspace = true }
+homedeck-ai-api = { workspace = true }
 ",
     );
 
@@ -59,20 +59,20 @@ fn a_domain_crate_may_not_depend_on_the_api_crate() {
     write_bare_root_manifest(&root);
     write_crate(
         &root,
-        "codepack-engine",
+        "homedeck-engine",
         "[dependencies]
-codepack-ai-api = { workspace = true }
+homedeck-ai-api = { workspace = true }
 ",
     );
 
     let error = check(&root).unwrap_err();
     assert!(
-        error.contains("codepack-engine depends on codepack-ai-api"),
+        error.contains("homedeck-engine depends on homedeck-ai-api"),
         "{error}"
     );
     assert!(error.contains("credential store"), "{error}");
     assert!(
-        error.contains("codepack-cli and codepack-desktop"),
+        error.contains("homedeck-cli and homedeck-desktop"),
         "the message must name who may: {error}"
     );
 
@@ -87,7 +87,7 @@ fn the_api_crate_itself_may_declare_the_client() {
     write_bare_root_manifest(&root);
     write_crate(
         &root,
-        "codepack-ai-api",
+        "homedeck-ai-api",
         "[dependencies]
 ureq = { workspace = true }
 keyring = { workspace = true }
@@ -101,14 +101,14 @@ keyring = { workspace = true }
 
 #[test]
 fn the_offline_ai_crate_is_an_ordinary_dependency_now() {
-    // Since the API path moved out, `codepack-ai` carries no transport at all, so
+    // Since the API path moved out, `homedeck-ai` carries no transport at all, so
     // depending on it needs no feature discipline and no special case in this check.
     let root = scratch_workspace("ai-offline-ordinary");
     write_bare_root_manifest(&root);
     write_crate(
         &root,
-        "codepack-cli",
-        "[dependencies]\ncodepack-ai = { workspace = true }\n",
+        "homedeck-cli",
+        "[dependencies]\nhomedeck-ai = { workspace = true }\n",
     );
 
     assert!(check(&root).is_ok());
@@ -121,12 +121,12 @@ fn a_front_end_taking_only_the_offline_handoff_is_accepted() {
     let root = scratch_workspace("ai-handoff-only");
     write_root_manifest(
         &root,
-        "codepack-ai = { path = \"c\", default-features = false }",
+        "homedeck-ai = { path = \"c\", default-features = false }",
     );
     write_crate(
         &root,
-        "codepack-cli",
-        "[dependencies]\ncodepack-ai = { workspace = true }\n",
+        "homedeck-cli",
+        "[dependencies]\nhomedeck-ai = { workspace = true }\n",
     );
 
     assert!(check(&root).is_ok());
@@ -169,7 +169,7 @@ fn comments_and_blank_lines_are_ignored() {
 /// Build a throwaway workspace tree. `xtask` is deliberately dependency-free (its
 /// own manifest says so), so this uses the process id rather than `tempfile`.
 fn scratch_workspace(name: &str) -> std::path::PathBuf {
-    let root = std::env::temp_dir().join(format!("codepack-i1-{}-{name}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("homedeck-i1-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("crates")).unwrap();
     root
@@ -196,13 +196,13 @@ fn a_network_client_in_an_ordinary_crate_fails_the_check() {
     write_bare_root_manifest(&root);
     write_crate(
         &root,
-        "codepack-scanner",
+        "homedeck-scanner",
         "[dependencies]\nreqwest = \"0.13\"\n",
     );
 
     let error = check(&root).unwrap_err();
     assert!(
-        error.contains("codepack-scanner depends on reqwest"),
+        error.contains("homedeck-scanner depends on reqwest"),
         "{error}"
     );
     assert!(error.contains("invariant I1"), "{error}");
@@ -220,30 +220,30 @@ fn only_the_api_crate_may_declare_a_client() {
     write_bare_root_manifest(&root);
     write_crate(
         &root,
-        "codepack-ai-api",
+        "homedeck-ai-api",
         "[dependencies]
 ureq = \"3\"
 ",
     );
     write_crate(
         &root,
-        "codepack-ai",
+        "homedeck-ai",
         "[dependencies]
 ureq = \"3\"
 ",
     );
     write_crate(
         &root,
-        "codepack-core",
+        "homedeck-core",
         "[dependencies]
 serde = \"1\"
 ",
     );
 
     let error = check(&root).unwrap_err();
-    assert!(error.contains("codepack-ai depends on ureq"), "{error}");
+    assert!(error.contains("homedeck-ai depends on ureq"), "{error}");
     assert!(
-        !error.contains("codepack-ai-api depends on ureq"),
+        !error.contains("homedeck-ai-api depends on ureq"),
         "the exception must not be reported as an offender: {error}"
     );
 
@@ -251,7 +251,7 @@ serde = \"1\"
 }
 
 /// `exclude` subtracts from the glob, as it does for cargo. This is the bug that
-/// appeared the moment `codepack-ai-api` was moved out: `crates/*` still swept it up,
+/// appeared the moment `homedeck-ai-api` was moved out: `crates/*` still swept it up,
 /// so the check reported the product violating I1 because of a crate the product does
 /// not build.
 #[test]
@@ -267,7 +267,7 @@ exclude = [\"crates/outsider\"]
     .unwrap();
     write_crate(
         &root,
-        "codepack-core",
+        "homedeck-core",
         "[dependencies]
 serde = \"1\"
 ",
@@ -300,7 +300,7 @@ members = [\"crates/*\"]
     .unwrap();
     write_crate(
         &root,
-        "codepack-core",
+        "homedeck-core",
         "[dependencies]
 serde = \"1\"
 ",
@@ -332,12 +332,12 @@ fn every_listed_client_is_detected() {
         write_bare_root_manifest(&root);
         write_crate(
             &root,
-            "codepack-core",
+            "homedeck-core",
             &format!("[dependencies]\n{client} = \"1\"\n"),
         );
         let error = check(&root).unwrap_err();
         assert!(
-            error.contains(&format!("codepack-core depends on {client}")),
+            error.contains(&format!("homedeck-core depends on {client}")),
             "{client} was not detected: {error}"
         );
         let _ = std::fs::remove_dir_all(&root);

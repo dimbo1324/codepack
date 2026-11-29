@@ -1,6 +1,6 @@
 [package]
-name = "codepack-desktop"
-description = "Tauri desktop shell for codepack."
+name = "homedeck-desktop"
+description = "Tauri desktop shell for homedeck."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,53 +10,53 @@ publish.workspace = true
 
 # The binary keeps the crate's own name, **not** the product name.
 #
-# `codepack-cli` already produces a binary called `codepack`, and two targets writing the
-# same `target/debug/codepack.exe` is a real collision: cargo warns about it today, says
+# `homedeck-cli` already produces a binary called `homedeck`, and two targets writing the
+# same `target/debug/homedeck.exe` is a real collision: cargo warns about it today, says
 # it may become a hard error, and in practice makes `cargo test --workspace` fail
 # intermittently as the two builds race to replace the same file.
 #
 # The user-facing name is unaffected: what appears in the applications menu and the task
-# manager comes from `productName` in `tauri.conf.json`, which is still `codepack`.
+# manager comes from `productName` in `tauri.conf.json`, which is still `homedeck`.
 [[bin]]
-name = "codepack-desktop"
+name = "homedeck-desktop"
 path = "src/main.rs"
 
 # The command layer is also a library so the tests can call each `#[tauri::command]`
 # function directly, without standing up a webview. ROADMAP §3's acceptance criteria
 # are about what the commands do, not about how a browser renders them.
 [lib]
-name = "codepack_desktop"
+name = "homedeck_desktop"
 path = "src/lib.rs"
 
 [build-dependencies]
 tauri-build.workspace = true
 
 [dependencies]
-codepack-core.workspace = true
+homedeck-core.workspace = true
 # Audit No. 6: names a bundle's extraction directory by a hash of the archive path, so a
 # validated bundle is unpacked under the app's own data rather than beside somebody's file.
 sha2.workspace = true
 # Module "Disk": read-only usage scan, run on a background thread with progress events.
-codepack-disk.workspace = true
-codepack-engine.workspace = true
+homedeck-disk.workspace = true
+homedeck-engine.workspace = true
 # Module "Environment": tool versions and masked variables, local only.
-codepack-environment.workspace = true
-codepack-sanitize.workspace = true
-codepack-scanner.workspace = true
-codepack-security.workspace = true
-codepack-storage.workspace = true
+homedeck-environment.workspace = true
+homedeck-sanitize.workspace = true
+homedeck-scanner.workspace = true
+homedeck-security.workspace = true
+homedeck-storage.workspace = true
 # Modules "System" and "Autostart": process, port, volume and autostart lists over the
 # OS's own interfaces, and the guarded process actions.
-codepack-system.workspace = true
-codepack-tokens.workspace = true
-codepack-archive.workspace = true
+homedeck-system.workspace = true
+homedeck-tokens.workspace = true
+homedeck-archive.workspace = true
 # Stage S13's offline handoff: no transport, no credential store.
-codepack-ai.workspace = true
+homedeck-ai.workspace = true
 # Stage S13's API path, and the reason this binary is one of exactly two permitted to
 # link a transport (invariant I1, enforced by `network isolation` in `cargo xtask gate`).
 # Nothing reaches the network unless the user switches the integration on and asks a
 # question about a bundle this installation produced.
-codepack-ai-api.workspace = true
+homedeck-ai-api.workspace = true
 notify.workspace = true
 serde.workspace = true
 serde_json.workspace = true

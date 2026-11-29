@@ -6,7 +6,7 @@
 
 use crate::state::AppState;
 
-/// Stops background work and undoes every pause codepack placed on another process.
+/// Stops background work and undoes every pause homedeck placed on another process.
 pub fn release(state: &AppState) {
     // A background export holding a half-built staging directory must be told to stop,
     // or it would keep writing into a directory nobody is going to look at. The

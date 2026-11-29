@@ -35,9 +35,9 @@ const LOCAL_PAIR_HINT: &str = "setup.exe and SETUP.txt are a local build that gi
 /// directory happens to list first.
 ///
 /// `target/release/bundle/nsis/` accumulates: `tauri build` writes
-/// `codepack_<version>_x64-setup.exe` and never removes the previous one, so after a
+/// `homedeck_<version>_x64-setup.exe` and never removes the previous one, so after a
 /// version bump the directory holds both. Taking the first entry — which is what this
-/// did until 2026-09-08 — meant publishing `codepack_2.0.0_x64-setup.exe` while
+/// did until 2026-09-08 — meant publishing `homedeck_2.0.0_x64-setup.exe` while
 /// `SETUP.txt`, whose version comes from `CARGO_PKG_VERSION`, declared 2.0.1. The gate
 /// could not catch it either: it compares `SETUP.txt`'s version against `Cargo.toml`
 /// (both 2.0.1) and the file's checksum against `SETUP.txt`'s (both taken from the same
@@ -106,11 +106,11 @@ pub(crate) fn publish(root: &Path, bundle_root: &Path) -> Result<(), String> {
         .map_err(|error| format!("cannot write {}: {error}", setup_exe.display()))?;
 
     let commit = git_head_commit(root);
-    let built_at = codepack_core::time::UtcDateTime::now().format_iso8601_utc();
+    let built_at = homedeck_core::time::UtcDateTime::now().format_iso8601_utc();
     let source = installer.strip_prefix(root).unwrap_or(&installer).display();
 
     let info = format!(
-        "codepack setup\n\
+        "homedeck setup\n\
          ------------------------------------------------------------\n\
          file:      {INSTALLER_FILE}\n\
          version:   {version}\n\
@@ -253,7 +253,7 @@ mod tests {
         let nsis = bundle_root.join("nsis");
         std::fs::create_dir_all(&nsis).unwrap();
         let exe = nsis.join(format!(
-            "codepack_{}_x64-setup.exe",
+            "homedeck_{}_x64-setup.exe",
             env!("CARGO_PKG_VERSION")
         ));
         std::fs::write(&exe, exe_bytes).unwrap();
@@ -330,9 +330,9 @@ mod tests {
 
         // Sorts before the current version either way (2.0.1 today, and any later bump),
         // which is exactly the ordering that produced the defect.
-        std::fs::write(nsis.join("codepack_0.0.1_x64-setup.exe"), b"stale build").unwrap();
+        std::fs::write(nsis.join("homedeck_0.0.1_x64-setup.exe"), b"stale build").unwrap();
         let current = nsis.join(format!(
-            "codepack_{}_x64-setup.exe",
+            "homedeck_{}_x64-setup.exe",
             env!("CARGO_PKG_VERSION")
         ));
         std::fs::write(&current, b"current build").unwrap();
@@ -366,7 +366,7 @@ mod tests {
             .lines()
             .map(|line| {
                 if line.starts_with("source:") {
-                    "source:    target/release/bundle/nsis/codepack_0.0.1_x64-setup.exe".to_string()
+                    "source:    target/release/bundle/nsis/homedeck_0.0.1_x64-setup.exe".to_string()
                 } else {
                     line.to_string()
                 }
@@ -386,11 +386,11 @@ mod tests {
     #[test]
     fn no_installer_for_this_version_names_what_it_found_instead() {
         let nsis = tempfile::tempdir().unwrap();
-        std::fs::write(nsis.path().join("codepack_0.0.1_x64-setup.exe"), b"other").unwrap();
+        std::fs::write(nsis.path().join("homedeck_0.0.1_x64-setup.exe"), b"other").unwrap();
 
         let error = pick_installer(nsis.path(), "2.0.1").unwrap_err();
         assert!(error.contains("2.0.1"), "{error}");
-        assert!(error.contains("codepack_0.0.1_x64-setup.exe"), "{error}");
+        assert!(error.contains("homedeck_0.0.1_x64-setup.exe"), "{error}");
         assert!(error.contains("rebuild"), "{error}");
     }
 

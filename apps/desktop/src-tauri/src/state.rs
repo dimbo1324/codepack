@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use codepack_core::CancellationToken;
+use homedeck_core::CancellationToken;
 
 use crate::commands::process::ProcessControl;
 use crate::commands::system::sampling::SystemSampler;

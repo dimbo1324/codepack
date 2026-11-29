@@ -14,7 +14,7 @@
 //! `/proc/sys/fs/inotify/max_user_watches` is a small, shared, per-user budget (8192 on
 //! several distributions' defaults) that every other tool on the machine — an IDE,
 //! systemd, a language server — draws from too. So this walks the tree itself, exactly
-//! as [`codepack_scanner::walk_project`] does, and subscribes each surviving directory
+//! as [`homedeck_scanner::walk_project`] does, and subscribes each surviving directory
 //! non-recursively; a directory created later is picked up from its parent's `Create`
 //! event and subscribed the same way, if it passes the same filter.
 //!
@@ -28,9 +28,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
-use codepack_core::CancellationToken;
-use codepack_core::config::Config;
-use codepack_scanner::IgnoredDirMatcher;
+use homedeck_core::CancellationToken;
+use homedeck_core::config::Config;
+use homedeck_scanner::IgnoredDirMatcher;
 use notify::{Event, RecursiveMode, Watcher};
 use tauri::{AppHandle, Emitter, State};
 
@@ -300,7 +300,7 @@ fn spawn_subscriber(
 /// Starts watching `project_root`. Replaces any previous watch.
 ///
 /// Subscribes non-recursively to `root` and every surviving subdirectory
-/// [`codepack_scanner::watched_directories`] finds (audit 2026-09-07, L-2) — never to
+/// [`homedeck_scanner::watched_directories`] finds (audit 2026-09-07, L-2) — never to
 /// `node_modules`, `target`, `.git` and the rest of what the scanner already prunes, so
 /// this does not spend the OS's small, shared inotify budget on directories nobody
 /// wants watched. Only `root` itself is subscribed to synchronously, so a genuine
@@ -325,7 +325,7 @@ pub fn start_watch(
     let matcher = ignored_dir_matcher(&root, &config);
 
     let mut directories =
-        codepack_scanner::watched_directories(&root, &matcher, &CancellationToken::new())
+        homedeck_scanner::watched_directories(&root, &matcher, &CancellationToken::new())
             .map_err(CommandError::new)?;
     // `watched_directories` always returns `root` first; watched synchronously below,
     // it must not also be sent down the channel `spawn_subscriber` drains.
@@ -432,14 +432,14 @@ pub fn stop_watch(state: State<'_, AppState>) -> CommandResult<()> {
 
 /// The same directory-name rules the scanner prunes with, so the watch agrees with the
 /// export about what counts as part of the project — and, since audit 2026-09-07 L-2,
-/// so [`codepack_scanner::watched_directories`] and the callback in [`start_watch`]
+/// so [`homedeck_scanner::watched_directories`] and the callback in [`start_watch`]
 /// answer "is this directory worth watching" identically. `IgnoredDirMatcher` already
-/// includes `codepack_scanner::IGNORED_DIR_NAMES` internally; only the config- and
+/// includes `homedeck_scanner::IGNORED_DIR_NAMES` internally; only the config- and
 /// stack-detected extras need to be supplied here.
 fn ignored_dir_matcher(root: &Path, config: &Config) -> IgnoredDirMatcher {
     let mut extra: Vec<String> = config.extra_ignored_dirs.clone();
-    extra.extend(codepack_scanner::merged_extra_ignored_dirs(
-        &codepack_scanner::detect_stacks(root),
+    extra.extend(homedeck_scanner::merged_extra_ignored_dirs(
+        &homedeck_scanner::detect_stacks(root),
     ));
     IgnoredDirMatcher::new(extra)
 }

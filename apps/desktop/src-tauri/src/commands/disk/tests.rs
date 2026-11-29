@@ -96,7 +96,7 @@ fn a_cancelled_scan_finishes_once_with_no_report() {
     let cancel = CancellationToken::new();
     cancel.cancel();
     let finished = finish_of("run-1", &cancel, || {
-        codepack_disk::scan(dir.path(), &DiskScanOptions::default(), &|_| {}, &cancel)
+        homedeck_disk::scan(dir.path(), &DiskScanOptions::default(), &|_| {}, &cancel)
     });
     assert!(finished.cancelled, "{finished:?}");
     assert!(!finished.ok);

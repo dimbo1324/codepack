@@ -1,9 +1,9 @@
 //! Past export runs, read from the history database, and what changed between two of
 //! them.
 
-use codepack_core::time::UtcDateTime;
-use codepack_engine::RunComparison;
-use codepack_storage::Connection;
+use homedeck_core::time::UtcDateTime;
+use homedeck_engine::RunComparison;
+use homedeck_storage::Connection;
 
 use crate::dto::{HistoryEntry, HistoryReport};
 use crate::error::CommandResult;
@@ -57,8 +57,8 @@ pub fn fetch_history_from(
     // CLI recorded are listed beside the desktop's own.
     let runs = {
         let records = match &root {
-            Some(root) => codepack_engine::list_runs_for_root(connection, root, limit)?,
-            None => codepack_storage::list_export_runs(connection, None, limit)?,
+            Some(root) => homedeck_engine::list_runs_for_root(connection, root, limit)?,
+            None => homedeck_storage::list_export_runs(connection, None, limit)?,
         };
         records
             .into_iter()
@@ -103,7 +103,7 @@ pub fn compare_export_runs_from(
     base_run_id: i64,
     target_run_id: i64,
 ) -> CommandResult<RunComparison> {
-    Ok(codepack_engine::compare_export_runs(
+    Ok(homedeck_engine::compare_export_runs(
         connection,
         base_run_id,
         target_run_id,

@@ -5,16 +5,16 @@ use tauri::{Manager, WebviewWindow};
 use crate::error::{CommandError, CommandResult};
 
 /// The range `Config::ui_zoom` is clamped to, restated from
-/// [`codepack_core::config::UI_ZOOM_MIN`]/[`codepack_core::config::UI_ZOOM_MAX`] so the
+/// [`homedeck_core::config::UI_ZOOM_MIN`]/[`homedeck_core::config::UI_ZOOM_MAX`] so the
 /// window and the stored setting cannot disagree about what is valid.
 fn clamp_zoom(factor: f64) -> f64 {
     if factor.is_finite() {
         factor.clamp(
-            codepack_core::config::UI_ZOOM_MIN,
-            codepack_core::config::UI_ZOOM_MAX,
+            homedeck_core::config::UI_ZOOM_MIN,
+            homedeck_core::config::UI_ZOOM_MAX,
         )
     } else {
-        codepack_core::config::DEFAULT_UI_ZOOM
+        homedeck_core::config::DEFAULT_UI_ZOOM
     }
 }
 
@@ -48,12 +48,12 @@ pub fn set_ui_zoom(app: tauri::AppHandle, factor: f64) -> CommandResult<()> {
 /// webview, so there is one place where the zoom actually changes.
 #[tauri::command]
 pub fn startup_zoom(app: tauri::AppHandle) -> CommandResult<f64> {
-    let paths = codepack_core::AppPaths::resolve()?;
-    let config = codepack_core::config::load(&paths);
+    let paths = homedeck_core::AppPaths::resolve()?;
+    let config = homedeck_core::config::load(&paths);
     if !config.ui_zoom_auto {
         return Ok(config.normalized_ui_zoom());
     }
-    Ok(crate::window_fit::monitor_zoom(&app).unwrap_or(codepack_core::config::DEFAULT_UI_ZOOM))
+    Ok(crate::window_fit::monitor_zoom(&app).unwrap_or(homedeck_core::config::DEFAULT_UI_ZOOM))
 }
 
 /// What this monitor suggests, ignoring what the user has stored.
@@ -67,7 +67,7 @@ pub fn startup_zoom(app: tauri::AppHandle) -> CommandResult<f64> {
 /// layout — the same meaning `suggested_zoom` gives `None`.
 #[tauri::command]
 pub fn monitor_zoom(app: tauri::AppHandle) -> f64 {
-    crate::window_fit::monitor_zoom(&app).unwrap_or(codepack_core::config::DEFAULT_UI_ZOOM)
+    crate::window_fit::monitor_zoom(&app).unwrap_or(homedeck_core::config::DEFAULT_UI_ZOOM)
 }
 
 /// Writes the zoom to the settings file, so it survives a restart.
@@ -85,18 +85,18 @@ pub fn monitor_zoom(app: tauri::AppHandle) -> f64 {
 /// a zoom change must not smuggle those into the file behind their back.
 #[tauri::command]
 pub fn save_ui_zoom(factor: f64, auto: bool) -> CommandResult<()> {
-    let paths = codepack_core::AppPaths::resolve()?;
-    let mut config = codepack_core::config::load(&paths);
+    let paths = homedeck_core::AppPaths::resolve()?;
+    let mut config = homedeck_core::config::load(&paths);
     config.ui_zoom = clamp_zoom(factor);
     config.ui_zoom_auto = auto;
-    codepack_core::config::save(&paths, &config)?;
+    homedeck_core::config::save(&paths, &config)?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codepack_core::config::{DEFAULT_UI_ZOOM, UI_ZOOM_MAX, UI_ZOOM_MIN};
+    use homedeck_core::config::{DEFAULT_UI_ZOOM, UI_ZOOM_MAX, UI_ZOOM_MIN};
 
     #[test]
     fn a_factor_inside_the_range_is_used_as_is() {
@@ -127,7 +127,7 @@ mod tests {
         // Two implementations of the same rule would eventually disagree; this asserts
         // they do not.
         for factor in [0.1, 0.7, 1.0, 1.5, 3.0] {
-            let config = codepack_core::config::Config {
+            let config = homedeck_core::config::Config {
                 ui_zoom: factor,
                 ..Default::default()
             };

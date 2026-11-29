@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use codepack_core::config::Config;
-use codepack_core::{CancellationToken, progress_channel};
+use homedeck_core::config::Config;
+use homedeck_core::{CancellationToken, progress_channel};
 
 use super::*;
 use crate::commands::export::run_to_completion;
@@ -40,7 +40,7 @@ fn project(files: &[(&str, &str)]) -> (tempfile::TempDir, PathBuf) {
 
 fn database() -> (tempfile::TempDir, Connection) {
     let dir = tempfile::tempdir().unwrap();
-    let connection = codepack_storage::open(&dir.path().join("history.db")).unwrap();
+    let connection = homedeck_storage::open(&dir.path().join("history.db")).unwrap();
     (dir, connection)
 }
 

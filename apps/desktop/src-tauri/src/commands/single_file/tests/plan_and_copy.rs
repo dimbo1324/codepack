@@ -3,8 +3,8 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use codepack_core::AppPaths;
-use codepack_core::progress_channel;
+use homedeck_core::AppPaths;
+use homedeck_core::progress_channel;
 
 use super::*;
 use crate::commands::open_database_at;
@@ -176,7 +176,7 @@ fn a_full_mode_file_is_unredacted_but_the_clipboard_never_is() {
     assert_eq!(copied.bytes, copied.text.len() as u64);
     assert_eq!(
         copied.estimated_tokens,
-        codepack_tokens::estimate_tokens_fallback(copied.bytes)
+        homedeck_tokens::estimate_tokens_fallback(copied.bytes)
     );
 }
 

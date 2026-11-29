@@ -1,0 +1,28 @@
+[package]
+name = "homedeck-reports"
+description = "Insight reports, AI context packs, and the HTML dashboard."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+rayon.workspace = true
+homedeck-core.workspace = true
+homedeck-scanner.workspace = true
+homedeck-security.workspace = true
+homedeck-diff.workspace = true
+homedeck-tokens.workspace = true
+git2.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+regex.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

@@ -11,10 +11,10 @@
 //! ## The API half, and what holds invariant I1 here
 //!
 //! Until 2026-09-12 this module said the desktop binary linked no HTTP client at all.
-//! It does now — `codepack-ai-api` is one of two crates permitted to carry one, and this
+//! It does now — `homedeck-ai-api` is one of two crates permitted to carry one, and this
 //! is one of two permitted to depend on it — so the invariant rests on the guard rather
 //! than on the absence of a dependency. That guard is
-//! [`codepack_ai_api::plan::SendPlan::check`], and it runs before the key is read, so a
+//! [`homedeck_ai_api::plan::SendPlan::check`], and it runs before the key is read, so a
 //! refused send is not observed by the credential store, let alone by a provider. Three
 //! things gate a send from this window:
 //!
@@ -29,10 +29,10 @@
 //!
 //! [`ai_api_store_key`] takes one inbound. Nothing returns one: the screen renders its
 //! state from [`crate::dto::AiApiStatus::key_stored`], which
-//! [`codepack_ai_api::keys::has_key`] answers without reading the secret. There is no
+//! [`homedeck_ai_api::keys::has_key`] answers without reading the secret. There is no
 //! command that could put a key on the IPC boundary in the outbound direction.
 
-use codepack_ai::handoff;
+use homedeck_ai::handoff;
 use tauri::{AppHandle, Emitter};
 
 use crate::dto::{
@@ -70,11 +70,11 @@ pub fn prepare_handoff(
     agent_id: String,
     question: String,
 ) -> CommandResult<HandoffResult> {
-    let paths = codepack_core::AppPaths::resolve()?;
+    let paths = homedeck_core::AppPaths::resolve()?;
     prepare_handoff_at(&paths, &result_path, &agent_id, &question)
 }
 
-/// [`prepare_handoff`] against an explicit [`codepack_core::AppPaths`].
+/// [`prepare_handoff`] against an explicit [`homedeck_core::AppPaths`].
 ///
 /// This is the command S-2 (audit 2026-09-07) broke outright: the bundle-path check it
 /// goes through queried history with `LIMIT 0`, which SQLite defines as "zero rows", so
@@ -85,7 +85,7 @@ pub fn prepare_handoff(
 /// `prepare_handoff_answers_for_a_run_this_installation_actually_produced` below is the
 /// test that would have caught it: it is the one case none of the others were.
 fn prepare_handoff_at(
-    paths: &codepack_core::AppPaths,
+    paths: &homedeck_core::AppPaths,
     result_path: &str,
     agent_id: &str,
     question: &str,
@@ -112,20 +112,20 @@ fn prepare_handoff_at(
 /// What the settings screen needs in order to decide what to offer.
 #[tauri::command]
 pub fn ai_api_status() -> CommandResult<AiApiStatus> {
-    let paths = codepack_core::AppPaths::resolve()?;
-    let config = codepack_core::config::load(&paths);
+    let paths = homedeck_core::AppPaths::resolve()?;
+    let config = homedeck_core::config::load(&paths);
     status_for(&config)
 }
 
-fn status_for(config: &codepack_core::config::Config) -> CommandResult<AiApiStatus> {
+fn status_for(config: &homedeck_core::config::Config) -> CommandResult<AiApiStatus> {
     let provider_id = config.normalized_ai_api_provider().to_string();
-    let provider = codepack_ai_api::providers::resolve(&provider_id).map_err(CommandError::new)?;
+    let provider = homedeck_ai_api::providers::resolve(&provider_id).map_err(CommandError::new)?;
 
     Ok(AiApiStatus {
         provider: provider_id.clone(),
         provider_display_name: provider.display_name().to_string(),
         enabled: config.ai_api_enabled,
-        key_stored: codepack_ai_api::keys::has_key(&provider_id),
+        key_stored: homedeck_ai_api::keys::has_key(&provider_id),
         known_models: provider
             .known_models()
             .iter()
@@ -145,22 +145,22 @@ fn status_for(config: &codepack_core::config::Config) -> CommandResult<AiApiStat
 /// will decide against because of what this tells them.
 #[tauri::command(async)]
 pub fn ai_api_plan(result_path: String, model: Option<String>) -> CommandResult<AiSendPlan> {
-    let paths = codepack_core::AppPaths::resolve()?;
-    let config = codepack_core::config::load(&paths);
+    let paths = homedeck_core::AppPaths::resolve()?;
+    let config = homedeck_core::config::load(&paths);
     let bundle_dir = crate::commands::export::extracted_bundle_dir_at(&paths, &result_path)?;
 
     let provider_id = config.normalized_ai_api_provider().to_string();
-    let provider = codepack_ai_api::providers::resolve(&provider_id).map_err(CommandError::new)?;
+    let provider = homedeck_ai_api::providers::resolve(&provider_id).map_err(CommandError::new)?;
     let model = resolve_model(model.as_deref(), &config, provider.as_ref())?;
 
-    let plan = codepack_ai_api::plan::build_plan(&bundle_dir, provider.as_ref(), &model)
+    let plan = homedeck_ai_api::plan::build_plan(&bundle_dir, provider.as_ref(), &model)
         .map_err(CommandError::new)?;
 
     // Asked without the override, so the screen learns whether the guard fires at all.
     let refusal = plan.check(config.ai_api_enabled, false).err();
     let overridable = matches!(
         refusal.as_ref(),
-        Some(codepack_ai_api::Refusal::CriticalFindings { .. })
+        Some(homedeck_ai_api::Refusal::CriticalFindings { .. })
     );
 
     Ok(AiSendPlan {
@@ -168,7 +168,7 @@ pub fn ai_api_plan(result_path: String, model: Option<String>) -> CommandResult<
         model: plan.model.clone(),
         context_files: plan.context_files,
         context_bytes: plan.context_bytes,
-        context_bytes_display: codepack_tokens::format_bytes(plan.context_bytes),
+        context_bytes_display: homedeck_tokens::format_bytes(plan.context_bytes),
         estimated_tokens: plan.estimated_tokens,
         critical_findings: plan.critical_findings,
         exceeds_context: plan.exceeds_context(),
@@ -192,15 +192,15 @@ pub fn ai_api_ask(
     model: Option<String>,
     override_critical: bool,
 ) -> CommandResult<String> {
-    let paths = codepack_core::AppPaths::resolve()?;
-    let config = codepack_core::config::load(&paths);
+    let paths = homedeck_core::AppPaths::resolve()?;
+    let config = homedeck_core::config::load(&paths);
 
     // Resolved on this thread so a configuration problem is this call's own error,
     // where the screen can show it beside the button, rather than arriving later as a
     // finished-with-error event for a send that never started.
     let bundle_dir = crate::commands::export::extracted_bundle_dir_at(&paths, &result_path)?;
     let provider_id = config.normalized_ai_api_provider().to_string();
-    let provider = codepack_ai_api::providers::resolve(&provider_id).map_err(CommandError::new)?;
+    let provider = homedeck_ai_api::providers::resolve(&provider_id).map_err(CommandError::new)?;
     let model = resolve_model(model.as_deref(), &config, provider.as_ref())?;
     let enabled = config.ai_api_enabled;
 
@@ -208,7 +208,7 @@ pub fn ai_api_ask(
     let thread_run_id = run_id.clone();
 
     std::thread::spawn(move || {
-        let outcome = codepack_ai_api::ask(
+        let outcome = homedeck_ai_api::ask(
             &bundle_dir,
             &provider_id,
             &model,
@@ -227,7 +227,7 @@ pub fn ai_api_ask(
                     output_tokens: answer.output_tokens,
                     stopped_early: answer.stopped_early,
                     answer_file: bundle_dir
-                        .join(codepack_ai_api::plan::ANSWER_FILE)
+                        .join(homedeck_ai_api::plan::ANSWER_FILE)
                         .display()
                         .to_string(),
                 }),
@@ -250,7 +250,7 @@ pub fn ai_api_ask(
 /// Puts a key in the OS credential store.
 ///
 /// The only command in this crate that takes a secret, and it keeps it for exactly as
-/// long as the call: the value goes to [`codepack_ai_api::keys::store_key`] and is not
+/// long as the call: the value goes to [`homedeck_ai_api::keys::store_key`] and is not
 /// logged, echoed back, or placed in any `Serialize` type on the way.
 #[tauri::command]
 pub fn ai_api_store_key(key: String) -> CommandResult<AiApiStatus> {
@@ -261,11 +261,11 @@ pub fn ai_api_store_key(key: String) -> CommandResult<AiApiStatus> {
         return Err(CommandError::new("no key was given"));
     }
 
-    let paths = codepack_core::AppPaths::resolve()?;
-    let config = codepack_core::config::load(&paths);
+    let paths = homedeck_core::AppPaths::resolve()?;
+    let config = homedeck_core::config::load(&paths);
     let provider_id = config.normalized_ai_api_provider().to_string();
 
-    codepack_ai_api::keys::store_key(&provider_id, trimmed).map_err(CommandError::new)?;
+    homedeck_ai_api::keys::store_key(&provider_id, trimmed).map_err(CommandError::new)?;
 
     // The fresh status, so the screen re-renders from what the store says rather than
     // from an assumption that the write worked.
@@ -274,11 +274,11 @@ pub fn ai_api_store_key(key: String) -> CommandResult<AiApiStatus> {
 
 #[tauri::command]
 pub fn ai_api_clear_key() -> CommandResult<AiApiStatus> {
-    let paths = codepack_core::AppPaths::resolve()?;
-    let config = codepack_core::config::load(&paths);
+    let paths = homedeck_core::AppPaths::resolve()?;
+    let config = homedeck_core::config::load(&paths);
     let provider_id = config.normalized_ai_api_provider().to_string();
 
-    codepack_ai_api::keys::clear_key(&provider_id).map_err(CommandError::new)?;
+    homedeck_ai_api::keys::clear_key(&provider_id).map_err(CommandError::new)?;
     status_for(&config)
 }
 
@@ -298,12 +298,12 @@ fn new_run_id() -> String {
 /// The model to ask: what the screen chose, then the setting, then the provider's most
 /// capable known model.
 ///
-/// The last step is why `Config::ai_api_model` may be empty — `codepack-core` names no
+/// The last step is why `Config::ai_api_model` may be empty — `homedeck-core` names no
 /// vendor's models, so "the best available" resolves only where the provider is known.
 fn resolve_model(
     chosen: Option<&str>,
-    config: &codepack_core::config::Config,
-    provider: &dyn codepack_ai_api::AiProvider,
+    config: &homedeck_core::config::Config,
+    provider: &dyn homedeck_ai_api::AiProvider,
 ) -> CommandResult<String> {
     if let Some(model) = chosen.map(str::trim).filter(|id| !id.is_empty()) {
         return Ok(model.to_string());
@@ -446,7 +446,7 @@ mod tests {
     fn the_status_reports_the_integration_off_for_a_default_configuration() {
         // What a fresh installation looks like, and the reason a fresh installation
         // cannot reach the network: the screen renders a switch, not a send button.
-        let status = status_for(&codepack_core::config::Config::default()).unwrap();
+        let status = status_for(&homedeck_core::config::Config::default()).unwrap();
         assert!(!status.enabled);
         assert_eq!(status.provider, "anthropic");
         assert!(
@@ -487,7 +487,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(dir.path().join("AI_CONTEXT")).unwrap();
 
-        let paths = codepack_core::AppPaths::resolve().unwrap();
+        let paths = homedeck_core::AppPaths::resolve().unwrap();
         let error = crate::commands::export::extracted_bundle_dir_at(
             &paths,
             &dir.path().display().to_string(),
@@ -501,8 +501,8 @@ mod tests {
 
     #[test]
     fn the_model_falls_back_to_the_most_capable_one_this_build_knows() {
-        let provider = codepack_ai_api::providers::resolve("anthropic").unwrap();
-        let config = codepack_core::config::Config::default();
+        let provider = homedeck_ai_api::providers::resolve("anthropic").unwrap();
+        let config = homedeck_core::config::Config::default();
 
         // Nothing chosen, nothing stored: the provider's first model, which its own
         // contract says is the most capable.
@@ -525,18 +525,18 @@ mod tests {
     #[test]
     fn prepare_handoff_answers_for_a_run_this_installation_actually_produced() {
         let history_root = tempfile::tempdir().unwrap();
-        let paths = codepack_core::AppPaths::for_root(history_root.path());
+        let paths = homedeck_core::AppPaths::for_root(history_root.path());
 
         let bundle = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(bundle.path().join("AI_CONTEXT")).unwrap();
 
         let mut connection = crate::commands::open_database_at(&paths).unwrap();
         let project =
-            codepack_storage::find_or_create_project(&connection, "/tmp/project", "project", None)
+            homedeck_storage::find_or_create_project(&connection, "/tmp/project", "project", None)
                 .unwrap();
-        codepack_storage::record_export_run(
+        homedeck_storage::record_export_run(
             &mut connection,
-            codepack_storage::NewExportRun {
+            homedeck_storage::NewExportRun {
                 project_id: project,
                 started_at: 10,
                 finished_at: Some(11),

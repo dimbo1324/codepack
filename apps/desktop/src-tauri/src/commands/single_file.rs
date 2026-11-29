@@ -8,21 +8,21 @@
 //! copying answer the call itself, from the blocking pool.
 //!
 //! What goes into the document, and how it is redacted, is decided by
-//! `codepack_engine::single_file`; this module only adapts it to the webview, with the
+//! `homedeck_engine::single_file`; this module only adapts it to the webview, with the
 //! one addition [`copy_with`] documents.
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use codepack_core::config::Config;
-use codepack_core::{CancellationToken, LogEvent, LogLevel, ProgressEvent};
-use codepack_engine::single_file::{
+use homedeck_core::config::Config;
+use homedeck_core::{CancellationToken, LogEvent, LogLevel, ProgressEvent};
+use homedeck_engine::single_file::{
     self as engine, CLIPBOARD_MAX_BYTES, SingleFileFormat, SingleFileJob, SingleFileOptions,
     SingleFileScope, default_file_name,
 };
-use codepack_engine::{EngineError, Snapshot};
-use codepack_storage::Connection;
+use homedeck_engine::{EngineError, Snapshot};
+use homedeck_storage::Connection;
 use tauri::{AppHandle, Emitter, Runtime, State};
 
 use crate::dto::{
@@ -158,7 +158,7 @@ fn previous_snapshot(
     if scope != SingleFileScope::LastExport {
         return Ok(None);
     }
-    Ok(codepack_engine::load_last_snapshot(&history()?, root)?)
+    Ok(homedeck_engine::load_last_snapshot(&history()?, root)?)
 }
 
 /// [`plan_single_file`] against a supplied history database.
@@ -213,7 +213,7 @@ pub fn copy_with(
     };
     let rendered = engine::render_single_file_to_string(&job, max_bytes, cancel)?;
 
-    if codepack_security::normalise_mode(&options.safety_mode) != UNREDACTED_MODE {
+    if homedeck_security::normalise_mode(&options.safety_mode) != UNREDACTED_MODE {
         return Ok(SingleFileClipboard {
             text: rendered.text,
             bytes: rendered.bytes,
@@ -221,10 +221,10 @@ pub fn copy_with(
         });
     }
     let text =
-        codepack_security::Redactor::new(config.redaction_labels).redact_secrets(&rendered.text);
+        homedeck_security::Redactor::new(config.redaction_labels).redact_secrets(&rendered.text);
     let bytes = text.len() as u64;
     Ok(SingleFileClipboard {
-        estimated_tokens: codepack_tokens::estimate_tokens_fallback(bytes),
+        estimated_tokens: homedeck_tokens::estimate_tokens_fallback(bytes),
         bytes,
         text,
     })
@@ -274,9 +274,9 @@ pub fn validate_output_path(root: &Path, output_path: &str) -> CommandResult<Pat
         )));
     }
 
-    match codepack_core::validate_destination_outside(root, &path) {
+    match homedeck_core::validate_destination_outside(root, &path) {
         Ok(_) => Ok(path),
-        Err(codepack_core::DestinationError::Inside {
+        Err(homedeck_core::DestinationError::Inside {
             source_root,
             destination,
         }) => Err(CommandError::new(format!(

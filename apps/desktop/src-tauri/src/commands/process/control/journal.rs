@@ -1,4 +1,4 @@
-//! What codepack has suspended, kept on disk so that a crash, a forced kill or a logoff
+//! What homedeck has suspended, kept on disk so that a crash, a forced kill or a logoff
 //! does not make it forget.
 //!
 //! The in-memory ledger is the working record; this file is its copy of the one part that
@@ -10,7 +10,7 @@ use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-use codepack_core::time::UtcDateTime;
+use homedeck_core::time::UtcDateTime;
 use serde::{Deserialize, Serialize};
 
 pub const FILE_NAME: &str = "suspended.json";

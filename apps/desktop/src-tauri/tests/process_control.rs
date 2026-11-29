@@ -6,21 +6,21 @@ mod support;
 use std::path::Path;
 use std::sync::Arc;
 
-use codepack_desktop::commands::process::control::journal::{Journal, JournalEntry, Loaded};
-use codepack_desktop::commands::process::{
+use homedeck_desktop::commands::process::control::journal::{Journal, JournalEntry, Loaded};
+use homedeck_desktop::commands::process::{
     ALREADY_SUSPENDED, ManagedProcess, NOT_SUSPENDED, ProcessControl, ResumePolicy,
 };
-use codepack_desktop::shutdown;
-use codepack_desktop::state::AppState;
-use codepack_engine::LogSink;
-use codepack_system::{ProcessAction, ProcessIdentity, is_running};
+use homedeck_desktop::shutdown;
+use homedeck_desktop::state::AppState;
+use homedeck_engine::LogSink;
+use homedeck_system::{ProcessAction, ProcessIdentity, is_running};
 use support::{ACTIONS, Helpers, act_directly, entry, eventually, identity_of};
 
 /// Under root or an elevated administrator every action is refused, which is the correct
 /// behaviour there: asserts exactly that and returns `true`, so the test, which expects
 /// the actions to work, stops. Returns `false` at once otherwise.
 fn refused_because_elevated() -> bool {
-    if !codepack_system::is_elevated() {
+    if !homedeck_system::is_elevated() {
         return false;
     }
     let fixture = fixture(ResumePolicy::of_host());
@@ -160,7 +160,7 @@ fn a_protected_process_is_refused_and_left_alone() {
         return;
     }
     let fixture = fixture(ResumePolicy::of_host());
-    // A direct child of this process is part of "codepack's own" family.
+    // A direct child of this process is part of "homedeck's own" family.
     let (_helpers, mut child) = Helpers::direct_child("sleep");
     let identity = identity_of(&entry(child.id()).unwrap());
 

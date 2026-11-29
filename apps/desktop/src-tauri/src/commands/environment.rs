@@ -1,14 +1,14 @@
 //! Module "Environment": installed developer tools, environment variables and `PATH`.
 //!
-//! `codepack-environment` does the inspecting and masks secrets before anything is
+//! `homedeck-environment` does the inspecting and masks secrets before anything is
 //! returned. It runs each tool with its version option and may wait seconds for one, so
 //! it works on the blocking pool, and it is registered with [`AppState::runs`] so that
 //! closing the window stops it and the processes it started.
 
 use std::sync::Arc;
 
-use codepack_core::CancellationToken;
-use codepack_environment::EnvironmentReport;
+use homedeck_core::CancellationToken;
+use homedeck_environment::EnvironmentReport;
 use tauri::State;
 
 use crate::error::CommandResult;
@@ -18,7 +18,7 @@ use super::blocking;
 
 #[tauri::command]
 pub async fn environment_report(state: State<'_, AppState>) -> CommandResult<EnvironmentReport> {
-    inspect_registered(state.runs.clone(), codepack_environment::inspect).await
+    inspect_registered(state.runs.clone(), homedeck_environment::inspect).await
 }
 
 /// Runs `inspect` off the calling thread under a token that closing the window cancels.
@@ -82,7 +82,7 @@ mod tests {
         let cancel = CancellationToken::new();
         cancel.cancel();
         // Cancelled up front: no tool is run, and the shape is the same.
-        let report = codepack_environment::inspect(&cancel);
+        let report = homedeck_environment::inspect(&cancel);
         let json = serde_json::to_value(report).unwrap();
         for field in ["os", "arch", "tools", "variables", "path_entries"] {
             assert!(json.get(field).is_some(), "{field} is missing");

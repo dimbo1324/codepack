@@ -83,7 +83,7 @@ fn a_second_pause_is_refused_under_either_policy() {
 }
 
 #[test]
-fn resuming_what_codepack_did_not_pause_depends_on_the_platform_policy() {
+fn resuming_what_homedeck_did_not_pause_depends_on_the_platform_policy() {
     let ledger = Ledger::default();
     let strict = ProcessControl::new(ResumePolicy::OwnOnly, || None);
     let refused = strict

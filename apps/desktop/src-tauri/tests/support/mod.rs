@@ -1,7 +1,7 @@
 //! Throwaway processes for the process-control tests: this test binary run again in a
 //! helper role. Nothing outside what is spawned here is ever acted on.
 //!
-//! codepack refuses to touch its own descendants, so a process a test may act on is
+//! homedeck refuses to touch its own descendants, so a process a test may act on is
 //! started by a launcher that exits at once, which leaves it outside the test's family.
 
 use std::io::{BufRead, BufReader, Write};
@@ -11,14 +11,14 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use codepack_system::{
+use homedeck_system::{
     ProcessAction, ProcessIdentity, ProcessInfo, is_running, list_processes, verify_target,
 };
 use tempfile::TempDir;
 
-const ROLE_VARIABLE: &str = "CODEPACK_DESKTOP_TEST_HELPER";
+const ROLE_VARIABLE: &str = "HOMEDECK_DESKTOP_TEST_HELPER";
 /// A helper exits when this file goes away.
-const LEASE_VARIABLE: &str = "CODEPACK_DESKTOP_TEST_LEASE";
+const LEASE_VARIABLE: &str = "HOMEDECK_DESKTOP_TEST_LEASE";
 const LAUNCH_PREFIX: &str = "launch:";
 /// ...and after this long whatever happens.
 const LIFETIME: Duration = Duration::from_secs(60);
@@ -115,7 +115,7 @@ pub(crate) fn identity_of(process: &ProcessInfo) -> ProcessIdentity {
     }
 }
 
-/// An action by something other than codepack, going around the ledger.
+/// An action by something other than homedeck, going around the ledger.
 pub(crate) fn act_directly(identity: ProcessIdentity, action: ProcessAction) {
     verify_target(identity, action)
         .and_then(|target| target.perform())
@@ -160,7 +160,7 @@ impl Helpers {
         (helpers, child)
     }
 
-    /// A direct child of the test, which codepack therefore treats as its own.
+    /// A direct child of the test, which homedeck therefore treats as its own.
     pub(crate) fn direct_child(role: &str) -> (Self, Child) {
         let (mut helpers, child) = Self::start(role);
         helpers.wait_for("ready");

@@ -1,6 +1,6 @@
 use super::*;
-use codepack_core::AppPaths;
-use codepack_storage::NewExportRun;
+use homedeck_core::AppPaths;
+use homedeck_storage::NewExportRun;
 
 /// A fresh, isolated `AppPaths` under a tempdir, so these tests never touch whoever runs
 /// `cargo test`'s real settings directory or history database (audit 2026-09-07,
@@ -17,9 +17,9 @@ fn isolated_paths(root: &std::path::Path) -> AppPaths {
 fn record_a_run_with_result_path(paths: &AppPaths, bundle_path: &std::path::Path) {
     let mut connection = crate::commands::open_database_at(paths).unwrap();
     let project =
-        codepack_storage::find_or_create_project(&connection, "/tmp/project", "project", None)
+        homedeck_storage::find_or_create_project(&connection, "/tmp/project", "project", None)
             .unwrap();
-    codepack_storage::record_export_run(
+    homedeck_storage::record_export_run(
         &mut connection,
         NewExportRun {
             project_id: project,
@@ -218,12 +218,12 @@ fn a_7z_bundle_is_extracted_and_read_from_the_inside() {
 
     let out = tempfile::tempdir().unwrap();
     let archive_path = out.path().join("demo_export.7z");
-    codepack_archive::pack_files(
+    homedeck_archive::pack_files(
         source.path(),
         &[std::path::PathBuf::from("PROJECT_PROFILE.json")],
         &archive_path,
-        codepack_archive::ArchiveFormat::SevenZip,
-        &codepack_core::CancellationToken::new(),
+        homedeck_archive::ArchiveFormat::SevenZip,
+        &homedeck_core::CancellationToken::new(),
     )
     .unwrap();
     record_a_run_with_result_path(&paths, &archive_path);

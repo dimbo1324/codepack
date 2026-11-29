@@ -1,4 +1,4 @@
-//! What codepack changed about other processes, and the guarantee that it does not
+//! What homedeck changed about other processes, and the guarantee that it does not
 //! leave one frozen.
 //!
 //! The ledger is keyed by pid **and start time**, so a note about a process can never be
@@ -15,11 +15,11 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use codepack_core::time::unix_timestamp_now;
-use codepack_core::{LogEvent, LogLevel, ProgressEvent};
-use codepack_engine::LogSink;
-use codepack_security::patterns::keyword::redacted_line;
-use codepack_system::{
+use homedeck_core::time::unix_timestamp_now;
+use homedeck_core::{LogEvent, LogLevel, ProgressEvent};
+use homedeck_engine::LogSink;
+use homedeck_security::patterns::keyword::redacted_line;
+use homedeck_system::{
     ActionError, PriorityLevel, ProcessAction, ProcessIdentity, VerifiedTarget, is_running,
     list_processes, process_tree, verify_target,
 };
@@ -33,10 +33,10 @@ use super::ProcessResult;
 
 pub mod journal;
 
-/// The refusal to pause a process codepack has already paused: on Windows suspensions
-/// are counted, and a second one would outlive the single resume codepack owes it.
+/// The refusal to pause a process homedeck has already paused: on Windows suspensions
+/// are counted, and a second one would outlive the single resume homedeck owes it.
 pub const ALREADY_SUSPENDED: &str = "already_suspended";
-/// The refusal to resume a process codepack did not pause ([`ResumePolicy::OwnOnly`]).
+/// The refusal to resume a process homedeck did not pause ([`ResumePolicy::OwnOnly`]).
 pub const NOT_SUSPENDED: &str = "not_suspended";
 
 /// The identifier process actions carry in the activity log, where an export has its run.
@@ -46,11 +46,11 @@ const EXIT_RESUME: &str = "resume_on_exit";
 const START_RESUME: &str = "resume_on_start";
 const KILL_TREE: &str = "kill_tree";
 
-/// Whether a process codepack did not pause may be resumed.
+/// Whether a process homedeck did not pause may be resumed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ResumePolicy {
     /// Windows: resuming removes one suspension from every thread, whoever placed it, so
-    /// on a process codepack did not pause it would undo a debugger's work, or the
+    /// on a process homedeck did not pause it would undo a debugger's work, or the
     /// program's own.
     OwnOnly,
     /// Linux and macOS: continuing a process that is not stopped changes nothing, and
@@ -112,7 +112,7 @@ struct Changes {
     /// Unix seconds, UTC; set while `suspended`.
     suspended_at: Option<i64>,
     lowered: bool,
-    /// The priority before codepack lowered it; absent when that changed nothing.
+    /// The priority before homedeck lowered it; absent when that changed nothing.
     original_priority: Option<PriorityLevel>,
 }
 
@@ -242,7 +242,7 @@ pub struct ProcessControl {
 impl Default for ProcessControl {
     fn default() -> Self {
         let control = Self::new(ResumePolicy::of_host(), crate::commands::open_activity_log);
-        match codepack_core::AppPaths::resolve() {
+        match homedeck_core::AppPaths::resolve() {
             Ok(paths) => control.with_journal(Journal::in_dir(paths.data_dir())),
             Err(_) => control,
         }
@@ -369,17 +369,17 @@ impl ProcessControl {
         match action {
             ProcessAction::Suspend if ledger.closed => Err(ProcessCommandError::new(
                 OS_ERROR_CODE,
-                "codepack is closing and will not pause another process",
+                "homedeck is closing and will not pause another process",
             )),
             ProcessAction::Suspend if suspended => Err(ProcessCommandError::new(
                 ALREADY_SUSPENDED,
-                format!("codepack has already paused process {pid}"),
+                format!("homedeck has already paused process {pid}"),
             )),
             ProcessAction::Resume if !suspended && self.policy == ResumePolicy::OwnOnly => {
                 Err(ProcessCommandError::new(
                     NOT_SUSPENDED,
                     format!(
-                        "codepack did not pause process {pid} and will not resume it: that \
+                        "homedeck did not pause process {pid} and will not resume it: that \
                          would undo a suspension something else placed on its threads"
                     ),
                 ))
@@ -413,7 +413,7 @@ impl ProcessControl {
         report
     }
 
-    /// What codepack changed and has not undone, ordered by pid. Processes that have
+    /// What homedeck changed and has not undone, ordered by pid. Processes that have
     /// exited are forgotten here.
     pub fn managed(&self) -> Vec<ManagedProcess> {
         let mut ledger = self.lock();
@@ -436,7 +436,7 @@ impl ProcessControl {
         managed
     }
 
-    /// Resumes everything codepack paused, and stops it pausing anything else. Returns
+    /// Resumes everything homedeck paused, and stops it pausing anything else. Returns
     /// what could not be resumed; those stay noted, so a later call tries them again.
     ///
     /// Safe to call more than once, which the shutdown paths do.

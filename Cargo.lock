@@ -608,291 +608,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 
 [[package]]
-name = "codepack-ai"
-version = "2.2.0"
-dependencies = [
- "codepack-core",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "codepack-ai-api"
-version = "2.2.0"
-dependencies = [
- "codepack-ai",
- "codepack-core",
- "codepack-tokens",
- "keyring",
- "rustls-native-certs",
- "serde",
- "serde_json",
- "tempfile",
- "ureq",
-]
-
-[[package]]
-name = "codepack-archive"
-version = "2.2.0"
-dependencies = [
- "codepack-core",
- "codepack-tokens",
- "crc32fast",
- "serde",
- "serde_json",
- "sevenz-rust2",
- "tempfile",
- "thiserror 2.0.21",
- "walkdir",
- "zip",
-]
-
-[[package]]
-name = "codepack-cli"
-version = "2.2.0"
-dependencies = [
- "clap",
- "clap_complete",
- "clap_mangen",
- "codepack-ai",
- "codepack-ai-api",
- "codepack-archive",
- "codepack-core",
- "codepack-engine",
- "codepack-sanitize",
- "codepack-security",
- "codepack-storage",
- "codepack-tokens",
- "git2",
- "rusqlite",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "toml 0.9.12+spec-1.1.0",
- "walkdir",
- "zip",
-]
-
-[[package]]
-name = "codepack-core"
-version = "2.2.0"
-dependencies = [
- "crossbeam-channel",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.21",
- "toml 0.9.12+spec-1.1.0",
-]
-
-[[package]]
-name = "codepack-desktop"
-version = "2.2.0"
-dependencies = [
- "codepack-ai",
- "codepack-ai-api",
- "codepack-archive",
- "codepack-core",
- "codepack-disk",
- "codepack-engine",
- "codepack-environment",
- "codepack-sanitize",
- "codepack-scanner",
- "codepack-security",
- "codepack-storage",
- "codepack-system",
- "codepack-tokens",
- "notify",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "signal-hook",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
- "tauri-plugin-single-instance",
- "tempfile",
- "zip",
-]
-
-[[package]]
-name = "codepack-diff"
-version = "2.2.0"
-dependencies = [
- "codepack-core",
- "git2",
- "rayon",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.21",
- "walkdir",
-]
-
-[[package]]
-name = "codepack-disk"
-version = "2.2.0"
-dependencies = [
- "codepack-core",
- "rayon",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "codepack-engine"
-version = "2.2.0"
-dependencies = [
- "codepack-archive",
- "codepack-core",
- "codepack-diff",
- "codepack-reports",
- "codepack-scanner",
- "codepack-security",
- "codepack-storage",
- "codepack-tokens",
- "encoding_rs",
- "git2",
- "libc",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "walkdir",
- "windows-sys 0.61.2",
- "zip",
-]
-
-[[package]]
-name = "codepack-environment"
-version = "2.2.0"
-dependencies = [
- "codepack-core",
- "codepack-security",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "codepack-reports"
-version = "2.2.0"
-dependencies = [
- "codepack-core",
- "codepack-diff",
- "codepack-scanner",
- "codepack-security",
- "codepack-tokens",
- "git2",
- "rayon",
- "regex",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "codepack-sanitize"
-version = "2.2.0"
-dependencies = [
- "codepack-archive",
- "codepack-core",
- "codepack-scanner",
- "codepack-security",
- "rayon",
- "serde",
- "serde_json",
- "sevenz-rust2",
- "tempfile",
- "thiserror 2.0.21",
- "tree-sitter",
- "tree-sitter-bash",
- "tree-sitter-c",
- "tree-sitter-c-sharp",
- "tree-sitter-cpp",
- "tree-sitter-go",
- "tree-sitter-java",
- "tree-sitter-javascript",
- "tree-sitter-kotlin-ng",
- "tree-sitter-make",
- "tree-sitter-php",
- "tree-sitter-python",
- "tree-sitter-ruby",
- "tree-sitter-rust",
- "tree-sitter-typescript",
-]
-
-[[package]]
-name = "codepack-scanner"
-version = "2.2.0"
-dependencies = [
- "codepack-core",
- "codepack-tokens",
- "rayon",
- "regex",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "walkdir",
-]
-
-[[package]]
-name = "codepack-security"
-version = "2.2.0"
-dependencies = [
- "aho-corasick",
- "codepack-core",
- "rayon",
- "regex",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "codepack-storage"
-version = "2.2.0"
-dependencies = [
- "rusqlite",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "codepack-system"
-version = "2.2.0"
-dependencies = [
- "libc",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "codepack-tokens"
-version = "2.2.0"
-dependencies = [
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "combine"
 version = "4.6.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2042,6 +1757,291 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6303bc9732ae41b04cb554b844a762b4115a61bfaa81e3e83050991eeb56863f"
 dependencies = [
  "digest 0.11.3",
+]
+
+[[package]]
+name = "homedeck-ai"
+version = "2.2.0"
+dependencies = [
+ "homedeck-core",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "homedeck-ai-api"
+version = "2.2.0"
+dependencies = [
+ "homedeck-ai",
+ "homedeck-core",
+ "homedeck-tokens",
+ "keyring",
+ "rustls-native-certs",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "ureq",
+]
+
+[[package]]
+name = "homedeck-archive"
+version = "2.2.0"
+dependencies = [
+ "crc32fast",
+ "homedeck-core",
+ "homedeck-tokens",
+ "serde",
+ "serde_json",
+ "sevenz-rust2",
+ "tempfile",
+ "thiserror 2.0.21",
+ "walkdir",
+ "zip",
+]
+
+[[package]]
+name = "homedeck-cli"
+version = "2.2.0"
+dependencies = [
+ "clap",
+ "clap_complete",
+ "clap_mangen",
+ "git2",
+ "homedeck-ai",
+ "homedeck-ai-api",
+ "homedeck-archive",
+ "homedeck-core",
+ "homedeck-engine",
+ "homedeck-sanitize",
+ "homedeck-security",
+ "homedeck-storage",
+ "homedeck-tokens",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "toml 0.9.12+spec-1.1.0",
+ "walkdir",
+ "zip",
+]
+
+[[package]]
+name = "homedeck-core"
+version = "2.2.0"
+dependencies = [
+ "crossbeam-channel",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
+name = "homedeck-desktop"
+version = "2.2.0"
+dependencies = [
+ "homedeck-ai",
+ "homedeck-ai-api",
+ "homedeck-archive",
+ "homedeck-core",
+ "homedeck-disk",
+ "homedeck-engine",
+ "homedeck-environment",
+ "homedeck-sanitize",
+ "homedeck-scanner",
+ "homedeck-security",
+ "homedeck-storage",
+ "homedeck-system",
+ "homedeck-tokens",
+ "notify",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "signal-hook",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+ "tempfile",
+ "zip",
+]
+
+[[package]]
+name = "homedeck-diff"
+version = "2.2.0"
+dependencies = [
+ "git2",
+ "homedeck-core",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "walkdir",
+]
+
+[[package]]
+name = "homedeck-disk"
+version = "2.2.0"
+dependencies = [
+ "homedeck-core",
+ "rayon",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "homedeck-engine"
+version = "2.2.0"
+dependencies = [
+ "encoding_rs",
+ "git2",
+ "homedeck-archive",
+ "homedeck-core",
+ "homedeck-diff",
+ "homedeck-reports",
+ "homedeck-scanner",
+ "homedeck-security",
+ "homedeck-storage",
+ "homedeck-tokens",
+ "libc",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "walkdir",
+ "windows-sys 0.61.2",
+ "zip",
+]
+
+[[package]]
+name = "homedeck-environment"
+version = "2.2.0"
+dependencies = [
+ "homedeck-core",
+ "homedeck-security",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "homedeck-reports"
+version = "2.2.0"
+dependencies = [
+ "git2",
+ "homedeck-core",
+ "homedeck-diff",
+ "homedeck-scanner",
+ "homedeck-security",
+ "homedeck-tokens",
+ "rayon",
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "homedeck-sanitize"
+version = "2.2.0"
+dependencies = [
+ "homedeck-archive",
+ "homedeck-core",
+ "homedeck-scanner",
+ "homedeck-security",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sevenz-rust2",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tree-sitter",
+ "tree-sitter-bash",
+ "tree-sitter-c",
+ "tree-sitter-c-sharp",
+ "tree-sitter-cpp",
+ "tree-sitter-go",
+ "tree-sitter-java",
+ "tree-sitter-javascript",
+ "tree-sitter-kotlin-ng",
+ "tree-sitter-make",
+ "tree-sitter-php",
+ "tree-sitter-python",
+ "tree-sitter-ruby",
+ "tree-sitter-rust",
+ "tree-sitter-typescript",
+]
+
+[[package]]
+name = "homedeck-scanner"
+version = "2.2.0"
+dependencies = [
+ "homedeck-core",
+ "homedeck-tokens",
+ "rayon",
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "walkdir",
+]
+
+[[package]]
+name = "homedeck-security"
+version = "2.2.0"
+dependencies = [
+ "aho-corasick",
+ "homedeck-core",
+ "rayon",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "homedeck-storage"
+version = "2.2.0"
+dependencies = [
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "homedeck-system"
+version = "2.2.0"
+dependencies = [
+ "libc",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "homedeck-tokens"
+version = "2.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -6181,7 +6181,7 @@ dependencies = [
 name = "xtask"
 version = "2.2.0"
 dependencies = [
- "codepack-core",
+ "homedeck-core",
  "sha2 0.10.9",
  "tempfile",
  "toml 0.9.12+spec-1.1.0",

@@ -13,9 +13,9 @@
 
 use std::collections::HashMap;
 
-use codepack_core::config::Config;
-use codepack_core::{CancellationToken, progress_channel};
-use codepack_desktop::commands::{export, history, project};
+use homedeck_core::config::Config;
+use homedeck_core::{CancellationToken, progress_channel};
+use homedeck_desktop::commands::{export, history, project};
 
 /// A small but realistic project: source, docs, a dependency directory that must be
 /// ignored, and a credential file that safe mode must catch.
@@ -51,8 +51,8 @@ fn fixture_project() -> tempfile::TempDir {
     dir
 }
 
-fn temp_database(dir: &std::path::Path) -> codepack_storage::Connection {
-    codepack_storage::open(&dir.join("history.db")).unwrap()
+fn temp_database(dir: &std::path::Path) -> homedeck_storage::Connection {
+    homedeck_storage::open(&dir.join("history.db")).unwrap()
 }
 
 /// The root as the engine will see it.
@@ -84,10 +84,10 @@ fn the_whole_wizard_flow_produces_a_bundle_and_records_it() {
     // back through the public command, which validates the result path against a run
     // history (audit 2026-09-07, S-1) — a check that has to see the same database this
     // export records into, or every path looks unrecognised.
-    let paths = codepack_core::AppPaths::for_root(db_dir.path());
-    let db_file = codepack_core::migrated_db_file(&paths);
+    let paths = homedeck_core::AppPaths::for_root(db_dir.path());
+    let db_file = homedeck_core::migrated_db_file(&paths);
     std::fs::create_dir_all(db_file.parent().unwrap()).unwrap();
-    let mut connection = codepack_storage::open(&db_file).unwrap();
+    let mut connection = homedeck_storage::open(&db_file).unwrap();
 
     // 1. Project step: open the folder the picker returned.
     let context = project::open_project(source.path().display().to_string()).unwrap();
@@ -170,7 +170,7 @@ fn the_whole_wizard_flow_produces_a_bundle_and_records_it() {
     assert!(summary.files > 0, "{summary:?}");
 
     // 7. History step: the run is recorded, and reported as successful.
-    let runs = codepack_storage::list_export_runs(&connection, None, 10).unwrap();
+    let runs = homedeck_storage::list_export_runs(&connection, None, 10).unwrap();
     assert_eq!(runs.len(), 1);
     assert_eq!(runs[0].id, report.run_id);
     assert!(
@@ -218,7 +218,7 @@ fn cancelling_an_export_leaves_no_staging_directory_behind() {
 
     // Steps 7 and 8 still ran, so the attempt is still in history — and it did *not*
     // record a snapshot baseline, which is invariant I6 seen from the outside.
-    let runs = codepack_storage::list_export_runs(&connection, None, 10).unwrap();
+    let runs = homedeck_storage::list_export_runs(&connection, None, 10).unwrap();
     assert_eq!(runs.len(), 1);
     assert!(
         !runs[0].produced_snapshot,
@@ -251,13 +251,13 @@ fn a_cancelled_export_does_not_overwrite_a_baseline_an_earlier_run_recorded() {
     let _ = first_drain.join();
     assert!(good.successful);
 
-    let project_id = codepack_storage::find_project_id(
+    let project_id = homedeck_storage::find_project_id(
         &connection,
-        &codepack_core::history_key(&engine_root(&source)),
+        &homedeck_core::history_key(&engine_root(&source)),
     )
     .unwrap()
     .expect("the successful run registered the project");
-    let baseline_before = codepack_storage::latest_snapshot(&connection, project_id).unwrap();
+    let baseline_before = homedeck_storage::latest_snapshot(&connection, project_id).unwrap();
     assert!(baseline_before.is_some());
 
     let cancel = CancellationToken::new();
@@ -278,7 +278,7 @@ fn a_cancelled_export_does_not_overwrite_a_baseline_an_earlier_run_recorded() {
     let _ = second_drain.join();
     assert!(cancelled.cancelled);
 
-    let baseline_after = codepack_storage::latest_snapshot(&connection, project_id).unwrap();
+    let baseline_after = homedeck_storage::latest_snapshot(&connection, project_id).unwrap();
     assert_eq!(
         baseline_before, baseline_after,
         "the cancelled run changed the baseline"
@@ -378,7 +378,7 @@ fn history_reports_an_empty_list_for_a_project_that_never_exported() {
     let db_dir = tempfile::tempdir().unwrap();
     let connection = temp_database(db_dir.path());
 
-    let runs = codepack_storage::list_export_runs(&connection, None, 10).unwrap();
+    let runs = homedeck_storage::list_export_runs(&connection, None, 10).unwrap();
     assert!(runs.is_empty());
 
     // `fetch_history` itself resolves the real database, so the command is exercised

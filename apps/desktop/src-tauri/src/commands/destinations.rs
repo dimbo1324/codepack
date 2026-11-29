@@ -20,7 +20,7 @@ pub fn default_save_dir(app: AppHandle) -> CommandResult<String> {
     let resolver = app.path();
     choose_save_dir(
         resolver.desktop_dir().ok(),
-        codepack_core::desktop_dir,
+        homedeck_core::desktop_dir,
         resolver.home_dir().ok(),
     )
     .map(|path| path.display().to_string())
@@ -49,7 +49,7 @@ pub fn choose_save_dir(
 #[tauri::command]
 pub fn archive_capabilities() -> ArchiveCapabilities {
     ArchiveCapabilities {
-        rar_tool: codepack_archive::RarAvailability::detect()
+        rar_tool: homedeck_archive::RarAvailability::detect()
             .tool
             .map(|tool| tool.display().to_string()),
     }

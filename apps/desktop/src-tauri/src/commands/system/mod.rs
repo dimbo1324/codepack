@@ -6,7 +6,7 @@
 
 pub mod sampling;
 
-use codepack_system::{PortInfo, ProcessSample};
+use homedeck_system::{PortInfo, ProcessSample};
 use tauri::State;
 
 use crate::dto::SystemSnapshotReport;
@@ -32,7 +32,7 @@ pub async fn list_processes(state: State<'_, AppState>) -> CommandResult<Vec<Pro
 
 #[tauri::command(async)]
 pub fn list_ports() -> CommandResult<Vec<PortInfo>> {
-    Ok(codepack_system::list_ports()?)
+    Ok(homedeck_system::list_ports()?)
 }
 
 /// The address `open_local_port` opens, refusing anything that is not a port number.

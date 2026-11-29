@@ -15,7 +15,7 @@
 
 use std::collections::BTreeMap;
 
-use codepack_scanner::{ExportPlan, PlannedFile};
+use homedeck_scanner::{ExportPlan, PlannedFile};
 
 use crate::dto::TreeNode;
 
@@ -147,7 +147,7 @@ pub fn build(plan: &ExportPlan, root_name: &str) -> TreeNode {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codepack_scanner::{ExportIgnoreRules, ScanOptions, build_export_plan};
+    use homedeck_scanner::{ExportIgnoreRules, ScanOptions, build_export_plan};
 
     fn planned(relative_path: &str, status: &str, severity: &str, reason: &str) -> PlannedFile {
         PlannedFile {
@@ -168,8 +168,8 @@ mod tests {
             dir.path(),
             &options,
             &rules,
-            &codepack_scanner::plan::no_safety_classification,
-            &codepack_core::CancellationToken::new(),
+            &homedeck_scanner::plan::no_safety_classification,
+            &homedeck_core::CancellationToken::new(),
         )
         .unwrap();
         plan.included_files = included;

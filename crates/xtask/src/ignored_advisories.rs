@@ -28,7 +28,7 @@
 use std::path::Path;
 use std::process::Command;
 
-use codepack_core::time::UtcDateTime;
+use homedeck_core::time::UtcDateTime;
 
 /// One `deny.toml` ignore entry: its advisory id and, when present, its free-text reason.
 ///

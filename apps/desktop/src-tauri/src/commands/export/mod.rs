@@ -14,8 +14,8 @@
 
 use std::collections::HashMap;
 
-use codepack_core::config::Config;
-use codepack_core::{ProgressEvent, progress_channel};
+use homedeck_core::config::Config;
+use homedeck_core::{ProgressEvent, progress_channel};
 use tauri::{AppHandle, Emitter, State};
 
 use crate::dto::{ExportFinishedEvent, ExportProgressEvent, ExportReport};
@@ -173,15 +173,15 @@ pub fn start_export(
 /// `pub` rather than `pub(crate)` so the integration tests in `tests/` can reach it —
 /// that is the whole reason this crate has a `[lib]` target alongside its binary.
 pub fn run_to_completion(
-    connection: &mut codepack_storage::Connection,
+    connection: &mut homedeck_storage::Connection,
     root: &std::path::Path,
     output_root: &std::path::Path,
     config: &Config,
     file_overrides: &HashMap<String, bool>,
-    sender: &codepack_core::ProgressSender,
-    cancel: &codepack_core::CancellationToken,
+    sender: &homedeck_core::ProgressSender,
+    cancel: &homedeck_core::CancellationToken,
 ) -> CommandResult<ExportReport> {
-    let outcome = codepack_engine::run_export(
+    let outcome = homedeck_engine::run_export(
         connection,
         root,
         output_root,

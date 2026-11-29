@@ -1,9 +1,9 @@
-﻿codepack - installation consent / Согласие на установку
+﻿homedeck - installation consent / Согласие на установку
 
 Please read this before installing. Installation continues only if the owner
 of this computer (or a person authorised by the owner) accepts it.
 
-What codepack is
+What homedeck is
   A desktop tool that turns a source-code folder into a clean, safe snapshot
   (an archive, a single text/Markdown file, and reports). It also shows the
   processes, network ports, disk usage, developer tools and startup entries of
@@ -17,7 +17,7 @@ What it does on this computer
     choose it and confirm, it can lower a process's priority, pause or resume
     it, ask it to close, or end it (and its child processes). Ending a process
     loses its unsaved data. System processes, other users' processes and
-    codepack itself are refused. It never injects code into any process.
+    homedeck itself are refused. It never injects code into any process.
   * The "Disk", "Environment" and "Autostart" modules only read: folder sizes,
     installed developer tools (run with their version option), environment
     variables (secrets masked) and programs that start with the system. They
@@ -29,7 +29,7 @@ What it does on this computer
   * Uses the network only for the optional AI API feature, and only when you
     explicitly turn it on and send a request.
 
-You can remove codepack at any time with its uninstaller
+You can remove homedeck at any time with its uninstaller
 (Settings > Apps, or the Start menu).
 
 By clicking "I Agree" you confirm that you are the owner of this computer or
@@ -40,7 +40,7 @@ are authorised by the owner to install and use this software.
 Пожалуйста, прочитайте перед установкой. Установка продолжится, только если
 владелец этого компьютера (или уполномоченное им лицо) даст согласие.
 
-Что такое codepack
+Что такое homedeck
   Настольная программа, которая превращает папку с исходным кодом в чистый и
   безопасный снимок (архив, один текстовый/Markdown-файл и отчёты) и
   показывает процессы, сетевые порты, занятое место на диске, инструменты
@@ -56,7 +56,7 @@ are authorised by the owner to install and use this software.
     вашей команде и после подтверждения он может понизить приоритет процесса,
     приостановить или возобновить его, попросить закрыться или завершить (в том
     числе вместе с дочерними). При завершении несохранённые данные теряются.
-    Системные процессы, процессы других пользователей и сам codepack трогать
+    Системные процессы, процессы других пользователей и сам homedeck трогать
     нельзя. Код в чужие процессы не внедряется.
   * Модули «Диск», «Окружение» и «Автозапуск» только читают: размеры папок,
     установленные инструменты разработчика (запуская их с параметром версии),
@@ -69,7 +69,7 @@ are authorised by the owner to install and use this software.
   * Использует сеть только для необязательной функции AI API и только после
     того, как вы явно включите её и отправите запрос.
 
-Удалить codepack можно в любой момент через деинсталлятор
+Удалить homedeck можно в любой момент через деинсталлятор
 (Параметры > Приложения или меню «Пуск»).
 
 Нажимая «Принимаю», вы подтверждаете, что являетесь владельцем этого

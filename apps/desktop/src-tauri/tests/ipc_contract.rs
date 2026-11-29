@@ -7,10 +7,10 @@
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 
-use codepack_core::config::Config;
-use codepack_desktop::commands::process::{ProcessControl, ResumePolicy};
-use codepack_desktop::commands::{autostart, disk, process, single_file, system};
-use codepack_desktop::state::AppState;
+use homedeck_core::config::Config;
+use homedeck_desktop::commands::process::{ProcessControl, ResumePolicy};
+use homedeck_desktop::commands::{autostart, disk, process, single_file, system};
+use homedeck_desktop::state::AppState;
 use serde_json::{Value, json};
 use tauri::ipc::{CallbackFn, InvokeBody};
 use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder, mock_context};
@@ -120,7 +120,7 @@ fn process_commands_take_camel_case_identities_and_reject_with_a_code() {
     );
     assert_eq!(running, json!(true));
 
-    // This process is codepack's own here, so both are refused before anything happens.
+    // This process is homedeck's own here, so both are refused before anything happens.
     for (command, args) in [
         (
             "process_action",

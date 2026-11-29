@@ -1,7 +1,7 @@
 //! Enforces the redaction rule for reports: raw file content is read only where it is
 //! declared, with a reason.
 //!
-//! `codepack-reports` states the rule plainly — a report that quotes a project's own file
+//! `homedeck-reports` states the rule plainly — a report that quotes a project's own file
 //! content must put that text through `redact_line` first, because invariant I3 says a
 //! secret's value never reaches a report. Until now that rested on each report author
 //! remembering it. Of the reports that read files, most only quote paths and computed
@@ -80,7 +80,7 @@ const ALLOWED: &[(&str, &str)] = &[
 /// Fails when a report reads raw content without being listed, or when a listed report no
 /// longer reads it.
 pub(crate) fn check(root: &Path) -> Result<(), String> {
-    let directory = root.join("crates/codepack-reports/src/reports");
+    let directory = root.join("crates/homedeck-reports/src/reports");
     let entries = std::fs::read_dir(&directory)
         .map_err(|error| format!("could not read {}: {error}", directory.display()))?;
 
@@ -111,7 +111,7 @@ pub(crate) fn check(root: &Path) -> Result<(), String> {
              crates/xtask/src/report_redaction.rs: {undeclared:?}.\n\
              If the text is only analysed and never written into the artifact, add an entry \
              saying so. If any of it is written, redact each value with \
-             `codepack_reports::context::redact_line` first — invariant I3."
+             `homedeck_reports::context::redact_line` first — invariant I3."
         ));
     }
 
@@ -190,7 +190,7 @@ mod tests {
     #[test]
     fn an_undeclared_reader_fails_the_check() {
         let dir = tempfile::tempdir().unwrap();
-        let reports = dir.path().join("crates/codepack-reports/src/reports");
+        let reports = dir.path().join("crates/homedeck-reports/src/reports");
         std::fs::create_dir_all(&reports).unwrap();
         std::fs::write(
             reports.join("brand_new.rs"),
@@ -208,7 +208,7 @@ mod tests {
     #[test]
     fn a_report_that_reads_nothing_raw_is_not_asked_to_declare_itself() {
         let dir = tempfile::tempdir().unwrap();
-        let reports = dir.path().join("crates/codepack-reports/src/reports");
+        let reports = dir.path().join("crates/homedeck-reports/src/reports");
         std::fs::create_dir_all(&reports).unwrap();
         std::fs::write(reports.join("quiet.rs"), "fn run() {}").unwrap();
 

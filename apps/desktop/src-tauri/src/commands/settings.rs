@@ -1,15 +1,15 @@
 //! Global settings, presets and profiles.
 //!
 //! Presets and profiles are applied **here**, in Rust, rather than by the frontend
-//! setting the fields itself. That is deliberate: `codepack_core` already owns what
+//! setting the fields itself. That is deliberate: `homedeck_core` already owns what
 //! "Claude Code preset" or "minimal profile" means, and the CLI applies it from there.
 //! A second implementation in TypeScript would be a second answer to the same question,
 //! and the two would eventually disagree — with the GUI quietly exporting something
 //! other than the CLI does for the same named preset.
 
-use codepack_core::AppPaths;
-use codepack_core::config::{self, Config, ai_presets};
-use codepack_core::profiles;
+use homedeck_core::AppPaths;
+use homedeck_core::config::{self, Config, ai_presets};
+use homedeck_core::profiles;
 
 use crate::error::{CommandError, CommandResult};
 
@@ -119,7 +119,7 @@ fn apply_profile_at(
 ///
 /// Only `last_root` today. It holds the folder the last export ran in — on Windows
 /// `C:\Users\<account>\...` — so it is both meaningless elsewhere and a disclosure of the
-/// account name. `codepack_core::profiles` already treats it the same way: a profile may
+/// account name. `homedeck_core::profiles` already treats it the same way: a profile may
 /// not override it.
 fn without_machine_fields(mut config: Config) -> (Config, bool) {
     let had_last_root = !config.last_root.is_empty();
@@ -136,7 +136,7 @@ fn keeping_machine_fields(mut incoming: Config, current: &Config) -> Config {
 
 /// Writes the current settings to a file the user picked, for another machine to import.
 ///
-/// The two rules here are the CLI's, deliberately: `codepack settings export` clears
+/// The two rules here are the CLI's, deliberately: `homedeck settings export` clears
 /// `last_root` and refuses an existing file without being told to replace it, and a GUI
 /// that behaved differently would be a second answer to the same question — the exact
 /// thing this module's header warns about for presets.

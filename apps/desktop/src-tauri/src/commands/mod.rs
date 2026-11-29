@@ -89,7 +89,7 @@ pub fn resolve_project_root(path: &str) -> CommandResult<PathBuf> {
 /// [`ValidatedResultPath::resolve`] for the form every unit test in this crate uses
 /// instead, against an explicit, temporary one.
 pub fn resolve_export_result(result_path: &str) -> CommandResult<ValidatedResultPath> {
-    let paths = codepack_core::AppPaths::resolve()?;
+    let paths = homedeck_core::AppPaths::resolve()?;
     ValidatedResultPath::resolve(&paths, result_path)
 }
 
@@ -110,18 +110,18 @@ pub struct ValidatedResultPath(PathBuf);
 impl ValidatedResultPath {
     /// Validates `result_path` against `paths`'s history database.
     ///
-    /// Takes an explicit [`codepack_core::AppPaths`] rather than resolving one itself,
+    /// Takes an explicit [`homedeck_core::AppPaths`] rather than resolving one itself,
     /// which is what makes this testable without writing into whoever runs `cargo test`'s
     /// real history database (audit 2026-09-07, S-7/T-2): [`super::resolve_export_result`]
     /// is the production entry point that resolves the real environment and calls
     /// straight through to this; every test calls this directly against
-    /// `codepack_core::AppPaths::for_root(&tempdir)` instead. Before this split existed,
+    /// `homedeck_core::AppPaths::for_root(&tempdir)` instead. Before this split existed,
     /// every test on this check ran against the developer's actual profile — which is
     /// also how two test threads once raced to create the same fresh database (see
     /// `docs/__arch__/open-questions.md`, 2026-09-06, "Две гонки при первом открытии
     /// базы").
     pub fn resolve(
-        paths: &codepack_core::AppPaths,
+        paths: &homedeck_core::AppPaths,
         result_path: &str,
     ) -> CommandResult<ValidatedResultPath> {
         let raw = Path::new(result_path);
@@ -142,7 +142,7 @@ impl ValidatedResultPath {
         // acceptance branch had no test, so nothing noticed. See
         // `export_run_result_path_matches`'s own doc comment for why this is also no
         // longer "fetch the whole history and canonicalize every row".
-        let known = codepack_storage::export_run_result_path_matches(&connection, &resolved)
+        let known = homedeck_storage::export_run_result_path_matches(&connection, &resolved)
             .map_err(CommandError::new)?;
 
         if !known {
@@ -167,23 +167,23 @@ impl ValidatedResultPath {
 /// database instead of the real one. [`open_database`] is the production entry point
 /// that resolves the real environment and calls straight through.
 pub(crate) fn open_database_at(
-    paths: &codepack_core::AppPaths,
-) -> CommandResult<codepack_storage::Connection> {
-    // See `codepack_core::migrated_db_file`: on Linux the database moved out of the
+    paths: &homedeck_core::AppPaths,
+) -> CommandResult<homedeck_storage::Connection> {
+    // See `homedeck_core::migrated_db_file`: on Linux the database moved out of the
     // settings directory, and an older installation still has its history there.
-    let db_file = codepack_core::migrated_db_file(paths);
+    let db_file = homedeck_core::migrated_db_file(paths);
     if let Some(parent) = db_file.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    Ok(codepack_storage::open(&db_file)?)
+    Ok(homedeck_storage::open(&db_file)?)
 }
 
 /// Opens the history database, creating it and its parent directory if needed.
 ///
 /// The path comes from `AppPaths`, never from the frontend: which database an export is
 /// recorded in is not a decision the webview gets to make.
-pub fn open_database() -> CommandResult<codepack_storage::Connection> {
-    let paths = codepack_core::AppPaths::resolve()?;
+pub fn open_database() -> CommandResult<homedeck_storage::Connection> {
+    let paths = homedeck_core::AppPaths::resolve()?;
     open_database_at(&paths)
 }
 
@@ -193,20 +193,20 @@ pub fn open_database() -> CommandResult<codepack_storage::Connection> {
 /// rather than an error: an export must run whether or not its own diary can be
 /// written, the same reasoning `LogSink` itself applies to a single write that fails.
 ///
-/// `$CODEPACK_LOG=debug` overrides `config.log_verbose`, being the more deliberate,
+/// `$HOMEDECK_LOG=debug` overrides `config.log_verbose`, being the more deliberate,
 /// per-invocation choice; anything else in the variable (including unset) defers to the
 /// setting — the same rule the CLI applies for the same reason.
 pub(crate) fn open_log_sink(
-    config: &codepack_core::config::Config,
-) -> Option<codepack_engine::LogSink> {
-    codepack_engine::LogSink::open_for_config(config)
+    config: &homedeck_core::config::Config,
+) -> Option<homedeck_engine::LogSink> {
+    homedeck_engine::LogSink::open_for_config(config)
 }
 
 /// [`open_log_sink`] for an action that arrives without a configuration of its own: the
 /// saved global settings decide.
-pub(crate) fn open_activity_log() -> Option<codepack_engine::LogSink> {
-    let paths = codepack_core::AppPaths::resolve().ok()?;
-    open_log_sink(&codepack_core::config::load(&paths))
+pub(crate) fn open_activity_log() -> Option<homedeck_engine::LogSink> {
+    let paths = homedeck_core::AppPaths::resolve().ok()?;
+    open_log_sink(&homedeck_core::config::load(&paths))
 }
 
 #[cfg(test)]
@@ -253,8 +253,8 @@ mod tests {
 #[cfg(test)]
 mod export_result_tests {
     use super::*;
-    use codepack_core::AppPaths;
-    use codepack_storage::NewExportRun;
+    use homedeck_core::AppPaths;
+    use homedeck_storage::NewExportRun;
 
     /// A fresh, isolated `AppPaths` under a tempdir, so these tests never touch whoever
     /// runs `cargo test`'s real settings directory or history database (audit
@@ -273,9 +273,9 @@ mod export_result_tests {
     ) -> std::path::PathBuf {
         let mut connection = open_database_at(paths).unwrap();
         let project =
-            codepack_storage::find_or_create_project(&connection, "/tmp/project", "project", None)
+            homedeck_storage::find_or_create_project(&connection, "/tmp/project", "project", None)
                 .unwrap();
-        codepack_storage::record_export_run(
+        homedeck_storage::record_export_run(
             &mut connection,
             NewExportRun {
                 project_id: project,

@@ -25,7 +25,7 @@
 
 use tauri::{LogicalSize, Manager, PhysicalPosition, PhysicalSize};
 
-use codepack_core::config::{DEFAULT_UI_ZOOM, UI_ZOOM_MAX, UI_ZOOM_MIN};
+use homedeck_core::config::{DEFAULT_UI_ZOOM, UI_ZOOM_MAX, UI_ZOOM_MIN};
 
 /// Width the designed layout wants: the sidebar plus the content column's maximum.
 ///

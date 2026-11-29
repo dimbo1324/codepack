@@ -13,7 +13,7 @@
 //! message through the same redaction the reports use. A process command's failure also
 //! carries a stable code ([`ProcessCommandError`]), and its message goes the same way.
 
-use codepack_system::ActionError;
+use homedeck_system::ActionError;
 use serde::Serialize;
 
 /// A structured, already-redacted failure, matching `CommandError` in
@@ -32,7 +32,7 @@ impl CommandError {
     /// shared artifacts there is.
     pub fn new(message: impl std::fmt::Display) -> Self {
         Self {
-            message: codepack_security::patterns::keyword::redacted_line(&message.to_string()),
+            message: homedeck_security::patterns::keyword::redacted_line(&message.to_string()),
         }
     }
 }
@@ -104,12 +104,12 @@ macro_rules! from_error {
 }
 
 from_error!(
-    codepack_core::CoreError,
-    codepack_engine::EngineError,
-    codepack_scanner::ScannerError,
-    codepack_security::SecurityError,
-    codepack_storage::StorageError,
-    codepack_system::SystemError,
+    homedeck_core::CoreError,
+    homedeck_engine::EngineError,
+    homedeck_scanner::ScannerError,
+    homedeck_security::SecurityError,
+    homedeck_storage::StorageError,
+    homedeck_system::SystemError,
     std::io::Error,
     serde_json::Error,
     tauri::Error,
@@ -161,7 +161,7 @@ mod tests {
         assert_eq!(error.code, "elevated");
         assert_eq!(
             error.message,
-            "codepack is running as administrator; process actions are off"
+            "homedeck is running as administrator; process actions are off"
         );
     }
 

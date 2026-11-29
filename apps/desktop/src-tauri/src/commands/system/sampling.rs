@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use codepack_system::{ProcessInfo, ProcessSample, Sampler};
+use homedeck_system::{ProcessInfo, ProcessSample, Sampler};
 
 use crate::dto::SystemSnapshotReport;
 use crate::error::CommandResult;
@@ -60,7 +60,7 @@ impl SystemSampler {
     /// Processes and ports, the processes with their rates.
     pub fn snapshot(&self) -> CommandResult<SystemSnapshotReport> {
         let taken = Instant::now();
-        let snapshot = codepack_system::snapshot()?;
+        let snapshot = homedeck_system::snapshot()?;
         Ok(SystemSnapshotReport {
             processes: self.rate(snapshot.processes, taken, snapshot.logical_cpus),
             ports: snapshot.ports,
@@ -73,8 +73,8 @@ impl SystemSampler {
 
     pub fn processes(&self) -> CommandResult<Vec<ProcessSample>> {
         let taken = Instant::now();
-        let processes = codepack_system::list_processes()?;
-        Ok(self.rate(processes, taken, codepack_system::logical_cpus()))
+        let processes = homedeck_system::list_processes()?;
+        Ok(self.rate(processes, taken, homedeck_system::logical_cpus()))
     }
 
     /// Adds rates to a reading whose enumeration started at `taken`.

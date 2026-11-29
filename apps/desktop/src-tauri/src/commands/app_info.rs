@@ -1,6 +1,6 @@
 //! What the app is and what it offers — read once at startup.
 
-use codepack_core::config::{EXPORT_PROFILES, PROJECT_CONFIG_FILE_NAME, ai_presets};
+use homedeck_core::config::{EXPORT_PROFILES, PROJECT_CONFIG_FILE_NAME, ai_presets};
 
 use crate::dto::{AppInfo, PresetInfo, ProfileInfo};
 
@@ -99,6 +99,6 @@ mod tests {
     #[test]
     fn the_project_config_file_name_matches_what_the_cli_reads() {
         // The GUI must not tell the user about a file the CLI does not look for.
-        assert_eq!(get_app_info().project_config_file_name, ".codepack.toml");
+        assert_eq!(get_app_info().project_config_file_name, ".homedeck.toml");
     }
 }

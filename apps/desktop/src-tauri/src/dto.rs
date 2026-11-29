@@ -9,9 +9,9 @@
 //!
 //! Those declarations are the contract. When these change, they change with them.
 
-use codepack_disk::DiskReport;
-use codepack_engine::single_file::SingleFilePlanFile;
-use codepack_system::{PortInfo, ProcessSample};
+use homedeck_disk::DiskReport;
+use homedeck_engine::single_file::SingleFilePlanFile;
+use homedeck_system::{PortInfo, ProcessSample};
 use serde::{Deserialize, Serialize};
 
 // --- Local AI handoff (stage S13, offline path) -----------------------------------
@@ -42,7 +42,7 @@ pub struct HandoffResult {
 /// What the settings screen needs to decide what to offer.
 ///
 /// Carries no key and no way to obtain one: `key_stored` comes from
-/// `codepack_ai_api::keys::has_key`, which answers the question without reading the
+/// `homedeck_ai_api::keys::has_key`, which answers the question without reading the
 /// secret, so a stored key never crosses the IPC boundary outbound.
 #[derive(Debug, Clone, Serialize)]
 pub struct AiApiStatus {
@@ -153,7 +153,7 @@ pub struct ResolutionTrace {
 #[derive(Debug, Clone, Serialize)]
 pub struct ProjectContext {
     pub root: String,
-    pub config: codepack_core::config::Config,
+    pub config: homedeck_core::config::Config,
     pub resolution: ResolutionTrace,
 }
 
@@ -203,7 +203,7 @@ pub struct Finding {
     pub file: String,
     pub line: Option<usize>,
     pub rule: String,
-    /// Already redacted by `codepack-security` before it reaches this struct
+    /// Already redacted by `homedeck-security` before it reaches this struct
     /// (invariant I3) — nothing here re-derives or "improves" it.
     pub message: String,
 }
@@ -338,7 +338,7 @@ pub struct ProjectProfileSummary {
 
 // --- Sterile copy -------------------------------------------------------------------
 
-/// The aggregate counts from `codepack_sanitize::SterileCopySummary`, reshaped with
+/// The aggregate counts from `homedeck_sanitize::SterileCopySummary`, reshaped with
 /// `serde`'s default field names so the frontend reads it unchanged.
 #[derive(Debug, Clone, Serialize)]
 pub struct SanitizeSummary {
@@ -351,7 +351,7 @@ pub struct SanitizeSummary {
 }
 
 /// One file's disposition. `outcome` is the same fixed label
-/// `codepack_sanitize::FileOutcome::label()` already gives the CLI's `--json` output, so
+/// `homedeck_sanitize::FileOutcome::label()` already gives the CLI's `--json` output, so
 /// the two front ends agree on the vocabulary without either depending on the other.
 #[derive(Debug, Clone, Serialize)]
 pub struct SanitizeFileOutcome {
@@ -390,7 +390,7 @@ pub struct SanitizeArchive {
 /// A `sanitize:finished` event. Exactly one of `report`/`error` is set.
 ///
 /// There is no `sanitize:progress` counterpart to `export:progress`:
-/// `codepack_sanitize::run_sterile_copy` processes every file in one `rayon` sweep and
+/// `homedeck_sanitize::run_sterile_copy` processes every file in one `rayon` sweep and
 /// reports no intermediate progress today, so nothing would ever be sent on such a
 /// channel. Adding one that never fires would be a UI promise the backend cannot keep.
 #[derive(Debug, Clone, Serialize)]
@@ -404,7 +404,7 @@ pub struct SanitizeFinishedEvent {
 
 /// Why one file did, or did not, end up in an export.
 ///
-/// A straight rendering of `codepack_engine::explain::FileExplanation`, which is the
+/// A straight rendering of `homedeck_engine::explain::FileExplanation`, which is the
 /// same value the CLI's `explain` command reports — the two surfaces cannot disagree
 /// about a file because there is only one answer.
 #[derive(Debug, Clone, Serialize)]

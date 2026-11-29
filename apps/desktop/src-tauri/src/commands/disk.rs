@@ -3,16 +3,16 @@
 //! The same shape as the single-file export: [`start_disk_scan`] registers the run in
 //! [`AppState::runs`] and returns its id while a background thread walks. Progress
 //! arrives as `disk:progress` and the outcome as exactly one `disk:finished`, a panic in
-//! the walk included. What is counted and how is `codepack-disk`'s; nothing here, or
+//! the walk included. What is counted and how is `homedeck-disk`'s; nothing here, or
 //! there, changes a file.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use codepack_core::CancellationToken;
-use codepack_disk::{DiskError, DiskReport, DiskScanOptions};
-use codepack_system::VolumeInfo;
+use homedeck_core::CancellationToken;
+use homedeck_disk::{DiskError, DiskReport, DiskScanOptions};
+use homedeck_system::VolumeInfo;
 use tauri::{AppHandle, Emitter, Runtime, State};
 
 use crate::dto::{DiskFinishedEvent, DiskProgressEvent};
@@ -31,7 +31,7 @@ const STOPPED_UNEXPECTEDLY: &str = "the disk scan stopped unexpectedly";
 
 #[tauri::command]
 pub async fn list_volumes() -> CommandResult<Vec<VolumeInfo>> {
-    blocking(|| Ok(codepack_system::list_volumes()?)).await
+    blocking(|| Ok(homedeck_system::list_volumes()?)).await
 }
 
 /// Starts a scan of `root` and returns its run id.
@@ -98,7 +98,7 @@ pub fn spawn_disk_scan(
     let thread_run_id = run_id.clone();
     std::thread::spawn(move || {
         let finished = finish_of(&thread_run_id, &cancel, || {
-            codepack_disk::scan(
+            homedeck_disk::scan(
                 &root,
                 &DiskScanOptions::default(),
                 &|files_seen| {

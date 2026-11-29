@@ -20,7 +20,7 @@ Source of truth: .ai/universal/*.md and .ai/project/*.md.
 Edit a module, then run: cargo xtask sync-agents
 -->
 
-# codepack - working notes for Codex
+# homedeck - working notes for Codex
 
 This file is the Codex entry point. It is assembled from the shared rule modules in
 `.ai/` so Codex and Claude Code always follow identical rules. Later sections override

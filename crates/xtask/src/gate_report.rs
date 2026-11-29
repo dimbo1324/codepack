@@ -47,7 +47,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-use codepack_core::time::UtcDateTime;
+use homedeck_core::time::UtcDateTime;
 
 /// Runs older than this many gate invocations are deleted, oldest first — a gate run
 /// most often exists to diagnose the one that just happened, not to be an archive.

@@ -89,14 +89,14 @@ pub(crate) fn gate_checks(root: &Path) -> Result<(), String> {
 /// Each frontend gate step: the label reported on failure, and the pnpm arguments.
 const GATE_STEPS: &[(&str, &[&str])] = &[
     ("prettier --check", &["run", "format"]),
-    ("tsc", &["--filter", "@codepack/ui", "typecheck"]),
-    ("eslint", &["--filter", "@codepack/ui", "lint"]),
-    ("vitest", &["--filter", "@codepack/ui", "test"]),
+    ("tsc", &["--filter", "@homedeck/ui", "typecheck"]),
+    ("eslint", &["--filter", "@homedeck/ui", "lint"]),
+    ("vitest", &["--filter", "@homedeck/ui", "test"]),
 ];
 
 /// Names a Tauri config merged over `tauri.conf.json` for one build. Signing settings
 /// point at a certificate that exists on one machine, so they stay outside the repository.
-const TAURI_CONFIG_VARIABLE: &str = "CODEPACK_TAURI_CONFIG";
+const TAURI_CONFIG_VARIABLE: &str = "HOMEDECK_TAURI_CONFIG";
 
 /// The pnpm arguments of the bundle build.
 ///
@@ -129,7 +129,7 @@ fn tauri_build_args(config_override: Option<&OsStr>) -> Result<Vec<String>, Stri
 /// this repository keeps the shell in `apps/desktop/src-tauri` beside the frontend in
 /// `apps/desktop/ui`. Invoked from `ui`, the config is a sibling rather than a child and
 /// the CLI aborts with "couldn't recognize the current folder as a Tauri project" — which
-/// is exactly what the previously documented `--filter @codepack/ui exec tauri dev`
+/// is exactly what the previously documented `--filter @homedeck/ui exec tauri dev`
 /// command did. `apps/desktop` is the directory that contains both halves.
 ///
 /// The CLI is a pnpm dev dependency rather than a global install, so the version that
@@ -284,7 +284,7 @@ mod tests {
             .collect();
         assert_eq!(scripts, ["format", "typecheck", "lint", "test"]);
         for (_, args) in &GATE_STEPS[1..] {
-            assert_eq!(&args[..2], ["--filter", "@codepack/ui"]);
+            assert_eq!(&args[..2], ["--filter", "@homedeck/ui"]);
         }
     }
 
@@ -342,13 +342,13 @@ mod tests {
     #[test]
     fn checksums_are_written_in_the_format_sha256sum_reads() {
         let bundle = tempfile::tempdir().unwrap();
-        std::fs::write(bundle.path().join("codepack_setup.exe"), b"").unwrap();
+        std::fs::write(bundle.path().join("homedeck_setup.exe"), b"").unwrap();
 
         let written = write_checksums(bundle.path()).unwrap();
         assert_eq!(written, bundle.path().join(CHECKSUM_FILE));
 
         let body = std::fs::read_to_string(&written).unwrap();
-        assert_eq!(body, format!("{EMPTY_SHA256}  codepack_setup.exe\n"));
+        assert_eq!(body, format!("{EMPTY_SHA256}  homedeck_setup.exe\n"));
     }
 
     /// Names, never paths: the file is published beside the installers and verified from
@@ -427,9 +427,9 @@ mod tests {
     fn every_bundle_format_is_reported_and_checksummed() {
         let root = tempfile::tempdir().unwrap();
         for (format, artifact) in [
-            ("deb", "codepack_2.0.0_amd64.deb"),
-            ("rpm", "codepack-2.0.0-1.x86_64.rpm"),
-            ("appimage", "codepack_2.0.0_amd64.AppImage"),
+            ("deb", "homedeck_2.0.0_amd64.deb"),
+            ("rpm", "homedeck-2.0.0-1.x86_64.rpm"),
+            ("appimage", "homedeck_2.0.0_amd64.AppImage"),
         ] {
             let dir = root.path().join(format);
             std::fs::create_dir_all(&dir).unwrap();
@@ -439,9 +439,9 @@ mod tests {
         report_bundles(root.path()).expect("three formats is a successful package run");
 
         for (format, artifact) in [
-            ("deb", "codepack_2.0.0_amd64.deb"),
-            ("rpm", "codepack-2.0.0-1.x86_64.rpm"),
-            ("appimage", "codepack_2.0.0_amd64.AppImage"),
+            ("deb", "homedeck_2.0.0_amd64.deb"),
+            ("rpm", "homedeck-2.0.0-1.x86_64.rpm"),
+            ("appimage", "homedeck_2.0.0_amd64.AppImage"),
         ] {
             let sums = root.path().join(format).join(CHECKSUM_FILE);
             let body = std::fs::read_to_string(&sums).unwrap();
@@ -454,13 +454,13 @@ mod tests {
     #[test]
     fn a_macos_build_checksums_the_disk_image_alone() {
         let root = tempfile::tempdir().unwrap();
-        let app = root.path().join("macos/codepack.app");
+        let app = root.path().join("macos/homedeck.app");
         std::fs::create_dir_all(&app).unwrap();
         let support = root.path().join("share/create-dmg");
         std::fs::create_dir_all(&support).unwrap();
         let dmg = root.path().join("dmg");
         std::fs::create_dir_all(&dmg).unwrap();
-        for name in ["codepack_2.0.0_aarch64.dmg", "bundle_dmg.sh", "icon.icns"] {
+        for name in ["homedeck_2.0.0_aarch64.dmg", "bundle_dmg.sh", "icon.icns"] {
             std::fs::write(dmg.join(name), name.as_bytes()).unwrap();
         }
 
@@ -468,7 +468,7 @@ mod tests {
 
         let body = std::fs::read_to_string(dmg.join(CHECKSUM_FILE)).unwrap();
         assert_eq!(body.lines().count(), 1, "{body}");
-        assert!(body.ends_with("  codepack_2.0.0_aarch64.dmg\n"), "{body}");
+        assert!(body.ends_with("  homedeck_2.0.0_aarch64.dmg\n"), "{body}");
         assert!(!root.path().join("macos").join(CHECKSUM_FILE).exists());
     }
 

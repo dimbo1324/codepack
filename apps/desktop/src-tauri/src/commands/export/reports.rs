@@ -43,11 +43,11 @@ pub(super) fn find_in_bundle(
 pub fn read_project_profile(
     result_path: String,
 ) -> CommandResult<crate::dto::ProjectProfileSummary> {
-    let paths = codepack_core::AppPaths::resolve()?;
+    let paths = homedeck_core::AppPaths::resolve()?;
     read_project_profile_at(&paths, &result_path)
 }
 
-/// [`read_project_profile`] against an explicit [`codepack_core::AppPaths`] — the form
+/// [`read_project_profile`] against an explicit [`homedeck_core::AppPaths`] — the form
 /// every test in this module uses, so that reading a profile back is tested along with
 /// the validation step audit 2026-09-07 (S-1) found missing here entirely: before this
 /// pass, this command extracted and read whatever directory or archive path the webview
@@ -56,10 +56,10 @@ pub fn read_project_profile(
 /// `pub` rather than `pub(crate)` for the same reason as [`super::run_to_completion`]:
 /// the wizard-flow integration test in `tests/end_to_end.rs` records its run against a
 /// temporary database, so reading it back afterwards has to go through that same
-/// explicit [`codepack_core::AppPaths`] rather than the real one `AppPaths::resolve()`
+/// explicit [`homedeck_core::AppPaths`] rather than the real one `AppPaths::resolve()`
 /// would give the public command.
 pub fn read_project_profile_at(
-    paths: &codepack_core::AppPaths,
+    paths: &homedeck_core::AppPaths,
     result_path: &str,
 ) -> CommandResult<crate::dto::ProjectProfileSummary> {
     let validated = ValidatedResultPath::resolve(paths, result_path)?;
@@ -117,7 +117,7 @@ fn string_array_at(value: &serde_json::Value, key: &str) -> Vec<String> {
 /// filesystem capability was meant to provide, given away by the one function every
 /// report-opening command funnels through.
 pub(super) fn open_bundle_report(
-    paths: &codepack_core::AppPaths,
+    paths: &homedeck_core::AppPaths,
     result_path: &str,
     candidates: &[&str],
     not_found_message: &str,
@@ -150,7 +150,7 @@ pub(super) fn open_bundle_report(
 /// Opens `REPORT_DASHBOARD.html`.
 #[tauri::command(async)]
 pub fn open_dashboard(result_path: String) -> CommandResult<()> {
-    let paths = codepack_core::AppPaths::resolve()?;
+    let paths = homedeck_core::AppPaths::resolve()?;
     open_bundle_report(
         &paths,
         &result_path,
@@ -167,7 +167,7 @@ pub fn open_dashboard(result_path: String) -> CommandResult<()> {
 /// overview for a reader with no code access.
 #[tauri::command(async)]
 pub fn open_project_overview(result_path: String) -> CommandResult<()> {
-    let paths = codepack_core::AppPaths::resolve()?;
+    let paths = homedeck_core::AppPaths::resolve()?;
     open_bundle_report(
         &paths,
         &result_path,
@@ -183,7 +183,7 @@ pub fn open_project_overview(result_path: String) -> CommandResult<()> {
 /// Opens `ONBOARDING_GUIDE.md` (stage S12).
 #[tauri::command(async)]
 pub fn open_onboarding_guide(result_path: String) -> CommandResult<()> {
-    let paths = codepack_core::AppPaths::resolve()?;
+    let paths = homedeck_core::AppPaths::resolve()?;
     open_bundle_report(
         &paths,
         &result_path,
@@ -199,7 +199,7 @@ pub fn open_onboarding_guide(result_path: String) -> CommandResult<()> {
 /// Opens `REVIEW_CHECKLIST.md` (stage S12).
 #[tauri::command(async)]
 pub fn open_review_checklist(result_path: String) -> CommandResult<()> {
-    let paths = codepack_core::AppPaths::resolve()?;
+    let paths = homedeck_core::AppPaths::resolve()?;
     open_bundle_report(
         &paths,
         &result_path,

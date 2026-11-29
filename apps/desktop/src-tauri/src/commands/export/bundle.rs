@@ -27,7 +27,7 @@ use crate::error::{CommandError, CommandResult};
 /// one that was never recorded. The one production caller, `commands::ai::prepare_handoff`,
 /// resolves the real `AppPaths` itself and passes it straight through.
 pub(crate) fn extracted_bundle_dir_at(
-    paths: &codepack_core::AppPaths,
+    paths: &homedeck_core::AppPaths,
     result_path: &str,
 ) -> CommandResult<std::path::PathBuf> {
     let validated = ValidatedResultPath::resolve(paths, result_path)?;
@@ -47,7 +47,7 @@ pub(crate) fn extracted_bundle_dir_at(
 /// this function *could* be called with by mistake: the only way to have one is to have
 /// already called [`super::resolve_export_result`]/[`ValidatedResultPath::resolve`].
 pub(super) fn extract_validated_bundle(
-    paths: &codepack_core::AppPaths,
+    paths: &homedeck_core::AppPaths,
     validated: &ValidatedResultPath,
 ) -> CommandResult<std::path::PathBuf> {
     // Bundle commands run off the main thread, so two of them can ask for one bundle at
@@ -61,7 +61,7 @@ pub(super) fn extract_validated_bundle(
     if path.is_dir() {
         if path.join("ARCHIVE_SET_MANIFEST.json").is_file() {
             let destination = extraction_dir_for(paths, path)?;
-            codepack_archive::restore_archive_set(path, &destination).map_err(CommandError::new)?;
+            homedeck_archive::restore_archive_set(path, &destination).map_err(CommandError::new)?;
             return Ok(destination);
         }
         // Already-extracted content, or a kept staging directory.
@@ -79,12 +79,12 @@ pub(super) fn extract_validated_bundle(
 
     // Before the destination directory is created, so a `.rar` opened on a machine
     // with no RAR tool says how to get one and leaves nothing behind.
-    codepack_archive::ArchiveFormat::ensure_readable(path).map_err(CommandError::new)?;
+    homedeck_archive::ArchiveFormat::ensure_readable(path).map_err(CommandError::new)?;
 
     let destination = extraction_dir_for(paths, path)?;
     // Validates every member against path traversal before writing it and bounds what
     // the archive may expand into, whichever container it is.
-    codepack_archive::extract_bundle(path, &destination, &codepack_core::CancellationToken::new())
+    homedeck_archive::extract_bundle(path, &destination, &homedeck_core::CancellationToken::new())
         .map_err(CommandError::new)?;
     Ok(destination)
 }
@@ -98,7 +98,7 @@ pub(super) fn extract_validated_bundle(
 /// dotfiles repository or sync between machines"). A distributed bundle is worse: a full
 /// copy of somebody's source tree, hundreds of megabytes, growing every time a new
 /// archive is opened, with nothing that ever cleaned it up.
-pub(super) fn extraction_cache_root(paths: &codepack_core::AppPaths) -> std::path::PathBuf {
+pub(super) fn extraction_cache_root(paths: &homedeck_core::AppPaths) -> std::path::PathBuf {
     paths.data_dir().join("extracted")
 }
 
@@ -108,7 +108,7 @@ pub(super) fn extraction_cache_root(paths: &codepack_core::AppPaths) -> std::pat
 /// is a hash of the archive's path, so two bundles never collide and re-opening the same
 /// one reuses its directory.
 pub(super) fn extraction_dir_for(
-    paths: &codepack_core::AppPaths,
+    paths: &homedeck_core::AppPaths,
     archive: &std::path::Path,
 ) -> CommandResult<std::path::PathBuf> {
     use sha2::{Digest, Sha256};
@@ -146,7 +146,7 @@ pub(super) const BYTES_PER_MEBIBYTE: u64 = 1024 * 1024;
 /// exists (its content is reproducible, so deleting is safe and simpler than migrating
 /// a cache), then sweeps the current one. Best-effort throughout — a cache that fails
 /// to clean itself up must not stop the application from starting.
-pub(crate) fn migrate_and_sweep_extraction_cache(paths: &codepack_core::AppPaths) {
+pub(crate) fn migrate_and_sweep_extraction_cache(paths: &homedeck_core::AppPaths) {
     let legacy = paths.settings_dir().join("extracted");
     if legacy.is_dir() {
         let _ = std::fs::remove_dir_all(&legacy);
@@ -188,13 +188,13 @@ fn dir_stats(dir: &std::path::Path) -> (u64, std::time::SystemTime) {
 
 /// Deletes an entry past [`EXTRACTION_CACHE_RETENTION_DAYS`], then deletes the
 /// least-recently-used remaining entries until the cache is under
-/// [`EXTRACTION_CACHE_TOTAL_CAP_MB`] — the same two-stage shape `codepack_engine`'s
+/// [`EXTRACTION_CACHE_TOTAL_CAP_MB`] — the same two-stage shape `homedeck_engine`'s
 /// `LogSink::sweep` uses for the activity log. Kept as its own, separately simple
 /// function rather than sharing that one: a log sweep removes name-filtered *files* by
 /// their own mtime, this removes arbitrary *directories* by the newest mtime among the
 /// files recursively inside them, and forcing one abstraction over both would need more
 /// parameters and indirection than either version has on its own (the same
-/// duplication-over-coupling trade `codepack_engine::text_dump`'s own module doc already
+/// duplication-over-coupling trade `homedeck_engine::text_dump`'s own module doc already
 /// makes for a similarly small, differently-shaped pair of helpers).
 pub(super) fn sweep_extraction_cache(cache_root: &std::path::Path) -> std::io::Result<()> {
     let Ok(read_dir) = std::fs::read_dir(cache_root) else {

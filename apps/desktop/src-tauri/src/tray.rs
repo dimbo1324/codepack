@@ -44,7 +44,7 @@ pub(crate) fn raise_existing_window(app: &tauri::AppHandle) {
 /// this function already treats as normal — a headless container, GNOME without the
 /// AppIndicator extension, `ssh -X`.
 pub(crate) fn install_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
-    let show = MenuItem::with_id(app, "show", "Show codepack", true, None::<&str>)?;
+    let show = MenuItem::with_id(app, "show", "Show homedeck", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show, &quit])?;
 
@@ -52,7 +52,7 @@ pub(crate) fn install_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
         .icon(app.default_window_icon().cloned().ok_or_else(|| {
             tauri::Error::AssetNotFound("the bundled window icon is missing".to_string())
         })?)
-        .tooltip("codepack")
+        .tooltip("homedeck")
         .menu(&menu)
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| match event.id.as_ref() {

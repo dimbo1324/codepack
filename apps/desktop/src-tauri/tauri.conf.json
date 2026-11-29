@@ -1,18 +1,18 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "codepack",
-  "mainBinaryName": "codepack-desktop",
-  "identifier": "dev.codepack.desktop",
+  "productName": "homedeck",
+  "mainBinaryName": "homedeck-desktop",
+  "identifier": "dev.homedeck.desktop",
   "build": {
-    "beforeDevCommand": "pnpm --filter @codepack/ui dev",
-    "beforeBuildCommand": "pnpm --filter @codepack/ui build",
+    "beforeDevCommand": "pnpm --filter @homedeck/ui dev",
+    "beforeBuildCommand": "pnpm --filter @homedeck/ui build",
     "devUrl": "http://localhost:5173",
     "frontendDist": "../ui/dist"
   },
   "app": {
     "windows": [
       {
-        "title": "codepack",
+        "title": "homedeck",
         "width": 1100,
         "height": 760,
         "minWidth": 880,
@@ -29,14 +29,14 @@
   "bundle": {
     "active": true,
     "targets": ["nsis", "deb", "rpm", "appimage", "app", "dmg"],
-    "publisher": "codepack",
-    "copyright": "Copyright (c) 2026 codepack",
+    "publisher": "homedeck",
+    "copyright": "Copyright (c) 2026 homedeck",
     "category": "DeveloperTool",
-    "homepage": "https://github.com/dimbo1324/codepack",
+    "homepage": "https://github.com/dimbo1324/homedeck",
     "shortDescription": "Turn a source folder into a clean, safe snapshot.",
     "license": "MIT OR Apache-2.0",
     "licenseFile": "installer/CONSENT.txt",
-    "longDescription": "codepack packages a project into an archive plus a set of reports fit to hand to an AI assistant or a person, with local-only analysis and secret redaction so nothing sensitive leaves with it.",
+    "longDescription": "homedeck packages a project into an archive plus a set of reports fit to hand to an AI assistant or a person, with local-only analysis and secret redaction so nothing sensitive leaves with it.",
     "icon": [
       "icons/32x32.png",
       "icons/64x64.png",
@@ -56,13 +56,13 @@
           "xdg-utils"
         ],
         "section": "devel",
-        "desktopTemplate": "linux/codepack.desktop",
+        "desktopTemplate": "linux/homedeck.desktop",
         "files": {
-          "/usr/bin/codepack": "../../../target/release/codepack",
-          "/usr/share/bash-completion/completions/codepack": "../../../target/packaging-assets/codepack.bash",
-          "/usr/share/zsh/site-functions/_codepack": "../../../target/packaging-assets/_codepack",
-          "/usr/share/fish/vendor_completions.d/codepack.fish": "../../../target/packaging-assets/codepack.fish",
-          "/usr/share/man/man1/codepack.1.gz": "../../../target/packaging-assets/codepack.1.gz"
+          "/usr/bin/homedeck": "../../../target/release/homedeck",
+          "/usr/share/bash-completion/completions/homedeck": "../../../target/packaging-assets/homedeck.bash",
+          "/usr/share/zsh/site-functions/_homedeck": "../../../target/packaging-assets/_homedeck",
+          "/usr/share/fish/vendor_completions.d/homedeck.fish": "../../../target/packaging-assets/homedeck.fish",
+          "/usr/share/man/man1/homedeck.1.gz": "../../../target/packaging-assets/homedeck.1.gz"
         }
       },
       "rpm": {
@@ -73,13 +73,13 @@
           "librsvg2",
           "xdg-utils"
         ],
-        "desktopTemplate": "linux/codepack.desktop",
+        "desktopTemplate": "linux/homedeck.desktop",
         "files": {
-          "/usr/bin/codepack": "../../../target/release/codepack",
-          "/usr/share/bash-completion/completions/codepack": "../../../target/packaging-assets/codepack.bash",
-          "/usr/share/zsh/site-functions/_codepack": "../../../target/packaging-assets/_codepack",
-          "/usr/share/fish/vendor_completions.d/codepack.fish": "../../../target/packaging-assets/codepack.fish",
-          "/usr/share/man/man1/codepack.1.gz": "../../../target/packaging-assets/codepack.1.gz"
+          "/usr/bin/homedeck": "../../../target/release/homedeck",
+          "/usr/share/bash-completion/completions/homedeck": "../../../target/packaging-assets/homedeck.bash",
+          "/usr/share/zsh/site-functions/_homedeck": "../../../target/packaging-assets/_homedeck",
+          "/usr/share/fish/vendor_completions.d/homedeck.fish": "../../../target/packaging-assets/homedeck.fish",
+          "/usr/share/man/man1/homedeck.1.gz": "../../../target/packaging-assets/homedeck.1.gz"
         }
       },
       "appimage": {
@@ -92,7 +92,7 @@
         "languages": ["English", "Russian"],
         "installerIcon": "icons/icon.ico",
         "uninstallerIcon": "icons/icon.ico",
-        "startMenuFolder": "codepack"
+        "startMenuFolder": "homedeck"
       }
     }
   }

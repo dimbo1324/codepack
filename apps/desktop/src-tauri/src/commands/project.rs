@@ -8,9 +8,9 @@
 
 use std::collections::HashMap;
 
-use codepack_core::CancellationToken;
-use codepack_core::config::Config;
-use codepack_security::{SecurityOptions, scan_project as run_security_scan};
+use homedeck_core::CancellationToken;
+use homedeck_core::config::Config;
+use homedeck_security::{SecurityOptions, scan_project as run_security_scan};
 
 use crate::dto::{
     FileExplanation, Finding, PreviewReport, ProjectContext, ResolutionTrace, ScanReport,
@@ -21,7 +21,7 @@ use crate::tree;
 
 use super::resolve_project_root;
 
-/// Resolves defaults → global settings → `.codepack.toml` for `path`.
+/// Resolves defaults → global settings → `.homedeck.toml` for `path`.
 ///
 /// Nothing is persisted: the result is the *starting point* for the session's editable
 /// config, and the user is free to change it on the Settings page without that touching
@@ -32,16 +32,16 @@ use super::resolve_project_root;
 #[tauri::command(async)]
 pub fn open_project(path: String) -> CommandResult<ProjectContext> {
     let root = resolve_project_root(&path)?;
-    let paths = codepack_core::AppPaths::resolve()?;
-    let mut config = codepack_core::config::load(&paths);
+    let paths = homedeck_core::AppPaths::resolve()?;
+    let mut config = homedeck_core::config::load(&paths);
 
-    // The same parser the CLI uses (`codepack_core::config::ProjectConfig`), not a
+    // The same parser the CLI uses (`homedeck_core::config::ProjectConfig`), not a
     // second copy of the field list: a key the two front ends disagreed about would give
     // a team different exports from the GUI and from CI for the same committed file.
     // A malformed file is an error rather than a silent skip, for the same reason.
     let mut resolution = ResolutionTrace::default();
     if let Some((file, project)) =
-        codepack_core::config::ProjectConfig::load(&root).map_err(CommandError::new)?
+        homedeck_core::config::ProjectConfig::load(&root).map_err(CommandError::new)?
     {
         project.apply_to(&mut config);
         resolution.project_config = Some(file.display().to_string());
@@ -66,7 +66,7 @@ pub fn preview_project(
     file_overrides: HashMap<String, bool>,
 ) -> CommandResult<PreviewReport> {
     let root = resolve_project_root(&project_root)?;
-    let outcome = codepack_engine::plan_export(
+    let outcome = homedeck_engine::plan_export(
         &root,
         &config,
         &file_overrides,
@@ -90,8 +90,8 @@ pub fn preview_project(
         excluded_files: plan.excluded_files.len(),
         skipped_dirs: plan.skipped_dirs.len(),
         estimated_bytes,
-        estimated_bytes_human: codepack_tokens::format_bytes(estimated_bytes),
-        estimated_tokens: codepack_tokens::estimate_tokens_fallback(estimated_bytes),
+        estimated_bytes_human: homedeck_tokens::format_bytes(estimated_bytes),
+        estimated_tokens: homedeck_tokens::estimate_tokens_fallback(estimated_bytes),
         dropped_by_budget: outcome.dropped_by_budget,
         sensitive_count: plan.sensitive_warnings().len(),
         tree: tree::build(plan, &root_name),
@@ -125,7 +125,7 @@ pub fn scan_project(project_root: String, config: Config) -> CommandResult<ScanR
 
     // Ignore rules still apply: `node_modules` is not the user's secret to answer for,
     // and scanning it would bury real findings in noise.
-    let plan = codepack_engine::plan_export(&root, &scan_config, &HashMap::new(), None, &cancel)?;
+    let plan = homedeck_engine::plan_export(&root, &scan_config, &HashMap::new(), None, &cancel)?;
     let relative_files: Vec<std::path::PathBuf> = plan
         .export_plan
         .included_files
@@ -163,7 +163,7 @@ pub fn scan_project(project_root: String, config: Config) -> CommandResult<ScanR
                 file: finding.file,
                 line: finding.line,
                 rule: finding.rule,
-                // Already redacted by `codepack-security` (invariant I3).
+                // Already redacted by `homedeck-security` (invariant I3).
                 message: finding.message,
             })
             .collect(),
@@ -172,7 +172,7 @@ pub fn scan_project(project_root: String, config: Config) -> CommandResult<ScanR
 
 /// Why one file did, or did not, end up in an export.
 ///
-/// Thin on purpose: the verdict is `codepack-engine`'s, exactly as the CLI's `explain`
+/// Thin on purpose: the verdict is `homedeck-engine`'s, exactly as the CLI's `explain`
 /// command gets it. The preview tree already shows a short reason per excluded file;
 /// this answers the fuller question a person asks while looking at that tree — which
 /// setting decided it, and whether widening the diff or the safe mode is the fix.
@@ -184,7 +184,7 @@ pub fn explain_file(
 ) -> CommandResult<FileExplanation> {
     let root = resolve_project_root(&project_root)?;
     let explanation =
-        codepack_engine::explain::explain_file(&root, &config, std::path::Path::new(&file))
+        homedeck_engine::explain::explain_file(&root, &config, std::path::Path::new(&file))
             .map_err(CommandError::new)?;
     Ok(FileExplanation {
         file: explanation.file,
@@ -196,7 +196,7 @@ pub fn explain_file(
         group: explanation.group,
         severity: explanation.severity,
         size: explanation.size,
-        size_human: explanation.size.map(codepack_tokens::format_bytes),
+        size_human: explanation.size.map(homedeck_tokens::format_bytes),
         skipped_directory: explanation.skipped_directory,
         exists_on_disk: explanation.exists_on_disk,
     })
@@ -332,7 +332,7 @@ mod tests {
         let dir = fixture();
         std::fs::write(
             dir.path()
-                .join(codepack_core::config::PROJECT_CONFIG_FILE_NAME),
+                .join(homedeck_core::config::PROJECT_CONFIG_FILE_NAME),
             "safe_export_mode = \"full\"\nexport_profile = \"minimal\"\n",
         )
         .unwrap();
@@ -356,7 +356,7 @@ mod tests {
         let dir = fixture();
         std::fs::write(
             dir.path()
-                .join(codepack_core::config::PROJECT_CONFIG_FILE_NAME),
+                .join(homedeck_core::config::PROJECT_CONFIG_FILE_NAME),
             "safe_moed = \"full\"\n",
         )
         .unwrap();
@@ -365,7 +365,7 @@ mod tests {
         assert!(
             error
                 .message
-                .contains(codepack_core::config::PROJECT_CONFIG_FILE_NAME),
+                .contains(homedeck_core::config::PROJECT_CONFIG_FILE_NAME),
             "the message must name the file: {}",
             error.message
         );
@@ -405,13 +405,13 @@ mod tests {
         assert!(!answer.exists_on_disk);
     }
 
-    /// The point of moving the verdict into the engine: the app and `codepack explain`
+    /// The point of moving the verdict into the engine: the app and `homedeck explain`
     /// answer from one implementation, so they cannot drift apart.
     #[test]
     fn the_app_and_the_engine_give_the_same_verdict() {
         let dir = fixture();
         let config = Config::default();
-        let engine = codepack_engine::explain::explain_file(
+        let engine = homedeck_engine::explain::explain_file(
             dir.path(),
             &config,
             std::path::Path::new("src/main.rs"),

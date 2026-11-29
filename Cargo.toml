@@ -1,10 +1,10 @@
 [workspace]
 resolver = "2"
 members = ["crates/*", "apps/desktop/src-tauri"]
-# `codepack-ai-api` — stage S13's API path — used to be excluded here (Q41, 2026-09-06),
+# `homedeck-ai-api` — stage S13's API path — used to be excluded here (Q41, 2026-09-06),
 # because it carried `ureq` and `keyring` for code no user could reach, and a member is
 # compiled on every platform whether or not a binary reaches it. Owner decision 2026-09-12
-# finished the stage instead: the path now has a command (`codepack ask`) and a screen, so
+# finished the stage instead: the path now has a command (`homedeck ask`) and a screen, so
 # the crate is in the product, gated like every other member, and the cost it was excluded
 # to avoid is a cost the feature actually buys something with. Invariant I1's one named
 # exception is back, and `network isolation` enforces that it is the only one.
@@ -13,7 +13,7 @@ members = ["crates/*", "apps/desktop/src-tauri"]
 version = "2.2.0"
 edition = "2024"
 rust-version = "1.90"
-repository = "https://github.com/dimbo1324/codepack"
+repository = "https://github.com/dimbo1324/homedeck"
 license = "MIT OR Apache-2.0"
 publish = false
 
@@ -21,8 +21,8 @@ publish = false
 # Every dependency here must be justified by the stage that needs it (see the
 # `**Status.**` line under that stage in docs/__arch__/ROADMAP.md for the justification).
 [workspace.dependencies]
-# S1 (codepack-core): Config and domain types need JSON round-trip and, later,
-# consumption by codepack-reports/-storage/the UI without re-deriving.
+# S1 (homedeck-core): Config and domain types need JSON round-trip and, later,
+# consumption by homedeck-reports/-storage/the UI without re-deriving.
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 # S1: mandated by .ai/project/12-domain-rules.md for library error types.
@@ -32,20 +32,20 @@ crossbeam-channel = "0.5"
 # S1 (dev-dependency only): hermetic config load/save tests that never touch the
 # developer's real OS config directory.
 tempfile = "3.27"
-# S2 (codepack-scanner): the first internal path dependency between crates/*.
-codepack-core = { path = "crates/codepack-core" }
+# S2 (homedeck-scanner): the first internal path dependency between crates/*.
+homedeck-core = { path = "crates/homedeck-core" }
 # S2: directory traversal with symlink-detection support (invariant I7).
 walkdir = "2.5"
 # S2: parallelizes the per-file classification pass after the walk collects
 # candidates (ROADMAP §2 calls this out explicitly for S2).
 rayon = "1.10"
 # S2: backs a hand-rolled fnmatch.translate-equivalent matcher for .exportignore
-# (ignore/globset rejected — see crates/codepack-scanner/src/ignore/pattern.rs).
+# (ignore/globset rejected — see crates/homedeck-scanner/src/ignore/pattern.rs).
 regex = "1.11"
-# S3 (codepack-security): literal-set prefilter before the regex/entropy pass, named
+# S3 (homedeck-security): literal-set prefilter before the regex/entropy pass, named
 # explicitly in BLUEPRINT §E.6 for this crate. Small, maintained (same author as regex).
 aho-corasick = "1.1"
-# S4 (codepack-diff): git_ref/uncommitted diff modes need read-only, local-only Git
+# S4 (homedeck-diff): git_ref/uncommitted diff modes need read-only, local-only Git
 # access. `default-features = false` plus `vendored-libgit2` deliberately excludes the
 # `https`/`ssh`/`cred` features — those exist only for remote git operations
 # (fetch/clone/push), which this crate must never perform (invariant I1).
@@ -57,20 +57,20 @@ git2 = { version = "0.21", default-features = false, features = ["vendored-libgi
 # content (with a header prefix) rather than raw bytes, and would silently diverge from
 # legacy's `hashlib.sha256()` computed over the same file's raw bytes.
 sha2 = "0.10"
-# S5 (codepack-storage): history/snapshots/findings persistence needs transactions,
+# S5 (homedeck-storage): history/snapshots/findings persistence needs transactions,
 # indexes, and WAL-mode concurrent access (BLUEPRINT §D). `bundled` statically compiles
 # SQLite via the `cc` crate at build time, mirroring S4's `git2`/`vendored-libgit2`
 # precedent — no system libsqlite3/pkg-config required on any of the three CI OSes.
 rusqlite = { version = "0.43", features = ["bundled"] }
-# S7 (codepack-reports): the report runner consumes S2/S3/S4/S6's already-computed
+# S7 (homedeck-reports): the report runner consumes S2/S3/S4/S6's already-computed
 # types directly (`ExportPlan`/`PlannedFile`, `ScanResult`, `DiffSelection`,
 # `format_bytes`/token estimates) rather than re-deriving them — registered here
-# following the same one-path-dependency-per-line convention as `codepack-core` above.
-codepack-scanner = { path = "crates/codepack-scanner" }
-codepack-security = { path = "crates/codepack-security" }
-codepack-diff = { path = "crates/codepack-diff" }
-codepack-tokens = { path = "crates/codepack-tokens" }
-# S8 (codepack-archive): building the final ZIP/split-set output (BLUEPRINT §A.8).
+# following the same one-path-dependency-per-line convention as `homedeck-core` above.
+homedeck-scanner = { path = "crates/homedeck-scanner" }
+homedeck-security = { path = "crates/homedeck-security" }
+homedeck-diff = { path = "crates/homedeck-diff" }
+homedeck-tokens = { path = "crates/homedeck-tokens" }
+# S8 (homedeck-archive): building the final ZIP/split-set output (BLUEPRINT §A.8).
 # `default-features = false` plus `deflate-flate2-zlib-rs` keeps ZIP_DEFLATED support
 # at a specific compression level without pulling in encryption (`aes-crypto`), other
 # compression codecs (`bzip2`, `zstd`, `lzma`), or the `zopfli` high-ratio encoder the
@@ -85,27 +85,27 @@ zip = { version = "9.9", default-features = false, features = ["deflate-flate2-z
 # keeps the LZMA2 encoder while leaving out AES encryption, bzip2, PPMd and the `util`
 # convenience layer: this crate writes one archive, at one setting, with no password.
 sevenz-rust2 = { version = "0.21", default-features = false, features = ["compress"] }
-# Reading `.rar` bundles: codepack-archive verifies the RAR 5 header and member
+# Reading `.rar` bundles: homedeck-archive verifies the RAR 5 header and member
 # checksums itself. No new crate in the graph (zip and sevenz-rust2 already use it).
 crc32fast = "1.5"
-# S9 (codepack-engine): the orchestrator's analytics step (6) assembles and runs the
+# S9 (homedeck-engine): the orchestrator's analytics step (6) assembles and runs the
 # full report catalog and writes PROJECT_PROFILE.json/REPORT_PLUGINS.json over the
-# already-shipped, reviewed codepack-reports crate, rather than re-deriving any of it.
-codepack-reports = { path = "crates/codepack-reports" }
-# S9 (codepack-engine): the text-dump step's 6-encoding fallback chain
+# already-shipped, reviewed homedeck-reports crate, rather than re-deriving any of it.
+homedeck-reports = { path = "crates/homedeck-reports" }
+# S9 (homedeck-engine): the text-dump step's 6-encoding fallback chain
 # (utf-8/utf-8-sig/cp1251/cp866/utf-16/latin-1) needs total (never-failing) codecs for
 # cp1251/cp866/utf-16 — MIT/Apache-2.0, no copyleft, maintained by the WHATWG/Mozilla
 # encoding working group.
 encoding_rs = "0.8"
-# S9 (codepack-engine): step 8's final archiving reuses the already-shipped, reviewed
-# codepack-archive crate (BLUEPRINT §A.8) rather than re-deriving ZIP/split logic in
+# S9 (homedeck-engine): step 8's final archiving reuses the already-shipped, reviewed
+# homedeck-archive crate (BLUEPRINT §A.8) rather than re-deriving ZIP/split logic in
 # the orchestrator itself.
-codepack-archive = { path = "crates/codepack-archive" }
-# S9 (codepack-engine): persists each export run's history/snapshot/findings via the
-# already-shipped, reviewed codepack-storage crate (BLUEPRINT §D) — the orchestrator is
+homedeck-archive = { path = "crates/homedeck-archive" }
+# S9 (homedeck-engine): persists each export run's history/snapshot/findings via the
+# already-shipped, reviewed homedeck-storage crate (BLUEPRINT §D) — the orchestrator is
 # this crate's first real caller.
-codepack-storage = { path = "crates/codepack-storage" }
-# S10 (codepack-cli): argument parsing for the headless binary, named in ROADMAP §3.
+homedeck-storage = { path = "crates/homedeck-storage" }
+# S10 (homedeck-cli): argument parsing for the headless binary, named in ROADMAP §3.
 # `derive` only — no `color`/`suggestions`/`wrap_help`, which pull in terminal and
 # fuzzy-matching machinery a CI-facing tool does not need and which would make output
 # depend on whether stdout is a TTY.
@@ -115,15 +115,15 @@ clap_complete = "4.5"
 # the standard, single-purpose way to generate one from the same `clap::Command` the
 # help text already comes from — maintained by the same project as `clap_complete`
 # above, which this crate already depends on for the identical shape of problem
-# (`codepack completions <shell>`). Its own dependency footprint is `clap_builder` and
+# (`homedeck completions <shell>`). Its own dependency footprint is `clap_builder` and
 # `roff`, nothing a CI-facing binary was not already linking or would object to.
 clap_mangen = "0.2"
-# S10: `.codepack.toml`, the versioned per-project configuration (BLUEPRINT §B.7,
+# S10: `.homedeck.toml`, the versioned per-project configuration (BLUEPRINT §B.7,
 # decision Q6). TOML rather than JSON because this file is written by hand, by humans,
 # and lives in the user's repository next to their other tool configuration.
 toml = "0.9"
-# S10 (codepack-cli): the orchestrator this binary is a front end for.
-codepack-engine = { path = "crates/codepack-engine" }
+# S10 (homedeck-cli): the orchestrator this binary is a front end for.
+homedeck-engine = { path = "crates/homedeck-engine" }
 # S11 (apps/desktop/src-tauri): the desktop shell. Tauri rather than Electron because it
 # uses the OS webview instead of bundling Chromium (BLUEPRINT §C.1), which is the whole
 # reason the rewrite targets it. `tray-icon` is the only non-default feature enabled —
@@ -143,7 +143,7 @@ tauri-plugin-opener = "2"
 # platform code that this plugin, maintained alongside Tauri itself, already owns.
 tauri-plugin-single-instance = "2"
 # Desktop shell, Unix only: turns SIGTERM/SIGINT/SIGHUP into the ordinary exit path, so
-# a pause codepack placed on another process is lifted when the session ends or the
+# a pause homedeck placed on another process is lifted when the session ends or the
 # terminal that started the app closes. The safe wrapper over `signal-hook-registry`,
 # already in the graph; it keeps the handler's `unsafe` out of our code.
 signal-hook = "0.4"
@@ -152,13 +152,13 @@ signal-hook = "0.4"
 notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
 # S13, the offline half: the handoff to a coding agent already on this machine. No
 # transport, no credential store, nothing to switch off.
-codepack-ai = { path = "crates/codepack-ai" }
+homedeck-ai = { path = "crates/homedeck-ai" }
 # S13, the API half, and **the only crate in this workspace permitted to reach the
 # network** — invariant I1's single named exception, exercised only on an explicit user
 # action. `cargo xtask gate`'s `network isolation` step fails if any other crate declares
 # an HTTP client, and fails if any crate but the two front ends depends on this one.
-codepack-ai-api = { path = "crates/codepack-ai-api" }
-# The two dependencies that make `codepack-ai-api` the exception. They live here rather
+homedeck-ai-api = { path = "crates/homedeck-ai-api" }
+# The two dependencies that make `homedeck-ai-api` the exception. They live here rather
 # than in that crate's own manifest so the decisions are read where every other
 # dependency decision is read — and so `ureq`'s version is pinned in one place.
 #
@@ -203,7 +203,7 @@ codepack-ai-api = { path = "crates/codepack-ai-api" }
 # `_ring` is underscore-prefixed, meaning `ureq` considers it internal. It is taken
 # deliberately: the public `rustls` feature is `rustls-no-provider + _ring +
 # rustls-webpki-roots`, so there is no public route to a crypto provider that does not
-# also drag in the list requirement 2 forbids. `codepack-ai-api`'s own test asserts a
+# also drag in the list requirement 2 forbids. `homedeck-ai-api`'s own test asserts a
 # real handshake still works, so a rename upstream fails loudly rather than at a user.
 ureq = { version = "3", default-features = false, features = [
   "rustls-no-provider",
@@ -223,7 +223,7 @@ rustls-native-certs = "0.8"
 # `libsecret-1-dev`. That build cost is what Q41 removed and what owner decision
 # 2026-09-12 accepted back, the feature now being reachable.
 keyring = "4"
-# 2026-07-28 (codepack-sanitize, "Sterile copy" — docs/__arch__/open-questions.md):
+# 2026-07-28 (homedeck-sanitize, "Sterile copy" — docs/__arch__/open-questions.md):
 # real-grammar comment stripping, chosen explicitly over regex by the owner. `tree-sitter`
 # itself and every Batch 1 grammar below are maintained under the `tree-sitter`/
 # `tree-sitter-grammars` GitHub orgs and published MIT — verified against crates.io at
@@ -257,29 +257,29 @@ tree-sitter-make = "1.1"
 # published 2025-01-09, comparable to `tree-sitter-ruby` (2024-11-11) already pinned
 # above; not abandoned by this codebase's own bar for the rest of Batch 1.
 tree-sitter-kotlin-ng = "1.1"
-# codepack-sanitize's own crate, depended on only by codepack-cli (and, in a later task,
-# the desktop shell) — never by codepack-engine (see the decision record for why).
-codepack-sanitize = { path = "crates/codepack-sanitize" }
+# homedeck-sanitize's own crate, depended on only by homedeck-cli (and, in a later task,
+# the desktop shell) — never by homedeck-engine (see the decision record for why).
+homedeck-sanitize = { path = "crates/homedeck-sanitize" }
 # 2026-11-28 (desktop module 2): process, port, volume and autostart inspection, and
 # guarded process actions. Its own crate because it is the one place in the workspace
 # allowed `unsafe` (owner instruction 2026-11-28: the OS's own interfaces, not
 # `sysinfo`/`netstat2`/`listeners`/`procfs`).
-codepack-system = { path = "crates/codepack-system" }
+homedeck-system = { path = "crates/homedeck-system" }
 # 2026-11-29 (desktop module "Disk"): read-only disk usage and reclaimable-directory
-# detection. Its own crate rather than part of codepack-scanner, whose ignore rules and
+# detection. Its own crate rather than part of homedeck-scanner, whose ignore rules and
 # export plan decide what goes into a bundle; this one counts everything and plans
 # nothing. Adds no external dependency.
-codepack-disk = { path = "crates/codepack-disk" }
+homedeck-disk = { path = "crates/homedeck-disk" }
 # 2026-11-29 (desktop module "Environment"): developer tool versions, environment
-# variables masked through codepack-security, and PATH entries. Local only: it runs the
+# variables masked through homedeck-security, and PATH entries. Local only: it runs the
 # tools already installed. Adds no external dependency.
-codepack-environment = { path = "crates/codepack-environment" }
-# codepack-system, Windows only: Toolhelp32, the process, thread, token, window,
+homedeck-environment = { path = "crates/homedeck-environment" }
+# homedeck-system, Windows only: Toolhelp32, the process, thread, token, window,
 # registry and volume calls, and IP Helper's owner-PID TCP/UDP tables. Already in the
 # graph through Tauri and others at this version, so no new crate is downloaded; raw
 # bindings, no runtime of its own.
 windows-sys = "0.61"
-# codepack-system, Linux and macOS: pidfd system calls, signals, `setpriority`,
+# homedeck-system, Linux and macOS: pidfd system calls, signals, `setpriority`,
 # `statvfs`/`getfsstat`, `sysconf`, and libproc's declarations. Already in the graph;
 # bindings only.
 libc = "0.2"

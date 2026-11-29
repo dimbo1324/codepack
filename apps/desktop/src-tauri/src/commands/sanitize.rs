@@ -6,17 +6,17 @@
 //! [`start_sanitize`] therefore mints a run id, registers its cancellation token, spawns
 //! the work on a background thread, and returns immediately.
 //!
-//! Unlike an export, there is no `sanitize:progress` stream. `codepack_sanitize::
+//! Unlike an export, there is no `sanitize:progress` stream. `homedeck_sanitize::
 //! run_sterile_copy` processes every file in one `rayon` sweep and reports no
-//! intermediate progress today (`crates/codepack-sanitize/src/run.rs`), so a progress
+//! intermediate progress today (`crates/homedeck-sanitize/src/run.rs`), so a progress
 //! channel here would be a UI promise the backend cannot keep. `sanitize:finished` is
 //! the only event, carrying either the full report or the (already redacted) error.
 //! Cancellation still works at any moment despite the missing progress feed: the run is
-//! registered in [`AppState::runs`] before the thread starts, and `codepack-sanitize`
+//! registered in [`AppState::runs`] before the thread starts, and `homedeck-sanitize`
 //! checks the same cancellation token both before building its file plan and inside its
 //! per-file loop.
 
-use codepack_sanitize::{FileOutcome, SterileCopyOptions, SterileCopyReport, run_sterile_copy};
+use homedeck_sanitize::{FileOutcome, SterileCopyOptions, SterileCopyReport, run_sterile_copy};
 use tauri::{AppHandle, Emitter, State};
 
 use crate::dto::{
@@ -73,7 +73,7 @@ pub fn start_sanitize(
             safety_mode,
             archive_path: archive,
             archive_format: archive_format
-                .map(|value| codepack_sanitize::ArchiveFormat::from_config_value(&value)),
+                .map(|value| homedeck_sanitize::ArchiveFormat::from_config_value(&value)),
             // The save dialog that produced this path already asked the user whether to
             // replace an existing file.
             overwrite_archive: true,
@@ -143,8 +143,8 @@ fn assemble(options: &SterileCopyOptions, result: &SterileCopyReport) -> Sanitiz
     }
 }
 
-/// Same shape the CLI's `codepack sanitize` renders per file
-/// (`crates/codepack-cli/src/commands/sanitize.rs`), reused rather than reinvented so
+/// Same shape the CLI's `homedeck sanitize` renders per file
+/// (`crates/homedeck-cli/src/commands/sanitize.rs`), reused rather than reinvented so
 /// the two front ends describe the same outcome the same way.
 fn detail_of(outcome: &FileOutcome) -> Option<String> {
     match outcome {
@@ -171,14 +171,14 @@ mod tests {
             archive_path: None,
             archive_format: None,
             overwrite_archive: false,
-            cancellation: codepack_core::CancellationToken::new(),
+            cancellation: homedeck_core::CancellationToken::new(),
         }
     }
 
     #[test]
     fn an_archive_reaches_the_frontend_with_its_byte_size_unformatted() {
         // The frontend formats bytes itself (`util/format.ts` mirrors
-        // `codepack_tokens::format_bytes`), so this layer must hand over the number —
+        // `homedeck_tokens::format_bytes`), so this layer must hand over the number —
         // invariant I4: byte-based reporting is preserved, never replaced.
         let source = tempfile::tempdir().unwrap();
         let destination = tempfile::tempdir().unwrap();
@@ -189,10 +189,10 @@ mod tests {
 
         let result = SterileCopyReport {
             per_file: Vec::new(),
-            summary: codepack_sanitize::SterileCopySummary::default(),
-            archive: Some(codepack_sanitize::SterileCopyArchive {
+            summary: homedeck_sanitize::SterileCopySummary::default(),
+            archive: Some(homedeck_sanitize::SterileCopyArchive {
                 path: std::path::PathBuf::from("C:\\out\\sterile.7z"),
-                format: codepack_sanitize::ArchiveFormat::SevenZip,
+                format: homedeck_sanitize::ArchiveFormat::SevenZip,
                 file_count: 12,
                 bytes: 4096,
             }),
@@ -228,7 +228,7 @@ mod tests {
                 FileOutcome::SkippedSensitiveOrRedacted,
             ),
         ];
-        let summary = codepack_sanitize::SterileCopySummary::from_outcomes(
+        let summary = homedeck_sanitize::SterileCopySummary::from_outcomes(
             per_file.iter().map(|(_, outcome)| outcome),
         );
         let result = SterileCopyReport {

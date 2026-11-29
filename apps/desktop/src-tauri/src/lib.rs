@@ -1,15 +1,15 @@
-//! The codepack desktop shell.
+//! The homedeck desktop shell.
 //!
 //! ## What this crate is, and is not
 //!
-//! It is a **front end**, the second one after `codepack-cli`. Every decision about what
+//! It is a **front end**, the second one after `homedeck-cli`. Every decision about what
 //! an export means — which files, which safe mode, what a preset sets — lives in the
-//! domain crates and is reached through `codepack-engine`. This crate resolves inputs,
+//! domain crates and is reached through `homedeck-engine`. This crate resolves inputs,
 //! calls that, and shapes the answer for a webview. When the GUI and the CLI are asked
 //! the same question they run the same code, which is the only way they stay honest with
 //! each other.
 //!
-//! It is deliberately *not* built on top of `codepack-cli`: BLUEPRINT §C.2 puts the
+//! It is deliberately *not* built on top of `homedeck-cli`: BLUEPRINT §C.2 puts the
 //! Tauri shell and the CLI side by side over the engine, not in a chain. Shelling out to
 //! a binary to render a tree would mean parsing text this process could have had as a
 //! struct, and would make the GUI depend on the CLI's output format staying stable.
@@ -60,8 +60,8 @@ pub fn run() {
     // is otherwise completely silent (audit 2026-09-07, G-1). Best-effort, matching
     // `commands::open_log_sink` — a missing home directory must not stop the app from
     // starting, only leave this one diagnostic path unavailable.
-    if let Ok(app_paths) = codepack_core::AppPaths::resolve() {
-        codepack_engine::install_panic_hook(app_paths.log_dir());
+    if let Ok(app_paths) = homedeck_core::AppPaths::resolve() {
+        homedeck_engine::install_panic_hook(app_paths.log_dir());
         // Audit 2026-09-07, S-9: the extracted-bundle cache gets the same "clean up once
         // at startup" treatment as the panic hook's own directory resolution — a fixed,
         // reproducible cache, not user data, so a sweep failure here must not stop the
@@ -90,7 +90,7 @@ pub fn run() {
             // by. `eprintln!` rather than a real log sink: until G-1 gives this crate
             // somewhere to write, stderr is what "not yet dropped on the floor" means.
             if let Err(error) = tray::install_tray(app.handle()) {
-                eprintln!("codepack: tray icon was not created: {error}");
+                eprintln!("homedeck: tray icon was not created: {error}");
             }
 
             // A configured window size is an intent, not a measurement of the screen it
@@ -110,12 +110,12 @@ pub fn run() {
                     let _still_suspended = processes.recover_after_restart();
                 });
             if let Err(error) = recovery {
-                eprintln!("codepack: paused processes were not looked for: {error}");
+                eprintln!("homedeck: paused processes were not looked for: {error}");
             }
 
             #[cfg(unix)]
             if let Err(error) = signals::install(app.handle()) {
-                eprintln!("codepack: SIGTERM, SIGINT and SIGHUP are not handled: {error}");
+                eprintln!("homedeck: SIGTERM, SIGINT and SIGHUP are not handled: {error}");
             }
             Ok(())
         })

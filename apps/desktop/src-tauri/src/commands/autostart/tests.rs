@@ -62,6 +62,6 @@ fn the_other_fields_pass_through_with_the_contract_names() {
 fn the_real_listing_comes_back_redacted_and_is_a_fixed_point() {
     // Redacting twice changes nothing, so what the command returns holds nothing the
     // redactor would still object to.
-    let first = redacted(codepack_system::list_autostart().unwrap());
+    let first = redacted(homedeck_system::list_autostart().unwrap());
     assert_eq!(redacted(first.clone()), first);
 }
