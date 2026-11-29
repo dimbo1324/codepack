@@ -479,6 +479,10 @@ assigns, one task at a time, each reviewed before the next. Their definitions ar
 structure. The lead merges and runs the full gate; nothing is pushed or released until
 the owner has tested the Windows build by hand.
 
+Owner, later the same day, for the fixes from the manual test: «для реализации можно
+задействовать не два, а пять мультиагентов» — three more definitions
+(`homedeck-senior-gamma`, `-delta`, `-epsilon`), the same model and effort.
+
 ### 2026-11-29 — Every recommendation below is accepted; licence `MIT OR Apache-2.0`
 
 Owner answer, 2026-11-29: «Принять все (рекомендую)». Each open question is resolved
