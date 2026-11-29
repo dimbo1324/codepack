@@ -1,0 +1,213 @@
+//! The webview contract as the webview sees it: command names, JavaScript argument
+//! spellings, rejection shapes and events, through Tauri's own IPC on its mock runtime.
+//!
+//! Only calls that neither write nor read the user's own settings, history or activity
+//! log are made here.
+
+use std::sync::mpsc::{Receiver, channel};
+use std::time::Duration;
+
+use codepack_core::config::Config;
+use codepack_desktop::commands::process::{ProcessControl, ResumePolicy};
+use codepack_desktop::commands::{autostart, disk, process, single_file, system};
+use codepack_desktop::state::AppState;
+use serde_json::{Value, json};
+use tauri::ipc::{CallbackFn, InvokeBody};
+use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder, mock_context};
+use tauri::webview::InvokeRequest;
+use tauri::{App, Listener, WebviewWindow, WebviewWindowBuilder};
+
+const PATIENCE: Duration = Duration::from_secs(30);
+const LOCAL_ORIGIN: &str = if cfg!(any(windows, target_os = "android")) {
+    "http://tauri.localhost"
+} else {
+    "tauri://localhost"
+};
+
+fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>) {
+    let state = AppState {
+        // No activity log: a refused action would otherwise be written to the real one.
+        processes: std::sync::Arc::new(ProcessControl::new(ResumePolicy::of_host(), || None)),
+        ..AppState::default()
+    };
+    let app = mock_builder()
+        .manage(state)
+        .invoke_handler(tauri::generate_handler![
+            system::system_snapshot,
+            system::list_processes,
+            system::list_ports,
+            system::open_local_port,
+            process::process_action,
+            process::kill_process_tree,
+            process::process_is_running,
+            process::managed_processes,
+            autostart::list_autostart,
+            disk::list_volumes,
+            disk::start_disk_scan,
+            disk::cancel_disk_scan,
+            single_file::plan_single_file,
+            single_file::copy_single_file,
+            single_file::start_single_file_export,
+            single_file::cancel_single_file_export,
+        ])
+        .build(mock_context(tauri::test::noop_assets()))
+        .unwrap();
+    let window = WebviewWindowBuilder::new(&app, "main", Default::default())
+        .build()
+        .unwrap();
+    (app, window)
+}
+
+fn invoke(window: &WebviewWindow<MockRuntime>, command: &str, args: Value) -> Result<Value, Value> {
+    get_ipc_response(
+        window,
+        InvokeRequest {
+            cmd: command.to_string(),
+            callback: CallbackFn(0),
+            error: CallbackFn(1),
+            url: LOCAL_ORIGIN.parse().unwrap(),
+            body: InvokeBody::Json(args),
+            headers: Default::default(),
+            invoke_key: INVOKE_KEY.to_string(),
+        },
+    )
+    .map(|body| body.deserialize::<Value>().unwrap())
+}
+
+fn ok(window: &WebviewWindow<MockRuntime>, command: &str, args: Value) -> Value {
+    invoke(window, command, args).unwrap_or_else(|error| panic!("{command}: {error}"))
+}
+
+fn events(app: &App<MockRuntime>, name: &str) -> Receiver<Value> {
+    let (sender, receiver) = channel();
+    app.listen_any(name, move |event| {
+        let _ = sender.send(serde_json::from_str(event.payload()).unwrap());
+    });
+    receiver
+}
+
+#[test]
+fn the_read_commands_answer_under_their_contract_names() {
+    let (_app, window) = app();
+
+    let snapshot = ok(&window, "system_snapshot", json!({}));
+    assert!(snapshot["processes"].is_array() && snapshot["ports"].is_array());
+    assert!(snapshot["logical_cpus"].is_u64());
+    let processes = ok(&window, "list_processes", json!({}));
+    assert!(processes[0].get("cpu_percent").is_some());
+    assert!(ok(&window, "list_ports", json!({})).is_array());
+    assert_eq!(ok(&window, "managed_processes", json!({})), json!([]));
+    assert!(ok(&window, "list_autostart", json!({})).is_array());
+    assert!(ok(&window, "list_volumes", json!({}))[0]["mount_point"].is_string());
+}
+
+#[test]
+fn process_commands_take_camel_case_identities_and_reject_with_a_code() {
+    let (_app, window) = app();
+    let own = std::process::id();
+    let started = ok(&window, "list_processes", json!({}))
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|process| process["pid"] == own)
+        .and_then(|process| process["started_at_ms"].as_u64())
+        .expect("this process is listed with its start time");
+
+    let running = ok(
+        &window,
+        "process_is_running",
+        json!({ "pid": own, "startedAtMs": started }),
+    );
+    assert_eq!(running, json!(true));
+
+    // This process is codepack's own here, so both are refused before anything happens.
+    for (command, args) in [
+        (
+            "process_action",
+            json!({ "pid": own, "startedAtMs": started, "action": "suspend" }),
+        ),
+        (
+            "kill_process_tree",
+            json!({ "pid": own, "startedAtMs": started }),
+        ),
+    ] {
+        let error = invoke(&window, command, args).unwrap_err();
+        assert_eq!(error["code"], "protected", "{command}: {error}");
+        assert!(error["message"].is_string());
+        assert_eq!(error.as_object().unwrap().len(), 2);
+    }
+    let stale = invoke(
+        &window,
+        "process_action",
+        json!({ "pid": own, "startedAtMs": started + 1, "action": "lower_priority" }),
+    )
+    .unwrap_err();
+    assert_eq!(stale["code"], "identity_changed", "{stale}");
+}
+
+#[test]
+fn a_port_outside_the_range_is_rejected_with_a_message() {
+    let (_app, window) = app();
+    let error = invoke(&window, "open_local_port", json!({ "port": 0 })).unwrap_err();
+    assert!(error["message"].as_str().unwrap().contains("port number"));
+}
+
+#[test]
+fn a_disk_scan_returns_its_id_and_reports_through_events() {
+    let (app, window) = app();
+    let finished = events(&app, "disk:finished");
+    let progress = events(&app, "disk:progress");
+    let folder = tempfile::tempdir().unwrap();
+    std::fs::write(folder.path().join("a.txt"), "abc").unwrap();
+
+    let run_id = ok(&window, "start_disk_scan", json!({ "root": folder.path() }));
+
+    let payload = finished.recv_timeout(PATIENCE).unwrap();
+    assert_eq!(payload["run_id"], run_id);
+    assert_eq!(payload["ok"], true);
+    assert_eq!(payload["report"]["total_bytes"], 3);
+    assert_eq!(progress.recv_timeout(PATIENCE).unwrap()["files_seen"], 1);
+    ok(&window, "cancel_disk_scan", json!({ "runId": run_id }));
+}
+
+#[test]
+fn the_single_file_commands_take_the_request_object() {
+    let (_app, window) = app();
+    let project = tempfile::tempdir().unwrap();
+    std::fs::write(project.path().join("main.rs"), "fn main() {}\n").unwrap();
+    let request = json!({
+        "projectRoot": project.path(),
+        "config": Config::default(),
+        "options": {
+            "format": "md",
+            "path_style": "relative",
+            "safety_mode": "safe",
+            "include_tree": false,
+            "split_max_tokens": null,
+            "scope": "all",
+            "file_overrides": {}
+        }
+    });
+
+    let plan = ok(&window, "plan_single_file", request.clone());
+    assert_eq!(plan["files"][0]["relative_path"], "main.rs");
+    assert_eq!(plan["parts"], 1);
+    let copied = ok(&window, "copy_single_file", request.clone());
+    assert!(copied["text"].as_str().unwrap().contains("fn main() {}"));
+    assert_eq!(copied["bytes"], plan["total_bytes"]);
+
+    // A refused destination shows the arguments arrived, without starting a run (which
+    // would write the real activity log).
+    let mut start = request;
+    start["outputPath"] = json!("relative.md");
+    let error = invoke(&window, "start_single_file_export", start).unwrap_err();
+    assert!(
+        error["message"].as_str().unwrap().contains("absolute"),
+        "{error}"
+    );
+    ok(
+        &window,
+        "cancel_single_file_export",
+        json!({ "runId": "run-unknown" }),
+    );
+}

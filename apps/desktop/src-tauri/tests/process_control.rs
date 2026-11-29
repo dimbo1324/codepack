@@ -1,0 +1,402 @@
+//! The shell's process control against the real operating system. Every process acted on
+//! here was spawned by the test acting on it, and the activity log is a temporary one.
+
+mod support;
+
+use std::path::Path;
+use std::sync::Arc;
+
+use codepack_desktop::commands::process::{
+    ALREADY_SUSPENDED, ManagedProcess, NOT_SUSPENDED, ProcessControl, ResumePolicy,
+};
+use codepack_desktop::shutdown;
+use codepack_desktop::state::AppState;
+use codepack_engine::LogSink;
+use codepack_system::{ProcessAction, ProcessIdentity, is_running};
+use support::{Helpers, act_directly, entry, eventually, identity_of};
+
+const ACTIONS: [ProcessAction; 6] = [
+    ProcessAction::LowerPriority,
+    ProcessAction::RestorePriority,
+    ProcessAction::Suspend,
+    ProcessAction::Resume,
+    ProcessAction::RequestClose,
+    ProcessAction::Kill,
+];
+
+#[test]
+fn helper_process() {
+    support::run_helper_if_asked();
+}
+
+struct Fixture {
+    control: ProcessControl,
+    log: tempfile::TempDir,
+}
+
+fn control_logging_to(directory: &Path, policy: ResumePolicy) -> ProcessControl {
+    let directory = directory.to_path_buf();
+    ProcessControl::new(policy, move || LogSink::open(&directory, 1, 7, 10).ok())
+}
+
+fn fixture(policy: ResumePolicy) -> Fixture {
+    let log = tempfile::tempdir().unwrap();
+    Fixture {
+        control: control_logging_to(log.path(), policy),
+        log,
+    }
+}
+
+fn log_text(directory: &Path) -> String {
+    std::fs::read_dir(directory)
+        .unwrap()
+        .map(|file| std::fs::read_to_string(file.unwrap().path()).unwrap())
+        .collect()
+}
+
+fn managed(identity: ProcessIdentity, suspended: bool, lowered: bool) -> ManagedProcess {
+    ManagedProcess {
+        pid: identity.pid,
+        started_at_ms: identity.started_at_ms,
+        suspended,
+        lowered,
+    }
+}
+
+fn code(control: &ProcessControl, identity: ProcessIdentity, action: ProcessAction) -> String {
+    match control.perform(identity, action) {
+        Ok(report) => panic!("{report:?} must have been refused"),
+        Err(error) => error.code,
+    }
+}
+
+#[test]
+fn closing_the_application_resumes_what_it_paused_and_pauses_nothing_more() {
+    let log = tempfile::tempdir().unwrap();
+    let state = AppState {
+        processes: Arc::new(control_logging_to(log.path(), ResumePolicy::of_host())),
+        ..AppState::default()
+    };
+    let (mut helpers, identity) = Helpers::detached("tick");
+    helpers.wait_for("tick");
+
+    let report = state
+        .processes
+        .perform(identity, ProcessAction::Suspend)
+        .unwrap();
+    assert_eq!(report.pid, identity.pid);
+    assert_eq!(report.action, ProcessAction::Suspend);
+    assert!(report.name.starts_with("process_control"), "{report:?}");
+    helpers.assert_frozen();
+    assert_eq!(state.processes.managed(), [managed(identity, true, false)]);
+
+    // What the window being destroyed, the tray's Quit and `RunEvent::Exit` each call.
+    shutdown::release(&state);
+
+    helpers.assert_ticking();
+    assert!(state.processes.managed().is_empty());
+    assert_eq!(
+        code(&state.processes, identity, ProcessAction::Suspend),
+        "os"
+    );
+    helpers.assert_ticking();
+    // The other exit paths fire afterwards.
+    shutdown::release(&state);
+    assert!(state.processes.resume_all_suspended().is_empty());
+
+    let text = log_text(log.path());
+    let pid = identity.pid;
+    for expected in [
+        format!("process suspend: pid {pid}, name \"process_control"),
+        format!("process resume_on_exit: pid {pid}, name \"process_control"),
+    ] {
+        assert!(text.contains(&expected), "{expected}\n{text}");
+    }
+    assert!(text.contains("outcome ok"), "{text}");
+    assert!(text.contains("outcome failed (os:"), "{text}");
+}
+
+#[test]
+fn every_paused_process_is_resumed_on_exit() {
+    let fixture = fixture(ResumePolicy::of_host());
+    let (mut first, first_identity) = Helpers::detached("tick");
+    let (mut second, second_identity) = Helpers::detached("tick");
+    for identity in [first_identity, second_identity] {
+        fixture
+            .control
+            .perform(identity, ProcessAction::Suspend)
+            .unwrap();
+    }
+    first.assert_frozen();
+    second.assert_frozen();
+
+    assert!(fixture.control.resume_all_suspended().is_empty());
+
+    first.assert_ticking();
+    second.assert_ticking();
+}
+
+#[test]
+fn a_protected_process_is_refused_and_left_alone() {
+    let fixture = fixture(ResumePolicy::of_host());
+    // A direct child of this process is part of "codepack's own" family.
+    let (_helpers, mut child) = Helpers::direct_child("sleep");
+    let identity = identity_of(&entry(child.id()).unwrap());
+
+    for action in ACTIONS {
+        assert_eq!(
+            code(&fixture.control, identity, action),
+            "protected",
+            "{action:?}"
+        );
+    }
+    let tree = fixture.control.kill_tree(identity).unwrap_err();
+    assert_eq!(tree.code, "protected");
+    assert!(child.try_wait().unwrap().is_none(), "the child was touched");
+    assert!(fixture.control.managed().is_empty());
+    let text = log_text(fixture.log.path());
+    assert!(text.contains("process kill_tree:"), "{text}");
+    assert!(text.contains("outcome failed (protected:"), "{text}");
+
+    child.kill().unwrap();
+    child.wait().unwrap();
+}
+
+#[test]
+fn a_wrong_start_time_is_refused_as_a_changed_identity() {
+    let fixture = fixture(ResumePolicy::of_host());
+    let (mut helpers, identity) = Helpers::detached("tick");
+    let stale = ProcessIdentity {
+        started_at_ms: identity.started_at_ms + 1,
+        ..identity
+    };
+
+    for action in ACTIONS {
+        assert_eq!(
+            code(&fixture.control, stale, action),
+            "identity_changed",
+            "{action:?}"
+        );
+    }
+    let tree = fixture.control.kill_tree(stale).unwrap_err();
+    assert_eq!(tree.code, "identity_changed");
+    assert!(fixture.control.managed().is_empty());
+    helpers.assert_ticking();
+}
+
+#[test]
+fn a_second_pause_is_refused_and_one_resume_is_enough() {
+    let fixture = fixture(ResumePolicy::of_host());
+    let (mut helpers, identity) = Helpers::detached("tick");
+    let control = &fixture.control;
+
+    control.perform(identity, ProcessAction::Suspend).unwrap();
+    assert_eq!(
+        code(control, identity, ProcessAction::Suspend),
+        ALREADY_SUSPENDED
+    );
+    helpers.assert_frozen();
+    control.perform(identity, ProcessAction::Resume).unwrap();
+    helpers.assert_ticking();
+    assert!(control.managed().is_empty());
+
+    // Resumed, it may be paused again.
+    control.perform(identity, ProcessAction::Suspend).unwrap();
+    control.perform(identity, ProcessAction::Resume).unwrap();
+    helpers.assert_ticking();
+}
+
+#[test]
+fn simultaneous_pauses_add_exactly_one_suspension() {
+    let fixture = fixture(ResumePolicy::of_host());
+    let (mut helpers, identity) = Helpers::detached("tick");
+    let control = &fixture.control;
+
+    let outcomes: Vec<Result<(), String>> = std::thread::scope(|scope| {
+        let attempts: Vec<_> = (0..4)
+            .map(|_| {
+                scope.spawn(move || {
+                    control
+                        .perform(identity, ProcessAction::Suspend)
+                        .map(|_| ())
+                        .map_err(|error| error.code)
+                })
+            })
+            .collect();
+        attempts
+            .into_iter()
+            .map(|attempt| attempt.join().unwrap())
+            .collect()
+    });
+
+    assert_eq!(
+        outcomes.iter().filter(|outcome| outcome.is_ok()).count(),
+        1,
+        "{outcomes:?}"
+    );
+    assert!(
+        outcomes
+            .iter()
+            .filter_map(|outcome| outcome.as_ref().err())
+            .all(|code| code == ALREADY_SUSPENDED),
+        "{outcomes:?}"
+    );
+    control.perform(identity, ProcessAction::Resume).unwrap();
+    helpers.assert_ticking();
+}
+
+#[test]
+fn under_the_strict_policy_somebody_elses_pause_is_not_undone() {
+    let fixture = fixture(ResumePolicy::OwnOnly);
+    let (mut helpers, identity) = Helpers::detached("tick");
+    act_directly(identity, ProcessAction::Suspend);
+    helpers.assert_frozen();
+
+    assert_eq!(
+        code(&fixture.control, identity, ProcessAction::Resume),
+        NOT_SUSPENDED
+    );
+    // Neither does the exit cleanup touch it.
+    assert!(fixture.control.resume_all_suspended().is_empty());
+    helpers.assert_frozen();
+
+    act_directly(identity, ProcessAction::Resume);
+    helpers.assert_ticking();
+}
+
+#[cfg(unix)]
+#[test]
+fn under_the_lenient_policy_a_stopped_process_can_be_continued() {
+    let fixture = fixture(ResumePolicy::Any);
+    let (mut helpers, identity) = Helpers::detached("tick");
+    act_directly(identity, ProcessAction::Suspend);
+    helpers.assert_frozen();
+
+    fixture
+        .control
+        .perform(identity, ProcessAction::Resume)
+        .unwrap();
+    helpers.assert_ticking();
+}
+
+#[test]
+fn priority_changes_are_noted_only_when_the_system_accepts_them() {
+    let fixture = fixture(ResumePolicy::of_host());
+    let (_helpers, identity) = Helpers::detached("sleep");
+    let control = &fixture.control;
+
+    control
+        .perform(identity, ProcessAction::LowerPriority)
+        .unwrap();
+    assert_eq!(control.managed(), [managed(identity, false, true)]);
+    control.perform(identity, ProcessAction::Suspend).unwrap();
+    assert_eq!(control.managed(), [managed(identity, true, true)]);
+    control.perform(identity, ProcessAction::Resume).unwrap();
+    assert_eq!(control.managed(), [managed(identity, false, true)]);
+
+    match control.perform(identity, ProcessAction::RestorePriority) {
+        Ok(_) => assert!(control.managed().is_empty()),
+        // Linux and macOS refuse to raise a priority without privilege.
+        Err(error) => {
+            assert_eq!(
+                (cfg!(unix), error.code.as_str()),
+                (true, "access_denied"),
+                "{error}"
+            );
+            assert_eq!(control.managed(), [managed(identity, false, true)]);
+        }
+    }
+}
+
+#[test]
+fn killing_a_paused_process_forgets_it() {
+    let fixture = fixture(ResumePolicy::of_host());
+    let (_helpers, identity) = Helpers::detached("sleep");
+    let control = &fixture.control;
+    control.perform(identity, ProcessAction::Suspend).unwrap();
+
+    control.perform(identity, ProcessAction::Kill).unwrap();
+
+    assert!(control.managed().is_empty());
+    eventually("the process is gone", || !is_running(identity));
+    assert_eq!(code(control, identity, ProcessAction::Kill), "not_found");
+    assert!(control.resume_all_suspended().is_empty());
+}
+
+#[test]
+fn a_paused_process_that_exits_by_other_means_is_forgotten() {
+    let fixture = fixture(ResumePolicy::of_host());
+    let (_first, listed) = Helpers::detached("sleep");
+    let (_second, at_exit) = Helpers::detached("sleep");
+    let control = &fixture.control;
+    for identity in [listed, at_exit] {
+        control.perform(identity, ProcessAction::Suspend).unwrap();
+    }
+
+    act_directly(listed, ProcessAction::Kill);
+    eventually("the first is gone", || !is_running(listed));
+    assert_eq!(control.managed(), [managed(at_exit, true, false)]);
+
+    act_directly(at_exit, ProcessAction::Kill);
+    eventually("the second is gone", || !is_running(at_exit));
+    // Gone is not a failure to resume.
+    assert!(control.resume_all_suspended().is_empty());
+    assert!(control.managed().is_empty());
+}
+
+#[test]
+fn a_tree_is_ended_descendants_first() {
+    let fixture = fixture(ResumePolicy::of_host());
+    let (mut helpers, root) = Helpers::detached("tree");
+    let leaf = helpers.adopt_ready();
+
+    let report = fixture.control.kill_tree(root).unwrap();
+
+    assert_eq!(report.killed.last(), Some(&root.pid), "{report:?}");
+    assert!(report.killed.contains(&leaf.pid), "{report:?}");
+    // A console host the OS adds under a helper may leave on its own.
+    assert!(
+        report.failed.iter().all(|failure| {
+            failure.code == "not_found" && ![root.pid, leaf.pid].contains(&failure.pid)
+        }),
+        "{report:?}"
+    );
+    eventually("the tree is gone", || {
+        !is_running(root) && !is_running(leaf)
+    });
+    let json = serde_json::to_value(&report).unwrap();
+    assert!(json["killed"].is_array() && json["failed"].is_array());
+}
+
+#[test]
+fn a_target_that_cannot_be_ended_is_reported_and_does_not_stop_the_rest() {
+    let fixture = fixture(ResumePolicy::of_host());
+    let (_first_helpers, first) = Helpers::detached("sleep");
+    let (_child_helpers, mut child) = Helpers::direct_child("sleep");
+    let own = identity_of(&entry(child.id()).unwrap());
+    let (_last_helpers, last) = Helpers::detached("sleep");
+    let stale = ProcessIdentity {
+        started_at_ms: first.started_at_ms + 1,
+        ..first
+    };
+
+    let report = fixture.control.kill_all(vec![stale, own, last]);
+
+    assert_eq!(report.killed, [last.pid]);
+    let failures: Vec<(u32, &str)> = report
+        .failed
+        .iter()
+        .map(|failure| (failure.pid, failure.code.as_str()))
+        .collect();
+    assert_eq!(
+        failures,
+        [(first.pid, "identity_changed"), (own.pid, "protected")]
+    );
+    assert!(report.failed.iter().all(|f| !f.message.is_empty()));
+    assert!(is_running(first));
+    assert!(child.try_wait().unwrap().is_none());
+    eventually("the last target is gone", || !is_running(last));
+
+    child.kill().unwrap();
+    child.wait().unwrap();
+}
