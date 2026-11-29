@@ -64,7 +64,7 @@ export function defaultConfig(): Config {
 }
 
 export const APP_INFO: AppInfo = {
-  version: "2.1.0-mock",
+  version: "2.2.0-mock",
   presets: [
     {
       name: "claude",
