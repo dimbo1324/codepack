@@ -5,6 +5,7 @@ import type { Sort } from "@/lib/systemTables";
 
 interface SortHeaderProps<K extends string> {
   label: string;
+  title?: string;
   column: K;
   sort: Sort<K>;
   onSort(column: K): void;
@@ -13,6 +14,7 @@ interface SortHeaderProps<K extends string> {
 
 export function SortHeader<K extends string>({
   label,
+  title,
   column,
   sort,
   onSort,
@@ -24,6 +26,7 @@ export function SortHeader<K extends string>({
     <button
       type="button"
       role="columnheader"
+      title={title}
       aria-sort={active ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}
       onClick={() => onSort(column)}
       className={cn(

@@ -4,12 +4,13 @@ import { useT } from "@/i18n/useT";
 import { MODULES } from "@/modules/registry";
 import { resolveActive, slideIdAt } from "@/modules/resolve";
 import type { ResolvedTheme } from "@/lib/theme";
+import { ProcessActionsHost } from "@/modules/system/ProcessActionsHost";
 import { usePreferences } from "@/store/preferences";
 import { useShell } from "@/store/shell";
 
 import { normalizeIndex } from "./carousel";
 import { Dock } from "./Dock";
-import { isEditableTarget, ownsArrowKeys, resolveHotkey } from "./hotkeys";
+import { isEditableTarget, overlayIsOpen, ownsArrowKeys, resolveHotkey } from "./hotkeys";
 import { MapOverlay } from "./MapOverlay";
 import { Stage } from "./Stage";
 import { TopBar } from "./TopBar";
@@ -56,6 +57,7 @@ export function Workspace({ resolvedTheme }: { resolvedTheme: ResolvedTheme }) {
         focused,
         editable: isEditableTarget(event.target),
         ownsArrows: ownsArrowKeys(event.target),
+        blocked: overlayIsOpen(),
       });
       if (!action) return;
       event.preventDefault();
@@ -124,6 +126,7 @@ export function Workspace({ resolvedTheme }: { resolvedTheme: ResolvedTheme }) {
           onClose={() => setMapOpen(false)}
         />
       )}
+      <ProcessActionsHost />
       {dropTarget && (
         <div className="fade-in pointer-events-none fixed inset-0 z-[60] grid place-items-center bg-[var(--scrim)] p-8">
           <div className="rounded-[var(--radius-lg)] border-2 border-dashed border-accent bg-surface-1 px-10 py-8 text-[length:var(--text-md)] font-medium">

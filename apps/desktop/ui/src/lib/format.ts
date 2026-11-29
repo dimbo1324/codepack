@@ -27,6 +27,18 @@ export function formatCount(value: number, language: Language): string {
   return new Intl.NumberFormat(locale(language)).format(value);
 }
 
+/** A value already on the 0–100 scale, with one decimal. */
+export function formatPercent(value: number, language: Language): string {
+  return new Intl.NumberFormat(locale(language), {
+    style: "percent",
+    maximumFractionDigits: 1,
+  }).format(value / 100);
+}
+
+export function formatRate(bytesPerSecond: number): string {
+  return `${formatBytes(bytesPerSecond)}/s`;
+}
+
 export function formatCompact(value: number, language: Language): string {
   return new Intl.NumberFormat(locale(language), {
     notation: "compact",

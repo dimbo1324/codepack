@@ -1,14 +1,27 @@
 // Sorting, filtering and summarising for the System module's process and port tables.
-import type { PortInfo, PortProtocol, ProcessInfo, SystemSnapshot } from "@/api/types";
+import type { PortInfo, PortProtocol, ProcessSample, SystemSnapshot } from "@/api/types";
 
 export type SortDirection = "asc" | "desc";
 export type ProcessSortKey =
-  "name" | "pid" | "parent_pid" | "memory_bytes" | "threads" | "exe_path";
+  | "name"
+  | "pid"
+  | "parent_pid"
+  | "cpu_percent"
+  | "memory_bytes"
+  | "disk_read_per_sec"
+  | "disk_write_per_sec"
+  | "connections"
+  | "threads"
+  | "exe_path";
 export type PortSortKey = "protocol" | "local_port" | "remote" | "state" | "pid" | "process_name";
 
 export interface Sort<K> {
   key: K;
   direction: SortDirection;
+}
+
+export interface ProcessRow extends ProcessSample {
+  connections: number;
 }
 
 type Comparable = string | number | null;
@@ -25,19 +38,35 @@ function compare(a: Comparable, b: Comparable, direction: SortDirection): number
   return direction === "asc" ? order : -order;
 }
 
-function processValue(process: ProcessInfo, key: ProcessSortKey): Comparable {
-  return process[key];
+/** Sockets with a remote peer, per owning PID. */
+export function countConnections(ports: readonly PortInfo[]): Map<number, number> {
+  const counts = new Map<number, number>();
+  for (const port of ports) {
+    if (port.pid === null || port.remote_address === null || port.state === "LISTEN") continue;
+    counts.set(port.pid, (counts.get(port.pid) ?? 0) + 1);
+  }
+  return counts;
 }
 
-export function sortProcesses(list: readonly ProcessInfo[], sort: Sort<ProcessSortKey>) {
+export function withConnections(
+  processes: readonly ProcessSample[],
+  ports: readonly PortInfo[],
+): ProcessRow[] {
+  const counts = countConnections(ports);
+  return processes.map((process) => ({ ...process, connections: counts.get(process.pid) ?? 0 }));
+}
+
+export function sortProcesses<T extends ProcessSample & { connections?: number }>(
+  list: readonly T[],
+  sort: Sort<ProcessSortKey>,
+): T[] {
   return [...list].sort(
     (a, b) =>
-      compare(processValue(a, sort.key), processValue(b, sort.key), sort.direction) ||
-      a.pid - b.pid,
+      compare(a[sort.key] ?? null, b[sort.key] ?? null, sort.direction) || a.pid - b.pid,
   );
 }
 
-export function filterProcesses(list: readonly ProcessInfo[], query: string): ProcessInfo[] {
+export function filterProcesses<T extends ProcessSample>(list: readonly T[], query: string): T[] {
   const needle = query.trim().toLowerCase();
   if (!needle) return [...list];
   return list.filter(
@@ -55,8 +84,24 @@ export function isListening(port: PortInfo): boolean {
   return port.remote_address === null;
 }
 
+export const DEV_PORT_MIN = 3000;
+export const DEV_PORT_MAX = 9999;
+
+export function isDeveloperPort(port: PortInfo): boolean {
+  return port.local_port >= DEV_PORT_MIN && port.local_port <= DEV_PORT_MAX;
+}
+
+/** The backend opens `http://127.0.0.1:<port>`, so only a TCP listener reachable there is
+ * offered: a loopback or wildcard address. An IPv6-loopback-only socket is not. */
+export function canOpenInBrowser(port: PortInfo): boolean {
+  if (port.protocol !== "tcp" || port.state !== "LISTEN") return false;
+  const address = port.local_address;
+  return address === "0.0.0.0" || address === "::" || address.startsWith("127.");
+}
+
 export interface PortFilter {
   listeningOnly: boolean;
+  developerOnly?: boolean;
   protocol: PortProtocol | "all";
   query: string;
 }
@@ -71,6 +116,7 @@ export function filterPorts(list: readonly PortInfo[], filter: PortFilter): Port
   const needle = filter.query.trim().toLowerCase();
   return list.filter((port) => {
     if (filter.listeningOnly && !isListening(port)) return false;
+    if (filter.developerOnly && !isDeveloperPort(port)) return false;
     if (filter.protocol !== "all" && port.protocol !== filter.protocol) return false;
     if (!needle) return true;
     return (
@@ -104,7 +150,7 @@ export function sortPorts(list: readonly PortInfo[], sort: Sort<PortSortKey>): P
  * backend's own name always wins: it was read at the same instant as the socket. */
 export function joinPortsToProcesses(
   ports: readonly PortInfo[],
-  processes: readonly ProcessInfo[],
+  processes: readonly Pick<ProcessSample, "pid" | "name">[],
 ): PortInfo[] {
   const names = new Map(processes.map((process) => [process.pid, process.name]));
   return ports.map((port) =>
@@ -116,12 +162,24 @@ export function joinPortsToProcesses(
 
 export const TOP_PROCESS_COUNT = 5;
 
+function topBy(
+  processes: readonly ProcessSample[],
+  value: (process: ProcessSample) => number | null,
+  count: number,
+): ProcessSample[] {
+  return processes
+    .filter((process) => (value(process) ?? 0) > 0)
+    .sort((a, b) => (value(b) ?? 0) - (value(a) ?? 0) || a.pid - b.pid)
+    .slice(0, count);
+}
+
 export interface SnapshotSummary {
   processes: number;
   listeningTcp: number;
   established: number;
   udp: number;
-  topByMemory: ProcessInfo[];
+  topByCpu: ProcessSample[];
+  topByMemory: ProcessSample[];
 }
 
 export function summarizeSnapshot(
@@ -136,11 +194,31 @@ export function summarizeSnapshot(
     else if (port.state === "LISTEN") listeningTcp += 1;
     else if (port.state === "ESTABLISHED") established += 1;
   }
-  const topByMemory = snapshot.processes
-    .filter((process) => process.memory_bytes !== null)
-    .sort((a, b) => (b.memory_bytes ?? 0) - (a.memory_bytes ?? 0))
-    .slice(0, top);
-  return { processes: snapshot.processes.length, listeningTcp, established, udp, topByMemory };
+  return {
+    processes: snapshot.processes.length,
+    listeningTcp,
+    established,
+    udp,
+    topByCpu: topBy(snapshot.processes, (process) => process.cpu_percent, top),
+    topByMemory: topBy(snapshot.processes, (process) => process.memory_bytes, top),
+  };
+}
+
+const PERCENT = 100;
+
+/** The whole machine's processor use as the processes add up to it; `null` until at least
+ * one process has been sampled twice. */
+export function totalCpuPercent(processes: readonly ProcessSample[]): number | null {
+  let total: number | null = null;
+  for (const process of processes) {
+    if (process.cpu_percent !== null) total = (total ?? 0) + process.cpu_percent;
+  }
+  return total === null ? null : Math.min(PERCENT, total);
+}
+
+export function usedMemoryBytes(total: number | null, available: number | null): number | null {
+  if (total === null || available === null) return null;
+  return Math.max(0, total - available);
 }
 
 export function toggleSort<K>(current: Sort<K>, key: K, numericKeys: readonly K[]): Sort<K> {

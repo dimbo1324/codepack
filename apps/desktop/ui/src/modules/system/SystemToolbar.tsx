@@ -17,7 +17,7 @@ export function SystemToolbar({ part }: { part: SystemPart }) {
     <div className="flex flex-wrap items-center gap-3">
       <p className="flex items-center gap-1.5 text-[length:var(--text-xs)] text-fg-3">
         <ShieldCheck className="size-3.5 text-accent" aria-hidden />
-        {t("system.readOnly")}
+        {t("system.onlyOnRequest")}
       </p>
       <div className="ml-auto flex flex-wrap items-center gap-3">
         {takenAt !== null && (

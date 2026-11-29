@@ -20,6 +20,8 @@ export interface HotkeyContext {
   editable: boolean;
   /** The event target is a widget that uses the arrow keys itself (a slider, a tablist). */
   ownsArrows: boolean;
+  /** A menu or a dialog is open: no workspace key may move what is underneath it. */
+  blocked?: boolean;
 }
 
 export type HotkeyEvent = Pick<
@@ -37,6 +39,7 @@ export function digitOf(code: string): number | null {
 }
 
 export function resolveHotkey(event: HotkeyEvent, context: HotkeyContext): HotkeyAction | null {
+  if (context.blocked) return null;
   const digit = digitOf(event.code);
 
   if (event.altKey && !event.ctrlKey && !event.metaKey) {
@@ -72,6 +75,10 @@ export function isEditableTarget(target: EventTarget | null): boolean {
   if (target.tagName !== "INPUT") return false;
   const type = (target as HTMLInputElement).type;
   return !["checkbox", "radio", "button", "submit", "range"].includes(type);
+}
+
+export function overlayIsOpen(root: ParentNode = document): boolean {
+  return root.querySelector("[data-overlay]") !== null;
 }
 
 export function ownsArrowKeys(target: EventTarget | null): boolean {

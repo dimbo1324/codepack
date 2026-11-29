@@ -2,32 +2,49 @@ import { X } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { useLanguage, useT } from "@/i18n/useT";
-import { formatBytes, formatCount } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import {
   filterProcesses,
   type ProcessSortKey,
   type Sort,
   sortProcesses,
   toggleSort,
+  withConnections,
 } from "@/lib/systemTables";
 import { focusProcess, useSystem } from "@/store/system";
 import { SearchInput } from "@/ui/controls";
 import { Panel } from "@/ui/layout";
 import { VirtualList } from "@/ui/VirtualList";
 
+import { ManagedStrip } from "./ManagedStrip";
+import { PROCESS_COLUMNS, ProcessRowView } from "./ProcessRowView";
 import { SortHeader } from "./SortHeader";
+import { SystemHeader } from "./SystemHeader";
 import { SystemToolbar } from "./SystemToolbar";
 import { useSystemData } from "./useSystemData";
 
 const ROW_HEIGHT = 30;
-const COLUMNS = "grid-cols-[minmax(140px,1.2fr)_72px_72px_96px_64px_minmax(160px,2fr)]";
-const NUMERIC: ProcessSortKey[] = ["pid", "parent_pid", "memory_bytes", "threads"];
+
+const COLUMNS: ReadonlyArray<{ key: ProcessSortKey; numeric: boolean }> = [
+  { key: "name", numeric: false },
+  { key: "pid", numeric: true },
+  { key: "parent_pid", numeric: true },
+  { key: "cpu_percent", numeric: true },
+  { key: "memory_bytes", numeric: true },
+  { key: "disk_read_per_sec", numeric: true },
+  { key: "disk_write_per_sec", numeric: true },
+  { key: "connections", numeric: true },
+  { key: "threads", numeric: true },
+  { key: "exe_path", numeric: false },
+];
+const NUMERIC = COLUMNS.filter((column) => column.numeric).map((column) => column.key);
 
 export function ProcessesSlide() {
   const t = useT();
   const language = useLanguage();
-  useSystemData("processes");
+  useSystemData("all");
   const processes = useSystem((state) => state.processes);
+  const ports = useSystem((state) => state.ports);
   const focusPid = useSystem((state) => state.focusPid);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort<ProcessSortKey>>({
@@ -38,17 +55,19 @@ export function ProcessesSlide() {
   // A focused PID shows the whole list so the jump target can never be filtered away;
   // typing a search ends the focus.
   const effectiveQuery = focusPid === null ? query : "";
+  const joined = useMemo(() => withConnections(processes, ports), [processes, ports]);
   const rows = useMemo(
-    () => sortProcesses(filterProcesses(processes, effectiveQuery), sort),
-    [processes, effectiveQuery, sort],
+    () => sortProcesses(filterProcesses(joined, effectiveQuery), sort),
+    [joined, effectiveQuery, sort],
   );
   const focusIndex = focusPid === null ? -1 : rows.findIndex((process) => process.pid === focusPid);
   const onSort = (key: ProcessSortKey) => setSort((current) => toggleSort(current, key, NUMERIC));
-  const none = t("common.none");
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
-      <SystemToolbar part="processes" />
+      <SystemToolbar part="all" />
+      <ManagedStrip />
+      <SystemHeader />
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput
           value={effectiveQuery}
@@ -72,46 +91,26 @@ export function ProcessesSlide() {
           })}
         </span>
       </div>
+      <p className="text-[length:var(--text-xs)] text-fg-3">{t("system.network.note")}</p>
       <Panel
-        className="flex min-h-[320px] flex-1 flex-col"
-        bodyClassName="flex min-h-0 flex-1 flex-col gap-0 p-0"
+        className="flex min-h-[320px] flex-1 flex-col overflow-x-auto"
+        bodyClassName="flex min-h-0 min-w-[1000px] flex-1 flex-col gap-0 p-0"
       >
-        <div role="row" className={`data-head ${COLUMNS}`}>
-          <SortHeader label={t("system.column.name")} column="name" sort={sort} onSort={onSort} />
-          <SortHeader
-            label={t("system.column.pid")}
-            column="pid"
-            sort={sort}
-            onSort={onSort}
-            align="right"
-          />
-          <SortHeader
-            label={t("system.column.parent")}
-            column="parent_pid"
-            sort={sort}
-            onSort={onSort}
-            align="right"
-          />
-          <SortHeader
-            label={t("system.column.memory")}
-            column="memory_bytes"
-            sort={sort}
-            onSort={onSort}
-            align="right"
-          />
-          <SortHeader
-            label={t("system.column.threads")}
-            column="threads"
-            sort={sort}
-            onSort={onSort}
-            align="right"
-          />
-          <SortHeader
-            label={t("system.column.path")}
-            column="exe_path"
-            sort={sort}
-            onSort={onSort}
-          />
+        <div role="row" className={`data-head ${PROCESS_COLUMNS}`}>
+          {COLUMNS.map((column) => (
+            <SortHeader
+              key={column.key}
+              label={t(`system.column.${column.key}`)}
+              title={t(`system.column.${column.key}.title`)}
+              column={column.key}
+              sort={sort}
+              onSort={onSort}
+              align={column.numeric ? "right" : "left"}
+            />
+          ))}
+          <span role="columnheader" className="sr-only">
+            {t("system.column.actions")}
+          </span>
         </div>
         {rows.length === 0 ? (
           <p className="p-4 text-[length:var(--text-sm)] text-fg-3">{t("system.empty")}</p>
@@ -125,30 +124,11 @@ export function ProcessesSlide() {
               const process = rows[index];
               if (!process) return null;
               return (
-                <div
-                  key={process.pid}
-                  role="row"
-                  className={`data-row ${COLUMNS}`}
-                  data-focused={process.pid === focusPid}
-                >
-                  <span className="cell font-medium" title={process.name}>
-                    {process.name}
-                  </span>
-                  <span className="cell num text-right">{process.pid}</span>
-                  <span className="cell num text-right text-fg-2">
-                    {process.parent_pid ?? none}
-                  </span>
-                  <span className="cell num text-right">
-                    {process.memory_bytes === null ? none : formatBytes(process.memory_bytes)}
-                  </span>
-                  <span className="cell num text-right text-fg-2">{process.threads ?? none}</span>
-                  <span
-                    className="cell num selectable text-[length:var(--text-xs)] text-fg-3"
-                    title={process.exe_path ?? undefined}
-                  >
-                    {process.exe_path ?? none}
-                  </span>
-                </div>
+                <ProcessRowView
+                  key={`${process.pid}:${process.started_at_ms}`}
+                  process={process}
+                  focused={process.pid === focusPid}
+                />
               );
             }}
           />
