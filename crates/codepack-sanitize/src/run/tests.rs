@@ -316,6 +316,40 @@ fn a_syntactically_broken_file_is_copied_unmodified_and_reported_as_an_error() {
 }
 
 #[test]
+fn unparsable_files_in_several_languages_reach_the_copy_byte_identical() {
+    let cases: [(&str, &str); 3] = [
+        ("open_block.rs", "fn main() {}\n/* never closed\n"),
+        ("template.js", "const a = `unterminated ${1 + \n"),
+        ("broken.py", "def f(:\n    return 1  # note\n"),
+    ];
+    let source = tempfile::tempdir().unwrap();
+    let destination = tempfile::tempdir().unwrap();
+    for (name, content) in cases {
+        fs::write(source.path().join(name), content).unwrap();
+    }
+
+    let report = run_sterile_copy(&options(source.path(), destination.path())).unwrap();
+
+    assert_eq!(report.per_file.len(), cases.len());
+    for (name, content) in cases {
+        let (_, outcome) = report
+            .per_file
+            .iter()
+            .find(|(path, _)| path.ends_with(name))
+            .unwrap_or_else(|| panic!("{name} missing from the report"));
+        assert!(
+            matches!(outcome, FileOutcome::Error { .. }),
+            "{name} must be reported as an error, got {outcome:?}"
+        );
+        assert_eq!(
+            fs::read(destination.path().join(name)).unwrap(),
+            content.as_bytes(),
+            "{name} must be copied byte-identical"
+        );
+    }
+}
+
+#[test]
 fn the_report_artifact_is_written_into_the_destination() {
     let source = tempfile::tempdir().unwrap();
     let destination = tempfile::tempdir().unwrap();
