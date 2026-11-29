@@ -126,11 +126,11 @@ pub fn cancel_sanitize(state: State<'_, AppState>, run_id: String) -> CommandRes
 
 fn assemble(options: &SterileCopyOptions, result: &SterileCopyReport) -> SanitizeReport {
     SanitizeReport {
-        source: options.source_root.display().to_string(),
-        destination: options.destination_root.display().to_string(),
+        source: homedeck_core::display_path(&options.source_root),
+        destination: homedeck_core::display_path(&options.destination_root),
         safety_mode: options.safety_mode.clone(),
         archive: result.archive.as_ref().map(|archive| SanitizeArchive {
-            path: archive.path.display().to_string(),
+            path: homedeck_core::display_path(&archive.path),
             format: archive.format.as_str().to_string(),
             file_count: archive.file_count,
             bytes: archive.bytes,

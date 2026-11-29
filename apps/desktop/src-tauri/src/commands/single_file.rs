@@ -255,7 +255,7 @@ pub fn validate_output_path(root: &Path, output_path: &str) -> CommandResult<Pat
     if path.is_dir() {
         return Err(CommandError::new(format!(
             "{} is a folder; choose a file name to save into",
-            path.display()
+            homedeck_core::display_path(&path)
         )));
     }
     let Some(parent) = path.parent().filter(|_| path.file_name().is_some()) else {

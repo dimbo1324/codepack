@@ -466,7 +466,7 @@ impl ProcessControl {
             Loaded::Unreadable { reason, set_aside } => {
                 let kept = set_aside.map_or_else(
                     || "and could not be moved aside".to_string(),
-                    |path| format!("and was kept as {}", path.display()),
+                    |path| format!("and was kept as {}", homedeck_core::display_path(&path)),
                 );
                 self.record_note(
                     LogLevel::Warn,

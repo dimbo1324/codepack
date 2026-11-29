@@ -23,7 +23,7 @@ pub fn default_save_dir(app: AppHandle) -> CommandResult<String> {
         homedeck_core::desktop_dir,
         resolver.home_dir().ok(),
     )
-    .map(|path| path.display().to_string())
+    .map(|path| homedeck_core::display_path(&path))
     .ok_or_else(|| CommandError::new("cannot determine a default folder to save into"))
 }
 
@@ -51,7 +51,7 @@ pub fn archive_capabilities() -> ArchiveCapabilities {
     ArchiveCapabilities {
         rar_tool: homedeck_archive::RarAvailability::detect()
             .tool
-            .map(|tool| tool.display().to_string()),
+            .map(|tool| homedeck_core::display_path(&tool)),
     }
 }
 

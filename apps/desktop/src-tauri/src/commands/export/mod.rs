@@ -216,7 +216,7 @@ pub fn run_to_completion(
 
     Ok(ExportReport {
         run_id: outcome.run_id,
-        project: root.display().to_string(),
+        project: homedeck_core::display_path(root),
         profile: config.normalized_export_profile().to_string(),
         safe_mode: config.normalized_safe_export_mode().to_string(),
         diff_mode: config.normalized_diff_export_mode().to_string(),
@@ -228,14 +228,14 @@ pub fn run_to_completion(
         result_path: outcome
             .archive_result
             .primary_result()
-            .map(|path| path.display().to_string()),
+            .map(homedeck_core::display_path),
         archives: outcome
             .archive_result
             .archives
             .iter()
-            .map(|path| path.display().to_string())
+            .map(|path| homedeck_core::display_path(path))
             .collect(),
-        staging_dir: outcome.paths.staging_dir.display().to_string(),
+        staging_dir: homedeck_core::display_path(&outcome.paths.staging_dir),
         critical_findings,
     })
 }

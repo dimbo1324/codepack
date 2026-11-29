@@ -25,9 +25,9 @@ pub use classify::{
 pub use desktop::{desktop_dir, desktop_dir_under};
 pub use error::{CoreError, Result};
 pub use paths::{
-    AppPaths, DestinationError, UnsafeRelativePath, canonicalize_existing, history_key,
-    history_key_spellings, migrated_db_file, relative_from_stored, resolve_prospective, safe_join,
-    validate_destination_outside,
+    AppPaths, DestinationError, UnsafeRelativePath, canonicalize_existing, display_path,
+    display_text, history_key, history_key_spellings, migrated_db_file, relative_from_stored,
+    resolve_prospective, safe_join, validate_destination_outside,
 };
 pub use progress::{
     LogEvent, LogLevel, ProgressEvent, ProgressReceiver, ProgressSender, progress_channel,

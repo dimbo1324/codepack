@@ -102,8 +102,8 @@ fn prepare_handoff_at(
     let prepared = handoff::prepare(&bundle_dir, agent, question).map_err(CommandError::new)?;
 
     Ok(HandoffResult {
-        path: prepared.path.display().to_string(),
-        working_dir: prepared.working_dir.display().to_string(),
+        path: homedeck_core::display_path(&prepared.path),
+        working_dir: homedeck_core::display_path(&prepared.working_dir),
         command: prepared.command,
         agent_name: agent.display_name.to_string(),
     })
@@ -226,10 +226,9 @@ pub fn ai_api_ask(
                     input_tokens: answer.input_tokens,
                     output_tokens: answer.output_tokens,
                     stopped_early: answer.stopped_early,
-                    answer_file: bundle_dir
-                        .join(homedeck_ai_api::plan::ANSWER_FILE)
-                        .display()
-                        .to_string(),
+                    answer_file: homedeck_core::display_path(
+                        &bundle_dir.join(homedeck_ai_api::plan::ANSWER_FILE),
+                    ),
                 }),
                 error: None,
             },

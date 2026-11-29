@@ -62,7 +62,7 @@ pub fn resolve_project_root(path: &str) -> CommandResult<PathBuf> {
     if !resolved.is_dir() {
         return Err(CommandError::new(format!(
             "not a directory: {}",
-            resolved.display()
+            homedeck_core::display_path(&resolved)
         )));
     }
     Ok(resolved)
@@ -149,7 +149,7 @@ impl ValidatedResultPath {
         if !known {
             return Err(CommandError::new(format!(
                 "{} is not an export this installation produced, so it will not be opened",
-                resolved.display()
+                homedeck_core::display_path(&resolved)
             )));
         }
         Ok(ValidatedResultPath(resolved))

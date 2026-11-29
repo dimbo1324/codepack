@@ -73,7 +73,7 @@ pub(super) fn extract_validated_bundle(
         // vanished in the window since, not that the path was ever wrong.
         return Err(CommandError::new(format!(
             "the export result is no longer where it was recorded: {}",
-            path.display()
+            homedeck_core::display_path(path)
         )));
     }
 
@@ -126,7 +126,7 @@ pub(super) fn extraction_dir_for(
     std::fs::create_dir_all(&destination).map_err(|source| {
         CommandError::new(format!(
             "cannot prepare {}: {source}",
-            destination.display()
+            homedeck_core::display_path(&destination)
         ))
     })?;
     Ok(destination)

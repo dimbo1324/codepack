@@ -3,21 +3,36 @@ use std::path::Path;
 const VERBATIM: &str = r"\\?\";
 const VERBATIM_UNC: &str = r"\\?\UNC\";
 
+/// The spelling of a path a person reads: on Windows without the `\\?\` verbatim prefix
+/// `std::fs::canonicalize` adds (`\\?\UNC\server\share` becomes `\\server\share`), unchanged
+/// elsewhere. Every path the desktop puts on screen or into a message goes through here;
+/// the verbatim form stays what the code itself opens, since it is the one that survives
+/// paths longer than 260 characters.
+pub fn display_path(path: &Path) -> String {
+    let text = path.display().to_string();
+    if cfg!(windows) {
+        display_text(&text)
+    } else {
+        text
+    }
+}
+
+/// [`display_path`] for a path already held as text, on every platform: a path recorded
+/// on Windows is still cleaned when it is read back elsewhere.
+pub fn display_text(text: &str) -> String {
+    history_key_of_str(text)
+}
+
 /// The spelling under which a project path is recorded in, and first looked up from, the
 /// history database. Both front ends go through it, so a run recorded by one is found by
 /// the other.
 ///
 /// On Windows `std::fs::canonicalize` yields `\\?\C:\x`; the CLI strips that prefix and
 /// the desktop did not, so the same project was stored twice under two strings. The key is
-/// the prefix-free form (`\\?\UNC\server\share` becomes `\\server\share`). Elsewhere the
-/// path is returned unchanged.
+/// the prefix-free form, which is [`display_path`]. Elsewhere the path is returned
+/// unchanged.
 pub fn history_key(path: &Path) -> String {
-    let text = path.display().to_string();
-    if cfg!(windows) {
-        history_key_of_str(&text)
-    } else {
-        text
-    }
+    display_path(path)
 }
 
 /// Every spelling a project may have been recorded under: the key first, then the verbatim
@@ -100,6 +115,26 @@ mod tests {
         let unc = vec![r"\\s\x\app".to_string(), r"\\?\UNC\s\x\app".to_string()];
         assert_eq!(spellings_of_str(r"\\s\x\app"), unc);
         assert_eq!(spellings_of_str(r"\\?\UNC\s\x\app"), unc);
+    }
+
+    #[test]
+    fn display_text_never_shows_the_verbatim_prefix() {
+        assert_eq!(
+            display_text(r"\\?\C:\Users\me\codepack"),
+            r"C:\Users\me\codepack"
+        );
+        assert_eq!(display_text(r"\\?\UNC\srv\share\x"), r"\\srv\share\x");
+        assert_eq!(display_text(r"D:\plain"), r"D:\plain");
+        assert_eq!(display_text("/home/me/app"), "/home/me/app");
+        assert_eq!(display_text(r"\\?\C:\проект"), r"C:\проект");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn display_path_strips_what_canonicalize_adds() {
+        let canonical = std::fs::canonicalize(std::env::temp_dir()).unwrap();
+        assert!(canonical.display().to_string().starts_with(r"\\?\"));
+        assert!(!display_path(&canonical).starts_with(r"\\?\"));
     }
 
     #[cfg(not(windows))]

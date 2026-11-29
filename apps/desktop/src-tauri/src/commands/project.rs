@@ -44,11 +44,11 @@ pub fn open_project(path: String) -> CommandResult<ProjectContext> {
         homedeck_core::config::ProjectConfig::load(&root).map_err(CommandError::new)?
     {
         project.apply_to(&mut config);
-        resolution.project_config = Some(file.display().to_string());
+        resolution.project_config = Some(homedeck_core::display_path(&file));
     }
 
     Ok(ProjectContext {
-        root: root.display().to_string(),
+        root: homedeck_core::display_path(&root),
         config,
         resolution,
     })
@@ -79,10 +79,10 @@ pub fn preview_project(
     let root_name = root
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_else(|| root.display().to_string());
+        .unwrap_or_else(|| homedeck_core::display_path(&root));
 
     Ok(PreviewReport {
-        project: root.display().to_string(),
+        project: homedeck_core::display_path(&root),
         profile: config.normalized_export_profile().to_string(),
         safe_mode: config.normalized_safe_export_mode().to_string(),
         diff_mode: outcome.diff_selection.mode.clone(),
@@ -143,7 +143,7 @@ pub fn scan_project(project_root: String, config: Config) -> CommandResult<ScanR
         .count();
 
     Ok(ScanReport {
-        project: root.display().to_string(),
+        project: homedeck_core::display_path(&root),
         safe_mode: "full".to_string(),
         scanned_files: relative_files.len(),
         summary: ScanSummary {
@@ -216,6 +216,17 @@ mod tests {
 
     fn root_of(dir: &tempfile::TempDir) -> String {
         dir.path().display().to_string()
+    }
+
+    #[test]
+    fn a_project_path_shown_to_the_user_never_carries_the_verbatim_prefix() {
+        let dir = fixture();
+        let opened = open_project(root_of(&dir)).unwrap();
+        let preview = preview_project(root_of(&dir), Config::default(), HashMap::new()).unwrap();
+
+        for shown in [&opened.root, &preview.project] {
+            assert!(!shown.starts_with(r"\\?\"), "{shown}");
+        }
     }
 
     #[test]

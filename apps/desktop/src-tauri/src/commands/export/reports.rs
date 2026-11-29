@@ -139,7 +139,7 @@ pub(super) fn open_bundle_report(
     if !resolved.starts_with(&root) {
         return Err(CommandError::new(format!(
             "{} lies outside the extracted bundle and will not be opened",
-            resolved.display()
+            homedeck_core::display_path(&resolved)
         )));
     }
 

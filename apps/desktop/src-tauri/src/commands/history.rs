@@ -45,7 +45,7 @@ pub fn fetch_history_from(
     let (root, project) = match project_root {
         Some(path) if !path.is_empty() => {
             let root = resolve_project_root(path)?;
-            let root_text = root.display().to_string();
+            let root_text = homedeck_core::display_path(&root);
             (Some(root), Some(root_text))
         }
         _ => (None, None),

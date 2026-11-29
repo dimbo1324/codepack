@@ -6,7 +6,7 @@ mod history_key;
 mod migration;
 mod untrusted;
 
-pub use history_key::{history_key, history_key_spellings};
+pub use history_key::{display_path, display_text, history_key, history_key_spellings};
 pub use untrusted::{
     DestinationError, UnsafeRelativePath, canonicalize_existing, relative_from_stored,
     resolve_prospective, safe_join, validate_destination_outside,
