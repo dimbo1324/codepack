@@ -1,0 +1,106 @@
+@keyframes slide-in-right {
+  from {
+    transform: translate3d(calc(100% + 32px), 0, 0);
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    transform: translate3d(calc(-100% - 32px), 0, 0);
+  }
+}
+
+@keyframes slide-out-left {
+  to {
+    transform: translate3d(calc(-100% - 32px), 0, 0);
+    opacity: 0.4;
+  }
+}
+
+@keyframes slide-out-right {
+  to {
+    transform: translate3d(calc(100% + 32px), 0, 0);
+    opacity: 0.4;
+  }
+}
+
+@keyframes module-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.98);
+  }
+}
+
+@keyframes indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.enter-from-right {
+  animation: slide-in-right var(--motion-slide) var(--ease-out) both;
+}
+
+.enter-from-left {
+  animation: slide-in-left var(--motion-slide) var(--ease-out) both;
+}
+
+.leave-to-left {
+  animation: slide-out-left var(--motion-slide) var(--ease-out) both;
+}
+
+.leave-to-right {
+  animation: slide-out-right var(--motion-slide) var(--ease-out) both;
+}
+
+.module-enter {
+  animation: module-rise var(--motion-palette) var(--ease-out) both;
+}
+
+.fade-in {
+  animation: fade-in var(--motion-fast) ease both;
+}
+
+.pop-in {
+  animation: pop-in 220ms var(--ease-out) both;
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    transition: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

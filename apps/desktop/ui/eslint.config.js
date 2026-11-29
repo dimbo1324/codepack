@@ -1,41 +1,48 @@
-// ESLint flat config (v9+).
-//
-// Kept close to the recommended sets rather than curated rule by rule: this package is a
-// thin view layer, and a large hand-tuned rule list would be more configuration to
-// maintain than code to check. `svelte-check` already covers types and Svelte
-// correctness, so ESLint's job here is the things a type checker does not see.
 import js from "@eslint/js";
-import svelte from "eslint-plugin-svelte";
+import reactHooks from "eslint-plugin-react-hooks";
+import reactRefresh from "eslint-plugin-react-refresh";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  {
-    // Build output and dependencies are not ours to lint.
-    ignores: ["dist/", "node_modules/", ".svelte-kit/"],
-  },
+  { ignores: ["dist/", "node_modules/"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
-  ...svelte.configs.recommended,
   {
+    files: ["src/**/*.{ts,tsx}"],
     languageOptions: {
       globals: { ...globals.browser, ...globals.es2024 },
     },
-  },
-  {
-    files: ["**/*.svelte", "**/*.svelte.ts"],
-    languageOptions: {
-      parserOptions: {
-        // The Svelte parser needs the TS parser for `<script lang="ts">` blocks.
-        parser: tseslint.parser,
-      },
+    plugins: {
+      "react-hooks": reactHooks,
+      "react-refresh": reactRefresh,
+    },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      "react-refresh/only-export-components": ["error", { allowConstantExport: true }],
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@tauri-apps/api/core",
+              message: "Only src/api/ talks to the backend; call a function from @/api/client.",
+            },
+          ],
+        },
+      ],
     },
   },
   {
-    // Config files run in Node, not the browser.
-    files: ["*.config.js", "*.config.ts"],
-    languageOptions: {
-      globals: { ...globals.node },
-    },
+    files: ["src/api/**/*.ts"],
+    rules: { "no-restricted-imports": "off" },
+  },
+  {
+    files: ["src/**/*.test.{ts,tsx}", "src/test/**"],
+    rules: { "react-refresh/only-export-components": "off" },
+  },
+  {
+    files: ["*.config.{js,ts}"],
+    languageOptions: { globals: { ...globals.node } },
   },
 );

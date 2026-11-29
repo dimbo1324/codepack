@@ -1,34 +1,60 @@
+/// <reference types="vitest/config" />
 import { fileURLToPath, URL } from "node:url";
 
-import { svelte } from "@sveltejs/vite-plugin-svelte";
-import { defineConfig } from "vite";
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig, type Plugin } from "vite";
 
-// Tauri-specific settings, following the upstream `create-tauri-app` template:
-// fixed dev-server port (the Rust shell's `tauri.conf.json` points at it by
-// number), no dep pre-bundling of the Tauri API packages (they use Node-style
-// resolution that Vite's optimizer otherwise mishandles), and preserved
-// console/debugger statements in dev builds so `RUST_LOG`-style debugging works
-// through the webview's own devtools.
-export default defineConfig(async () => ({
-  plugins: [svelte()],
+// `tauri.conf.json` points `devUrl` at this port by number, so it is fixed and strict.
+const DEV_SERVER_PORT = 5173;
+
+const INLINE_REFRESH_PREAMBLE =
+  /<script type="module">\s*import \{ injectIntoGlobalHook \}[\s\S]*?<\/script>/;
+
+/**
+ * `tauri dev` serves this page under `devCsp`, whose `script-src 'self'` blocks the inline
+ * Fast Refresh preamble the React plugin writes into index.html. The preamble is imported
+ * as a module from `main.tsx` instead (`@vitejs/plugin-react/preamble`), and the inline
+ * copy is removed here, so development runs under the same no-inline-script rule as a
+ * release build.
+ */
+function externalRefreshPreamble(): Plugin {
+  return {
+    name: "codepack:external-refresh-preamble",
+    apply: "serve",
+    transformIndexHtml: {
+      order: "post",
+      handler: (html) => html.replace(INLINE_REFRESH_PREAMBLE, ""),
+    },
+  };
+}
+
+export default defineConfig({
+  plugins: [react(), tailwindcss(), externalRefreshPreamble()],
   resolve: {
     alias: {
-      $lib: fileURLToPath(new URL("./src/lib", import.meta.url)),
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
   clearScreen: false,
   server: {
-    port: 5173,
+    port: DEV_SERVER_PORT,
     strictPort: true,
   },
   envPrefix: ["VITE_", "TAURI_"],
   build: {
-    target: process.env.TAURI_ENV_PLATFORM === "windows" ? "chrome105" : "safari13",
-    // `true` rather than a named minifier: Vite 8 bundles Oxc and no longer ships
-    // esbuild, so naming `"esbuild"` (as the create-tauri-app template did, written
-    // against Vite 5/6) sends the build down a deprecated path that fails outright.
-    // Letting Vite pick its own default keeps this working across the next change too.
+    target: process.env.TAURI_ENV_PLATFORM === "windows" ? "chrome111" : "safari16",
     minify: !process.env.TAURI_ENV_DEBUG,
     sourcemap: !!process.env.TAURI_ENV_DEBUG,
+    // The production CSP has no `data:` in `font-src`, so a font Vite inlined as a data
+    // URL would be blocked. Every asset stays a file.
+    assetsInlineLimit: 0,
   },
-}));
+  test: {
+    environment: "jsdom",
+    globals: true,
+    setupFiles: ["./src/test/setup.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
+    css: false,
+  },
+});

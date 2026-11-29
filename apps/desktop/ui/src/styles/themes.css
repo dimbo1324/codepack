@@ -1,0 +1,84 @@
+/* Two monochrome themes. Every neutral is an oklch() of --module-hue with very low chroma,
+   so switching modules moves the whole palette a few degrees — accent, surfaces and the
+   background tint together — while lightness, and with it contrast, stays put. Only the
+   status colours carry their own hue, desaturated. */
+
+:root,
+:root[data-theme="dark"] {
+  --bg-app: oklch(0.135 0.014 var(--module-hue));
+  --bg-glow: oklch(0.32 0.07 var(--module-hue) / 0.35);
+  --surface-1: oklch(0.172 0.018 var(--module-hue));
+  --surface-2: oklch(0.205 0.022 var(--module-hue));
+  --surface-3: oklch(0.245 0.026 var(--module-hue));
+  --line: oklch(0.29 0.024 var(--module-hue));
+  --line-strong: oklch(0.4 0.03 var(--module-hue));
+  --fg: oklch(0.965 0.004 var(--module-hue));
+  --fg-2: oklch(0.79 0.012 var(--module-hue));
+  --fg-3: oklch(0.6 0.016 var(--module-hue));
+  --accent: oklch(0.72 0.085 var(--module-hue));
+  --accent-strong: oklch(0.64 0.1 var(--module-hue));
+  --accent-soft: oklch(0.72 0.085 var(--module-hue) / 0.14);
+  --accent-line: oklch(0.72 0.085 var(--module-hue) / 0.5);
+  --on-accent: oklch(0.16 0.025 var(--module-hue));
+  --danger: oklch(0.7 0.11 25);
+  --danger-soft: oklch(0.7 0.11 25 / 0.14);
+  --warning: oklch(0.8 0.09 80);
+  --warning-soft: oklch(0.8 0.09 80 / 0.14);
+  --success: oklch(0.74 0.08 160);
+  --success-soft: oklch(0.74 0.08 160 / 0.14);
+  --shadow: 0 1px 0 oklch(1 0 0 / 0.04) inset, 0 18px 40px -24px oklch(0 0 0 / 0.8);
+  --scrim: oklch(0.08 0.01 var(--module-hue) / 0.72);
+}
+
+:root[data-theme="light"] {
+  --bg-app: oklch(0.968 0.006 var(--module-hue));
+  --bg-glow: oklch(0.88 0.04 var(--module-hue) / 0.55);
+  --surface-1: oklch(0.995 0.002 var(--module-hue));
+  --surface-2: oklch(0.962 0.007 var(--module-hue));
+  --surface-3: oklch(0.93 0.011 var(--module-hue));
+  --line: oklch(0.885 0.012 var(--module-hue));
+  --line-strong: oklch(0.78 0.018 var(--module-hue));
+  --fg: oklch(0.22 0.035 var(--module-hue));
+  --fg-2: oklch(0.4 0.03 var(--module-hue));
+  --fg-3: oklch(0.55 0.022 var(--module-hue));
+  --accent: oklch(0.44 0.1 var(--module-hue));
+  --accent-strong: oklch(0.36 0.1 var(--module-hue));
+  --accent-soft: oklch(0.44 0.1 var(--module-hue) / 0.1);
+  --accent-line: oklch(0.44 0.1 var(--module-hue) / 0.42);
+  --on-accent: oklch(0.99 0.003 var(--module-hue));
+  --danger: oklch(0.52 0.13 25);
+  --danger-soft: oklch(0.52 0.13 25 / 0.1);
+  --warning: oklch(0.56 0.1 70);
+  --warning-soft: oklch(0.56 0.1 70 / 0.12);
+  --success: oklch(0.5 0.08 160);
+  --success-soft: oklch(0.5 0.08 160 / 0.1);
+  --shadow:
+    0 1px 2px oklch(0.3 0.03 var(--module-hue) / 0.06),
+    0 18px 40px -28px oklch(0.3 0.04 var(--module-hue) / 0.35);
+  --scrim: oklch(0.3 0.03 var(--module-hue) / 0.35);
+}
+
+@theme inline {
+  --color-app: var(--bg-app);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Mono", monospace;
+}

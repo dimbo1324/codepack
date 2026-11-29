@@ -1,7 +1,0 @@
-/* The single stylesheet entry point. Order matters: tokens define the vocabulary, base
-   applies it to bare elements, components build the shared widgets on top. Splitting
-   them keeps each file about one thing — see `styles/tokens.css` for why there is no
-   CSS framework here. */
-@import "./styles/tokens.css";
-@import "./styles/base.css";
-@import "./styles/components.css";
