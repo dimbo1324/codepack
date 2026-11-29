@@ -479,6 +479,15 @@ assigns, one task at a time, each reviewed before the next. Their definitions ar
 structure. The lead merges and runs the full gate; nothing is pushed or released until
 the owner has tested the Windows build by hand.
 
+### 2026-11-29 — Every recommendation below is accepted; licence `MIT OR Apache-2.0`
+
+Owner answer, 2026-11-29: «Принять все (рекомендую)». Each open question is resolved
+exactly as its **Recommendation** says — implemented where it says implement, closed where
+it says close — and moved to *Closed questions* as it lands. This includes the Q22 tier
+move of the repository map. Q61: the licence is `MIT OR Apache-2.0`, copyright holder
+`dimbo1324`. The lead builds the Windows installer for the owner's manual test; the
+working copy is cleaned only after that.
+
 ---
 
 ## Open questions

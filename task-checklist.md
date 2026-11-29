@@ -1,44 +1,45 @@
 # Task Checklist
 
-**Task:** Revise `docs/__arch__/open-questions.md` against the code: close what is already
-answered, record the owner decisions of 2026-11-29, and give every still-open question a
-recommendation and an implementation sketch, so the open list can be emptied before a
-long pause in development.
+**Task:** Finish the paused post-2.2.0 work (`docs/__arch__/HANDOFF.md` §5) and resolve
+every open question in `docs/__arch__/open-questions.md` as recommended, then widen test
+coverage, verify the whole project, build the Windows installer for the owner's manual
+test, and fast-forward `main` without pushing.
 
 **Date:** 2026-11-29
-**Branch:** `main` (owner instruction for this task: work directly in `main` and finish with
-a quick push, without running the gate first).
+**Branch:** `chore/finish-post-2.2-work`
 
-The previous task (module improvements after 2.2.0) is paused, not finished; everything it
-left is listed in `docs/__arch__/HANDOFF.md` §5–§7.
+Owner instructions, 2026-11-29: a lead (Claude Opus 5.5, effort high) and two senior-plus
+subagents (Claude Sonnet 5.5, effort medium); a unified plan kept in an **untracked** file
+and deleted at the end; all recommendations accepted; licence `MIT OR Apache-2.0`, holder
+`dimbo1324`; all official development tools may be downloaded; merge into `main` with no
+push; delete every branch except `main`, locally and on the remote; no release before the
+owner's manual test.
 
 ## Preparation
 
-- [+] Orientation: git history, ROADMAP, overview, HANDOFF, open questions
+- [+] Team configured: agent definitions pin model and effort; identities verified
+- [+] Owner decisions recorded; unified plan written (untracked)
 - [+] This checklist committed before the main work
 
 ## Implementation
 
-- [+] Every open question checked against the code, not against older documents
-- [+] Questions already answered in the code closed, with the commit that answered them
-- [+] Owner decisions of 2026-11-29 recorded (process control, five modules, readable
-      7z/RAR bundles, no binaries in the repository, auto-update held)
-- [+] New questions raised by the paused task recorded with stable IDs
-- [+] Every open question carries a recommendation, an implementation sketch and a
-      rough effort
-- [+] HANDOFF updated where this task finished one of its items
-- [+] Owner decision recorded on request: random bytes only from the OS generator, no
-      hardware TRNG, encrypted bundles not planned
+- [ ] Q61 licence; Q22 rule budget and the rule-module updates
+- [ ] Q62 suspended-process journal; Q63 protected processes and elevation; Q65; Q66
+- [ ] Q17, Q43, Q30, Q31, Q20, Q67, Q2, Q64, Q24
+- [ ] Q59, macOS packaging workflow, Q48 GPG signing; real-window E2E tests
+- [ ] Documentation: README, overview, invariants, CHANGELOG, ROADMAP, consent text, notes
+- [ ] Every open question moved to *Closed*; HANDOFF.md deleted
 
 ## Verification
 
-- [+] Self-review of the diff: documentation only, English, no secrets
-- [-] Two stale "Known debt" lines in `docs/architecture/overview.md` (MCP ignores
-      cancellation; 7z/RAR cannot be reopened) found but not fixed — out of this task's
-      scope, added to `HANDOFF.md` §5 item 3
+- [ ] Coverage measured and widened, Rust and frontend
+- [ ] Linux run of the process-control and touched crates (Docker)
+- [ ] `cargo xtask gate` full and green
+- [ ] Release build started; UI pass; `setup.exe` built for the owner
 
 ## Completion
 
-- [+] Committed on `main` and pushed (quick push, gate not run — owner instruction;
-      the push is the last step, so this mark is written just before it)
-- [+] Final report
+- [ ] `main` fast-forwarded, not pushed
+- [ ] Worktrees and every branch except `main` removed, locally and on the remote
+- [ ] Plan file deleted
+- [ ] Final report
