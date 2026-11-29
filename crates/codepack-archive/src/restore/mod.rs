@@ -1,10 +1,16 @@
-//! Path-traversal-safe ZIP extraction (invariant I7), ported from legacy's bundled
-//! `restore_archives.py` script into a library function: `restore_archive_set` reads
-//! `ARCHIVE_SET_MANIFEST.json` and extracts every listed part.
+//! Path-traversal-safe reading of bundles (invariant I7). [`extract_bundle`] is the
+//! entry point for any container; the ZIP extractor and `restore_archive_set` (which
+//! reads `ARCHIVE_SET_MANIFEST.json` and extracts every listed part) are ported from
+//! legacy's bundled `restore_archives.py` script.
 
 mod archive_set;
+mod bundle;
 mod extract;
 mod limits;
+mod members;
+mod rar;
+mod sevenz;
+mod staging;
 
 use std::fs::File;
 use std::path::{Path, PathBuf};
@@ -12,6 +18,9 @@ use std::path::{Path, PathBuf};
 use crate::error::{ArchiveError, Result};
 
 pub use archive_set::{ARCHIVE_SET_MANIFEST_FILE_NAME, restore_archive_set};
+pub use bundle::{
+    extract_bundle, extract_bundle_with_limits, list_bundle_entries, read_bundle_entry_to_string,
+};
 pub use extract::{extract_zip_safely, extract_zip_with_limits};
 pub use limits::ExtractLimits;
 

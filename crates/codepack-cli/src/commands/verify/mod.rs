@@ -14,16 +14,17 @@
 //!
 //! ## What it accepts
 //!
-//! A single `.zip`, a split archive-set directory (recognised by
-//! `ARCHIVE_SET_MANIFEST.json`), or an already-extracted bundle folder. Which one it is
-//! gets decided by looking, not by a flag: a person holding a file they were sent should
-//! not have to know the vocabulary of the tool that made it.
+//! A single `.zip`, `.7z` or `.rar` archive (reading RAR needs an installed RAR tool),
+//! a split archive-set directory (recognised by `ARCHIVE_SET_MANIFEST.json`), or an
+//! already-extracted bundle folder. Which one it is gets decided by looking, not by a
+//! flag: a person holding a file they were sent should not have to know the vocabulary
+//! of the tool that made it.
 //!
 //! ## Extraction safety
 //!
-//! Archives are unpacked through `codepack_archive::extract_zip_safely`, the same
-//! traversal-checked path S8 built and tested, into a temporary directory that is
-//! removed on every exit path. A bundle is by definition a file from somewhere else, so
+//! Archives are unpacked through `codepack_archive::extract_bundle`, the one
+//! traversal-checked and size-bounded path every reader shares, into a temporary
+//! directory that is removed on every exit path. A bundle is by definition a file from somewhere else, so
 //! this is the one command in the binary whose input is genuinely untrusted; it does not
 //! get its own second implementation of that defence (invariant I7).
 //!
@@ -79,7 +80,7 @@ use open::{collect_files, open};
 pub(crate) struct VerifyReport {
     /// The path as the user gave it, so the output names the thing they asked about.
     pub bundle: String,
-    /// `zip`, `archive_set` or `directory` — what the path turned out to be.
+    /// `zip`, `7z`, `rar`, `archive_set` or `directory` — what the path turned out to be.
     pub bundle_kind: &'static str,
     pub scanned_files: usize,
     /// True when the bundle's tree is deeper than [`open::MAX_BUNDLE_DEPTH`], so parts of it

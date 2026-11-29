@@ -22,6 +22,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 
+use codepack_core::CancellationToken;
 use serde_json::{Value, json};
 
 /// Extensions worth offering. Every one is a text artifact a model can read; an archive
@@ -86,7 +87,8 @@ impl Location {
 /// Only ever called with an entry name this module itself recorded from that archive's
 /// own directory, so nothing here is a path a client chose.
 fn read_archive_entry(archive: &Path, entry: &str) -> std::result::Result<String, String> {
-    codepack_archive::read_zip_entry_to_string(archive, entry).map_err(|error| error.to_string())
+    codepack_archive::read_bundle_entry_to_string(archive, entry, &CancellationToken::new())
+        .map_err(|error| error.to_string())
 }
 
 /// A URI naming one artifact of one bundle.
@@ -235,7 +237,8 @@ pub(crate) fn register_bundle(staging: &Path, archive: Option<&Path>) {
 /// resources, which is true, rather than being handed URIs that cannot be read.
 fn archive_entries(archive: &Path) -> BTreeMap<String, Location> {
     let mut entries = BTreeMap::new();
-    let Ok(names) = codepack_archive::list_zip_entries(archive) else {
+    let Ok(names) = codepack_archive::list_bundle_entries(archive, &CancellationToken::new())
+    else {
         return entries;
     };
 
@@ -539,6 +542,43 @@ mod tests {
         // `INDEX.md` exists only in the staging fixture, so its presence identifies the
         // source that was used.
         assert!(read("codepack://bundle/INDEX.md").is_ok());
+    }
+
+    #[test]
+    fn a_7z_bundle_s_reports_are_listed_and_read_too() {
+        let _lock = guard();
+        let dir = tempfile::tempdir().unwrap();
+        let source = bundle();
+        let members: Vec<PathBuf> = [
+            "manifest.json",
+            "reports/insights/01_summary.txt",
+            "project/src/notes.md",
+        ]
+        .iter()
+        .map(PathBuf::from)
+        .collect();
+        let archive = dir.path().join("demo_export.7z");
+        codepack_archive::pack_files(
+            source.path(),
+            &members,
+            &archive,
+            codepack_archive::ArchiveFormat::SevenZip,
+            &CancellationToken::new(),
+        )
+        .unwrap();
+
+        register_bundle(&dir.path().join("gone"), Some(&archive));
+
+        let listed = uris();
+        assert_eq!(
+            listed,
+            [
+                "codepack://bundle/manifest.json",
+                "codepack://bundle/reports/insights/01_summary.txt"
+            ]
+        );
+        let read_back = read("codepack://bundle/reports/insights/01_summary.txt").unwrap();
+        assert_eq!(read_back["contents"][0]["text"], "summary\n");
     }
 
     #[test]

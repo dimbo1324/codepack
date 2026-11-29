@@ -637,6 +637,7 @@ version = "2.2.0"
 dependencies = [
  "codepack-core",
  "codepack-tokens",
+ "crc32fast",
  "serde",
  "serde_json",
  "sevenz-rust2",

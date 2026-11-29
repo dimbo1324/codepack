@@ -84,6 +84,9 @@ zip = { version = "9.9", default-features = false, features = ["deflate-flate2-z
 # keeps the LZMA2 encoder while leaving out AES encryption, bzip2, PPMd and the `util`
 # convenience layer: this crate writes one archive, at one setting, with no password.
 sevenz-rust2 = { version = "0.21", default-features = false, features = ["compress"] }
+# Reading `.rar` bundles: codepack-archive verifies the RAR 5 header and member
+# checksums itself. No new crate in the graph (zip and sevenz-rust2 already use it).
+crc32fast = "1.5"
 # S9 (codepack-engine): the orchestrator's analytics step (6) assembles and runs the
 # full report catalog and writes PROJECT_PROFILE.json/REPORT_PLUGINS.json over the
 # already-shipped, reviewed codepack-reports crate, rather than re-deriving any of it.

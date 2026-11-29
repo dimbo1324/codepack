@@ -78,19 +78,14 @@ impl ArchiveFormat {
         }
     }
 
-    /// The check every bundle-opening consumer runs before attempting to extract
-    /// `path` — `verify`, `handoff`, the desktop app's bundle-opening commands, and the
-    /// MCP resource reader all go through this rather than discovering a 7z file the
-    /// hard way, as a ZIP parse failure with no explanation (audit 2026-09-07, Q-2).
-    /// `None` from [`Self::from_path`] (an unrecognised or absent extension) is not
-    /// rejected here — the caller's own ZIP-reading attempt is still the right way to
-    /// find out whether an extensionless or oddly-named file is actually a bundle.
-    pub fn ensure_reopenable(path: &Path) -> Result<()> {
+    /// The check a bundle-opening consumer can run before preparing anywhere to
+    /// extract to: `.rar` is the one container whose reading needs an installed tool.
+    /// ZIP, 7z and unrecognised extensions pass; reading them says the rest.
+    pub fn ensure_readable(path: &Path) -> Result<()> {
         match Self::from_path(path) {
-            Some(format @ (Self::SevenZip | Self::Rar)) => Err(ArchiveError::CannotReopen {
-                path: path.to_path_buf(),
-                format: format.as_str(),
-            }),
+            Some(Self::Rar) if crate::rar::locate_reader_tool().is_none() => {
+                Err(ArchiveError::RarToolMissing)
+            }
             _ => Ok(()),
         }
     }
@@ -157,34 +152,19 @@ mod tests {
     }
 
     #[test]
-    fn a_rar_bundle_is_rejected_by_name_before_extraction() {
-        let error = ArchiveFormat::ensure_reopenable(Path::new("bundle.rar")).unwrap_err();
-        assert!(error.to_string().contains("rar"), "{error}");
+    fn a_rar_bundle_is_readable_exactly_when_a_tool_is_installed() {
+        let result = ArchiveFormat::ensure_readable(Path::new("bundle.rar"));
+        assert_eq!(result.is_ok(), crate::rar::locate_reader_tool().is_some());
+        if let Err(error) = result {
+            assert!(matches!(error, ArchiveError::RarToolMissing), "{error:?}");
+        }
     }
 
     #[test]
-    fn a_7z_bundle_is_rejected_by_name_before_any_extraction_is_attempted() {
-        let error = ArchiveFormat::ensure_reopenable(Path::new("bundle.7z")).unwrap_err();
-        let message = error.to_string();
-        assert!(message.contains("7z"), "{message}");
-        assert!(message.contains("one-directional"), "{message}");
-        assert!(
-            message.contains("verify") && message.contains("handoff"),
-            "the message should name what actually cannot read it back: {message}"
-        );
-    }
-
-    #[test]
-    fn a_zip_bundle_passes_the_reopen_check() {
-        ArchiveFormat::ensure_reopenable(Path::new("bundle.zip")).unwrap();
-    }
-
-    #[test]
-    fn an_unrecognised_extension_is_not_rejected_here() {
-        // The caller's own ZIP-reading attempt is still the right way to find out
-        // whether an extensionless or oddly-named file is actually a bundle.
-        ArchiveFormat::ensure_reopenable(Path::new("bundle")).unwrap();
-        ArchiveFormat::ensure_reopenable(Path::new("bundle.bin")).unwrap();
+    fn the_other_containers_need_nothing_to_be_read() {
+        for name in ["bundle.zip", "bundle.7z", "bundle", "bundle.bin"] {
+            ArchiveFormat::ensure_readable(Path::new(name)).unwrap();
+        }
     }
 
     /// The core's list must agree with this type, or the UI would offer a format the

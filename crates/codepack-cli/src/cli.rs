@@ -114,8 +114,8 @@ pub(crate) struct SettingsImportArgs {
 
 #[derive(Debug, Args)]
 pub(crate) struct HandoffArgs {
-    /// The bundle to hand over: a `.zip`, an archive-set directory, or an extracted
-    /// folder. Which one it is gets decided by looking at it, not by a flag.
+    /// The bundle to hand over: a `.zip`, `.7z` or `.rar`, an archive-set directory, or
+    /// an extracted folder. Which one it is gets decided by looking at it, not by a flag.
     pub bundle: PathBuf,
 
     /// Which agent the handoff file is addressed to.
@@ -130,8 +130,8 @@ pub(crate) struct HandoffArgs {
 
 #[derive(Debug, Args)]
 pub(crate) struct AskArgs {
-    /// The bundle to ask about: a `.zip`, an archive-set directory, or an extracted
-    /// folder. Which one it is gets decided by looking at it, not by a flag.
+    /// The bundle to ask about: a `.zip`, `.7z` or `.rar`, an archive-set directory, or
+    /// an extracted folder. Which one it is gets decided by looking at it, not by a flag.
     pub bundle: PathBuf,
 
     /// What to ask. Falls back to the stored question, then to a general-purpose one.
@@ -223,8 +223,9 @@ pub(crate) struct ExplainArgs {
 
 #[derive(Debug, Args)]
 pub(crate) struct VerifyArgs {
-    /// The bundle to check: a `.zip`, an archive-set directory, or an extracted folder.
-    /// Which one it is gets decided by looking at it, not by a flag.
+    /// The bundle to check: a `.zip`, `.7z` or `.rar`, an archive-set directory, or an
+    /// extracted folder. Which one it is gets decided by looking at it, not by a flag.
+    /// Reading a `.rar` needs an installed RAR tool.
     pub bundle: PathBuf,
 
     /// Project whose `.codepack-allow` should be honoured while checking.
@@ -275,6 +276,7 @@ pub(crate) struct ProjectArgs {
 
     /// Container the bundle is written as. `zip` is the default and what every earlier
     /// release produced; `rar` needs an installed RAR tool (WinRAR's `Rar.exe` or `rar`).
+    /// All three can be read back by `verify`, `handoff` and `ask`.
     ///
     /// Shared with the other project commands rather than being `export`-only so
     /// `preview` can report which container an export would produce — the same
@@ -531,12 +533,13 @@ impl SafeMode {
 pub(crate) enum ArchiveFormat {
     /// The default. What every earlier release produced.
     Zip,
-    /// Smaller archives, at some cost in time. One-directional: `verify`, `handoff`,
-    /// and the desktop app cannot read a 7z bundle back (owner decision 2026-09-07).
+    /// Smaller archives, at some cost in time. Needs nothing installed to write or to
+    /// read back; carries no Unix file permissions.
     #[value(name = "7z")]
     SevenZip,
-    /// Written by an installed RAR tool (WinRAR's `Rar.exe`, or `rar` on Linux/macOS).
-    /// Refused with instructions when none is installed.
+    /// Written, and read back, by an installed RAR tool (WinRAR's `Rar.exe`/`UnRAR.exe`,
+    /// or `rar`/`unrar` on Linux/macOS). Refused with instructions when none is
+    /// installed.
     Rar,
 }
 

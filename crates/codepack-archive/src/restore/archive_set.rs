@@ -1,8 +1,9 @@
 use std::path::Path;
 
+use codepack_core::CancellationToken;
 use serde::Deserialize;
 
-use super::extract::extract_zip_inner;
+use super::bundle::extract_one;
 use super::limits::ExtractLimits;
 use super::safe_member_target;
 use crate::error::{ArchiveError, Result};
@@ -41,16 +42,21 @@ pub(super) const MAX_ARCHIVE_SET_PARTS: usize = 4096;
 /// The extraction budget spans the whole set rather than restarting per part; see
 /// [`ExtractBudget`].
 pub fn restore_archive_set(archive_set_dir: &Path, destination: &Path) -> Result<u64> {
-    restore_archive_set_with_limits(archive_set_dir, destination, ExtractLimits::default())
+    restore_archive_set_with_limits(
+        archive_set_dir,
+        destination,
+        ExtractLimits::default(),
+        &CancellationToken::new(),
+    )
 }
 
-/// [`restore_archive_set`] with a caller-chosen budget. Private: the only caller that
-/// wants a different one is this module's own test for the set-wide budget, which cannot
-/// otherwise be written without fabricating gigabytes.
+/// [`restore_archive_set`] with a caller-chosen budget and token, reached from outside
+/// this module through [`super::extract_bundle_with_limits`].
 pub(super) fn restore_archive_set_with_limits(
     archive_set_dir: &Path,
     destination: &Path,
     limits: ExtractLimits,
+    cancel: &CancellationToken,
 ) -> Result<u64> {
     let manifest_path = archive_set_dir.join(ARCHIVE_SET_MANIFEST_FILE_NAME);
     let manifest_bytes = std::fs::read(&manifest_path).map_err(|source| ArchiveError::Read {
@@ -73,7 +79,12 @@ pub(super) fn restore_archive_set_with_limits(
         // Resolved against the set directory the caller named, never against whatever
         // the manifest would like the base to be.
         let archive_path = safe_member_target(archive_set_dir, archive_name)?;
-        total = total.saturating_add(extract_zip_inner(&archive_path, destination, &mut budget)?);
+        total = total.saturating_add(extract_one(
+            &archive_path,
+            destination,
+            &mut budget,
+            cancel,
+        )?);
     }
     Ok(total)
 }

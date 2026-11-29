@@ -144,8 +144,13 @@ fn parts_that_each_fit_the_budget_can_still_exceed_it_together() {
 
     // 4096 bytes total, and each part carries 1000 — the fourth part is where the
     // set crosses the line, and no single part ever does.
-    let error = restore_archive_set_with_limits(set_dir.path(), destination.path(), tiny_limits())
-        .expect_err("the budget spans the set, not one part");
+    let error = restore_archive_set_with_limits(
+        set_dir.path(),
+        destination.path(),
+        tiny_limits(),
+        &codepack_core::CancellationToken::new(),
+    )
+    .expect_err("the budget spans the set, not one part");
     assert!(error.to_string().contains("total-size"), "{error}");
 }
 

@@ -1,4 +1,4 @@
-//! RAR output through an installed RAR command-line tool.
+//! RAR output, and tool discovery, through an installed RAR command-line tool.
 //!
 //! RAR's compression algorithm is proprietary: there is no open-source encoder, and the
 //! UnRAR licence explicitly forbids using its source to create RAR archives. The only
@@ -26,14 +26,23 @@ use crate::error::{ArchiveError, Result};
 /// Overrides discovery with an explicit path to the `rar` executable.
 pub const RAR_PATH_ENV: &str = "CODEPACK_RAR";
 /// How often a running `rar` is checked for completion and cancellation.
-const POLL_INTERVAL: Duration = Duration::from_millis(50);
-/// Normal compression (`-m3`), RAR5 format (`-ma5`), no interactive questions.
-const RAR_SWITCHES: &[&str] = &["a", "-idq", "-y", "-ma5", "-m3", "-scfl"];
+pub(crate) const POLL_INTERVAL: Duration = Duration::from_millis(50);
+/// Normal compression (`-m3`), RAR5 format (`-ma5`), no interactive questions. The
+/// user's own configuration is ignored (`-cfg-`) and identical files are stored in full
+/// (`-oi-`): a file reference is a link, which the reader refuses.
+const RAR_SWITCHES: &[&str] = &["a", "-idq", "-y", "-cfg-", "-oi-", "-ma5", "-m3", "-scfl"];
 
 #[cfg(windows)]
 const EXECUTABLE_NAMES: &[&str] = &["Rar.exe", "rar.exe"];
 #[cfg(not(windows))]
 const EXECUTABLE_NAMES: &[&str] = &["rar"];
+
+/// Reading also works with the free `UnRAR`. On Unix `rar` comes first, because a
+/// different program is packaged under the name `unrar` there.
+#[cfg(windows)]
+const READER_NAMES: &[&str] = &["UnRAR.exe", "unrar.exe", "Rar.exe", "rar.exe"];
+#[cfg(not(windows))]
+const READER_NAMES: &[&str] = &["rar", "unrar"];
 
 /// Directories where installers put the tool when it is not on `PATH`.
 #[cfg(windows)]
@@ -84,6 +93,25 @@ pub fn locate_rar_tool(
     path_var: Option<OsString>,
     well_known: &[PathBuf],
 ) -> Option<PathBuf> {
+    locate_tool(override_path, path_var, well_known, EXECUTABLE_NAMES)
+}
+
+/// A tool that can list and print an archive.
+pub(crate) fn locate_reader_tool() -> Option<PathBuf> {
+    locate_tool(
+        std::env::var_os(RAR_PATH_ENV),
+        std::env::var_os("PATH"),
+        &well_known_dirs(),
+        READER_NAMES,
+    )
+}
+
+fn locate_tool(
+    override_path: Option<OsString>,
+    path_var: Option<OsString>,
+    well_known: &[PathBuf],
+    names: &[&str],
+) -> Option<PathBuf> {
     if let Some(explicit) = override_path.map(PathBuf::from) {
         return explicit.is_file().then_some(explicit);
     }
@@ -93,8 +121,22 @@ pub fn locate_rar_tool(
     searched
         .iter()
         .chain(well_known)
-        .flat_map(|dir| EXECUTABLE_NAMES.iter().map(move |name| dir.join(name)))
+        .flat_map(|dir| names.iter().map(move |name| dir.join(name)))
         .find(|candidate| candidate.is_file())
+}
+
+/// Settings every tool process gets: no console window flashing up from the desktop
+/// app, and a UTF-8 locale where the tool takes its output encoding from it.
+pub(crate) fn prepare_command(command: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        /// `CREATE_NO_WINDOW` from the Win32 process creation flags.
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    #[cfg(not(windows))]
+    command.env("LC_ALL", "C.UTF-8");
 }
 
 /// Groups `(absolute, stored name)` pairs by the directory the stored name is relative
@@ -218,7 +260,9 @@ fn run_rar(
             tool: tool.to_path_buf(),
             source,
         })?;
-    let mut child = Command::new(tool)
+    let mut command = Command::new(tool);
+    prepare_command(&mut command);
+    let mut child = command
         .args(rar_arguments(archive_path, list_file))
         .current_dir(base)
         .stdin(Stdio::null())

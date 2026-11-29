@@ -43,9 +43,10 @@ pub enum ArchiveError {
     },
 
     /// RAR was asked for and no RAR tool is installed. The message says how to get one,
-    /// because RAR cannot be written without it (see `crate::rar`).
+    /// because RAR can be neither written nor read without it (see `crate::rar`).
     #[error(
-        "RAR needs the rar command-line tool from RARLAB: install WinRAR on Windows or          rar on Linux/macOS, or point CODEPACK_RAR at the executable. Zip and 7z need nothing."
+        "RAR needs a RARLAB command-line tool: install WinRAR on Windows or rar/unrar \
+         on Linux/macOS, or point CODEPACK_RAR at the executable. Zip and 7z need nothing."
     )]
     RarToolMissing,
 
@@ -82,14 +83,20 @@ pub enum ArchiveError {
     #[error("archiving was cancelled")]
     Cancelled,
 
-    /// A `.7z` or `.rar` bundle handed to `verify`, `handoff`, the desktop app, or an
-    /// MCP resource — all of which read bundles as ZIP. Writing these formats is
-    /// one-directional by design; named here rather than surfacing as an opaque ZIP
-    /// parse failure.
-    #[error(
-        "{path} is a {format} archive: writing {format} is one-directional, so verify,          handoff, the desktop app, and MCP cannot read one back. Extract it with a          {format} tool and point this at the extracted folder instead, or export with the          default zip format."
-    )]
-    CannotReopen { path: PathBuf, format: &'static str },
+    /// A member refused for what it is rather than for where it points: a link, a
+    /// duplicate or ambiguous name, a stream attached to another file.
+    #[error("refusing archive member {member}: {reason}")]
+    ForbiddenMember {
+        member: String,
+        reason: &'static str,
+    },
+
+    #[error("{archive} is encrypted; codepack does not ask for archive passwords")]
+    Encrypted { archive: PathBuf },
+
+    /// Malformed, truncated, or built with a feature this build does not read.
+    #[error("cannot read {archive}: {reason}")]
+    Unreadable { archive: PathBuf, reason: String },
 }
 
 pub type Result<T> = std::result::Result<T, ArchiveError>;

@@ -210,6 +210,32 @@ fn a_real_archive_is_extracted_and_read_from_the_inside() {
 }
 
 #[test]
+fn a_7z_bundle_is_extracted_and_read_from_the_inside() {
+    let history_root = tempfile::tempdir().unwrap();
+    let paths = isolated_paths(history_root.path());
+    let source = tempfile::tempdir().unwrap();
+    extracted_bundle(source.path());
+
+    let out = tempfile::tempdir().unwrap();
+    let archive_path = out.path().join("demo_export.7z");
+    codepack_archive::pack_files(
+        source.path(),
+        &[std::path::PathBuf::from("PROJECT_PROFILE.json")],
+        &archive_path,
+        codepack_archive::ArchiveFormat::SevenZip,
+        &codepack_core::CancellationToken::new(),
+    )
+    .unwrap();
+    record_a_run_with_result_path(&paths, &archive_path);
+
+    let summary = read_project_profile_at(&paths, &archive_path.display().to_string()).unwrap();
+
+    assert_eq!(summary.project_type, "fullstack");
+    assert_eq!(summary.files, 42);
+    assert!(!out.path().join("demo_export_extracted").exists());
+}
+
+#[test]
 fn the_dashboard_is_found_under_the_reports_tree() {
     let dir = tempfile::tempdir().unwrap();
     extracted_bundle(dir.path());

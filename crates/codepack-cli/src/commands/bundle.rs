@@ -4,6 +4,9 @@
 
 use std::path::{Path, PathBuf};
 
+use codepack_archive::ArchiveFormat;
+use codepack_core::CancellationToken;
+
 use crate::error::{CliError, Result};
 
 /// What a bundle path turned out to be. Decided by looking, not by a flag.
@@ -13,8 +16,11 @@ pub(crate) enum BundleKind {
     Directory,
     /// A split set, recognised by its manifest.
     ArchiveSet,
-    /// A single archive, already checked to be one this build can reopen.
+    /// A single `.zip`, or a file whose extension names no other container.
     Zip,
+    SevenZip,
+    /// Reading it needs an installed RAR tool, checked before anything is created.
+    Rar,
 }
 
 impl BundleKind {
@@ -30,9 +36,12 @@ impl BundleKind {
             return Ok(Self::Directory);
         }
         if bundle.is_file() {
-            codepack_archive::ArchiveFormat::ensure_reopenable(bundle)
-                .map_err(CliError::from_display)?;
-            return Ok(Self::Zip);
+            ArchiveFormat::ensure_readable(bundle).map_err(CliError::from_display)?;
+            return Ok(match ArchiveFormat::from_path(bundle) {
+                Some(ArchiveFormat::SevenZip) => Self::SevenZip,
+                Some(ArchiveFormat::Rar) => Self::Rar,
+                Some(ArchiveFormat::Zip) | None => Self::Zip,
+            });
         }
         Err(CliError::message(format!(
             "{} is not a file or a directory",
@@ -46,20 +55,22 @@ impl BundleKind {
             Self::Directory => "directory",
             Self::ArchiveSet => "archive_set",
             Self::Zip => "zip",
+            Self::SevenZip => "7z",
+            Self::Rar => "rar",
         }
     }
 }
 
 /// Unpacks an archive-shaped bundle into `destination`, through the traversal-checked
-/// extractors (invariant I7): a bundle can have come from somewhere else. A
+/// extractor (invariant I7): a bundle can have come from somewhere else. A
 /// [`BundleKind::Directory`] has nothing to unpack.
 pub(crate) fn unpack(bundle: &Path, kind: BundleKind, destination: &Path) -> Result<()> {
-    let unpacked = match kind {
-        BundleKind::Directory => return Ok(()),
-        BundleKind::ArchiveSet => codepack_archive::restore_archive_set(bundle, destination),
-        BundleKind::Zip => codepack_archive::extract_zip_safely(bundle, destination),
-    };
-    unpacked.map(drop).map_err(CliError::from_display)
+    if kind == BundleKind::Directory {
+        return Ok(());
+    }
+    codepack_archive::extract_bundle(bundle, destination, &CancellationToken::new())
+        .map(drop)
+        .map_err(CliError::from_display)
 }
 
 #[derive(Debug)]
@@ -83,7 +94,7 @@ pub(crate) fn open_bundle(bundle: &Path) -> Result<OpenedBundle> {
             });
         }
         BundleKind::ArchiveSet => bundle.join("_extracted"),
-        BundleKind::Zip => {
+        BundleKind::Zip | BundleKind::SevenZip | BundleKind::Rar => {
             let parent = bundle.parent().ok_or_else(|| {
                 CliError::message(format!("{} has no parent directory", bundle.display()))
             })?;
@@ -119,6 +130,43 @@ mod tests {
         let missing = dir.path().join("nope.zip");
         let error = open_bundle(&missing).unwrap_err().to_string();
         assert!(error.contains("nope.zip"), "{error}");
+    }
+
+    #[test]
+    fn the_container_is_recognised_by_its_extension() {
+        let dir = tempfile::tempdir().unwrap();
+        for (name, kind) in [
+            ("bundle.zip", BundleKind::Zip),
+            ("bundle.7z", BundleKind::SevenZip),
+            ("bundle", BundleKind::Zip),
+        ] {
+            let path = dir.path().join(name);
+            std::fs::write(&path, b"x").unwrap();
+            assert_eq!(BundleKind::of(&path).unwrap(), kind, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_7z_bundle_is_unpacked_beside_itself_too() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("source");
+        std::fs::create_dir_all(source.join("AI_CONTEXT")).unwrap();
+        std::fs::write(source.join("AI_CONTEXT/00.md"), "overview\n").unwrap();
+        let archive = dir.path().join("bundle.7z");
+        codepack_archive::pack_files(
+            &source,
+            &[PathBuf::from("AI_CONTEXT/00.md")],
+            &archive,
+            ArchiveFormat::SevenZip,
+            &CancellationToken::new(),
+        )
+        .unwrap();
+
+        let opened = open_bundle(&archive).unwrap();
+
+        assert!(opened.extracted);
+        assert_eq!(opened.directory, dir.path().join("bundle_extracted"));
+        assert!(opened.directory.join("AI_CONTEXT").join("00.md").is_file());
     }
 
     #[test]

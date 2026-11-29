@@ -81,31 +81,76 @@ fn verify_refuses_a_file_that_is_not_an_archive_instead_of_calling_it_clean() {
     );
 }
 
-/// Audit 2026-09-07, Q-2: writing 7z is one-directional by owner decision — `verify`
-/// (and `handoff`, and the desktop app) cannot read one back. This fails on the code as
-/// it stood before the fix, where the same bundle produced a raw "invalid Zip archive"
-/// with no indication of why.
-#[test]
-fn verify_names_the_reason_a_7z_bundle_cannot_be_reopened() {
-    let sandbox = Sandbox::new();
+/// Exports in `format` and returns the bundle's path.
+fn export_as(sandbox: &Sandbox, format: &str, safe_mode: &str) -> String {
     let exported = sandbox.run(&[
         "export",
         &sandbox.project().display().to_string(),
         "--out",
         &sandbox.out().display().to_string(),
         "--archive-format",
-        "7z",
+        format,
+        "--safe-mode",
+        safe_mode,
         "--json",
     ]);
-    assert_eq!(code(&exported), 0, "stderr:\n{}", stderr(&exported));
     let bundle = json(&exported)["result_path"].as_str().unwrap().to_string();
-    assert!(bundle.ends_with(".7z"), "{bundle}");
+    assert!(bundle.ends_with(&format!(".{format}")), "{bundle}");
+    bundle
+}
 
-    let verified = sandbox.run(&["verify", &bundle]);
-    assert_eq!(code(&verified), 1);
-    let message = stderr(&verified);
-    assert!(message.contains("one-directional"), "{message}");
-    assert!(message.contains("verify"), "{message}");
+/// The RAR cases need RARLAB's tool; without one the export itself is refused.
+fn container_formats() -> Vec<&'static str> {
+    let mut formats = vec!["7z"];
+    if codepack_archive::RarAvailability::detect().tool.is_some() {
+        formats.push("rar");
+    } else {
+        eprintln!("skipping the rar cases: no RAR tool installed on this machine");
+    }
+    formats
+}
+
+/// Until 2026-11-29 a 7z or RAR bundle was refused here as write-only.
+#[test]
+fn verify_reads_7z_and_rar_bundles_as_it_reads_zip_ones() {
+    for format in container_formats() {
+        let sandbox = Sandbox::new();
+        let bundle = export_as(&sandbox, format, "safe");
+
+        let verified = sandbox.run(&["verify", &bundle, "--json"]);
+
+        assert_eq!(code(&verified), 0, "{format}:\n{}", stderr(&verified));
+        let payload = json(&verified);
+        assert_eq!(payload["bundle_kind"], format);
+        assert!(payload["scanned_files"].as_u64().unwrap() > 0);
+        assert_eq!(payload["findings"].as_array().unwrap().len(), 0);
+    }
+}
+
+#[test]
+fn verify_finds_a_secret_inside_7z_and_rar_bundles() {
+    for format in container_formats() {
+        let sandbox = Sandbox::new().with_secret();
+        let bundle = export_as(&sandbox, format, "full");
+
+        let verified = sandbox.run(&["verify", &bundle, "--json"]);
+
+        assert_eq!(code(&verified), 3, "{format}:\n{}", stdout(&verified));
+    }
+}
+
+#[test]
+fn verify_refuses_a_damaged_7z_or_rar_instead_of_calling_it_clean() {
+    for name in ["broken.7z", "broken.rar"] {
+        let sandbox = Sandbox::new();
+        let broken = sandbox.out().join(name);
+        std::fs::write(&broken, b"definitely not an archive, though long enough").unwrap();
+
+        let output = sandbox.run(&["verify", &broken.display().to_string()]);
+
+        assert_eq!(code(&output), 1, "{name}:\n{}", stdout(&output));
+        assert!(!stderr(&output).is_empty());
+    }
 }
 
 #[test]

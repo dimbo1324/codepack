@@ -1,5 +1,7 @@
 use std::path::Path;
 
+use codepack_core::CancellationToken;
+
 use super::limits::{ExtractBudget, ExtractLimits};
 use super::{open_zip, safe_member_target};
 use crate::error::{ArchiveError, Result};
@@ -10,7 +12,12 @@ pub fn extract_zip_with_limits(
     destination: &Path,
     limits: ExtractLimits,
 ) -> Result<u64> {
-    extract_zip_inner(archive_path, destination, &mut limits.budget())
+    extract_zip_inner(
+        archive_path,
+        destination,
+        &mut limits.budget(),
+        &CancellationToken::new(),
+    )
 }
 
 /// Extracts every entry of `archive_path` into `destination`, streaming file contents
@@ -26,6 +33,7 @@ pub fn extract_zip_safely(archive_path: &Path, destination: &Path) -> Result<u64
         archive_path,
         destination,
         &mut ExtractLimits::default().budget(),
+        &CancellationToken::new(),
     )
 }
 
@@ -33,6 +41,7 @@ pub(super) fn extract_zip_inner(
     archive_path: &Path,
     destination: &Path,
     budget: &mut ExtractBudget,
+    cancel: &CancellationToken,
 ) -> Result<u64> {
     let mut archive = open_zip(archive_path)?;
     std::fs::create_dir_all(destination).map_err(|source| ArchiveError::Write {
@@ -45,6 +54,9 @@ pub(super) fn extract_zip_inner(
     let limits = budget.limits;
     let mut extracted = 0u64;
     for index in 0..archive.len() {
+        if cancel.is_cancelled() {
+            return Err(ArchiveError::Cancelled);
+        }
         let mut zip_entry = archive
             .by_index(index)
             .map_err(|source| ArchiveError::Zip {

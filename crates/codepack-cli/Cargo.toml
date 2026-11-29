@@ -25,7 +25,7 @@ codepack-sanitize.workspace = true
 codepack-security.workspace = true
 codepack-storage.workspace = true
 codepack-tokens.workspace = true
-# `verify` reuses S8's traversal-safe extraction rather than opening archives itself.
+# `verify` reuses the traversal-safe extraction rather than opening archives itself.
 codepack-archive.workspace = true
 # `handoff` writes the file a local agent reads. No transport and no credential store:
 # that half of S13 needs neither.

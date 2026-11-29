@@ -16,10 +16,10 @@
 //! keystroke, and the user starting their own agent in their own terminal can see what
 //! it does. The command is printed, ready to paste.
 //!
-//! ## Why a ZIP is extracted beside itself
+//! ## Why an archive is extracted beside itself
 //!
 //! An agent cannot read a project inside an archive, and a temporary directory would be
-//! gone before it started. So a `.zip` is unpacked next to itself into
+//! gone before it started. So a `.zip`, `.7z` or `.rar` is unpacked next to itself into
 //! `<name>_extracted` — the same place and the same name the desktop app uses, so both
 //! front ends leave the machine in the same state. That logic moved to
 //! [`crate::commands::bundle`] when `ask` came to need exactly the same thing.
