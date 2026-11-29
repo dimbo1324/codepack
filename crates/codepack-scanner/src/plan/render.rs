@@ -13,6 +13,10 @@ use crate::error::{Result, ScannerError};
 use super::ExportPlan;
 use codepack_core::display::format_thousands;
 
+/// How many included files the plan report lists by name before summarising the rest
+/// (legacy's own cut-off, part of the report format).
+const INCLUDED_FILES_LISTED: usize = 300;
+
 pub fn write_export_plan_files(plan: &ExportPlan, json_path: &Path, md_path: &Path) -> Result<()> {
     if let Some(parent) = json_path.parent() {
         fs::create_dir_all(parent).map_err(|source| ScannerError::Write {
@@ -117,16 +121,16 @@ fn render_markdown(plan: &ExportPlan) -> String {
     }
 
     out.push_str("\n## First included files\n\n");
-    for item in plan.included_files.iter().take(300) {
+    for item in plan.included_files.iter().take(INCLUDED_FILES_LISTED) {
         out.push_str(&format!(
             "- `{}` ({} bytes)\n",
             item.relative_path, item.size
         ));
     }
-    if plan.included_files.len() > 300 {
+    if plan.included_files.len() > INCLUDED_FILES_LISTED {
         out.push_str(&format!(
             "- ... and {} more\n",
-            format_thousands((plan.included_files.len() - 300) as u64)
+            format_thousands((plan.included_files.len() - INCLUDED_FILES_LISTED) as u64)
         ));
     }
 
