@@ -12,11 +12,13 @@
 
 pub mod ai;
 pub mod app_info;
+pub mod destinations;
 pub mod export;
 pub mod history;
 pub mod project;
 pub mod sanitize;
 pub mod settings;
+pub mod single_file;
 pub mod watch;
 pub mod window;
 

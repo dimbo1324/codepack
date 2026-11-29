@@ -362,15 +362,15 @@ pub struct SanitizeReport {
     pub source: String,
     pub destination: String,
     pub safety_mode: String,
-    /// Present only when the run was asked for a `.7z`. Reported separately from
-    /// `destination` because when the user asked for an archive only, the destination
-    /// was a scratch folder that no longer exists.
+    /// Present only when the run was asked for an archive (ZIP, 7z or RAR). Reported
+    /// separately from `destination` because when the user asked for an archive only,
+    /// the destination was a scratch folder that no longer exists.
     pub archive: Option<SanitizeArchive>,
     pub summary: SanitizeSummary,
     pub files: Vec<SanitizeFileOutcome>,
 }
 
-/// The `.7z` a sterile copy produced. `bytes` stays a number — formatting is the
+/// The archive a sterile copy produced. `bytes` stays a number — formatting is the
 /// frontend's job, and byte-based reporting is preserved everywhere (invariant I4).
 #[derive(Debug, Clone, Serialize)]
 pub struct SanitizeArchive {
@@ -415,4 +415,43 @@ pub struct FileExplanation {
     pub size_human: Option<String>,
     pub skipped_directory: Option<String>,
     pub exists_on_disk: bool,
+}
+
+// --- Single-file export -------------------------------------------------------------
+
+/// A `onefile:progress` event: `done` of `total` planned files have been processed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SingleFileProgressEvent {
+    pub run_id: String,
+    pub done: usize,
+    pub total: usize,
+}
+
+/// A `onefile:finished` event. `ok` means the file was written; `cancelled` means the
+/// user stopped the run and no file was left behind; otherwise `error` says why it
+/// failed. The counts are zero unless `ok`. `output_bytes` is the finished file's size
+/// on disk, unformatted (invariant I4).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SingleFileFinishedEvent {
+    pub run_id: String,
+    pub ok: bool,
+    pub cancelled: bool,
+    pub error: Option<String>,
+    pub output_path: Option<String>,
+    pub files_written: usize,
+    pub skipped_binary: usize,
+    pub skipped_too_large: usize,
+    pub skipped_unreadable: usize,
+    pub excluded_by_plan: usize,
+    pub redacted_substitutions: u32,
+    pub output_bytes: u64,
+}
+
+// --- Archive capabilities -----------------------------------------------------------
+
+/// Which optional archive writers this machine can use. `rar_tool` is the RAR
+/// executable that would be run, or `null` when RAR output is unavailable.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ArchiveCapabilities {
+    pub rar_tool: Option<String>,
 }
