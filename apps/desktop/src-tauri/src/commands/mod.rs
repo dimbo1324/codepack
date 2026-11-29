@@ -12,9 +12,13 @@
 
 pub mod ai;
 pub mod app_info;
+pub mod autostart;
 pub mod destinations;
+pub mod disk;
+pub mod environment;
 pub mod export;
 pub mod history;
+pub mod process;
 pub mod project;
 pub mod sanitize;
 pub mod settings;
@@ -26,6 +30,18 @@ pub mod window;
 use std::path::{Path, PathBuf};
 
 use crate::error::{CommandError, CommandResult};
+
+/// Runs slow work on the blocking pool, so neither the window's thread nor the async
+/// workers other commands need are held while it runs.
+pub(crate) async fn blocking<T, E>(
+    work: impl FnOnce() -> Result<T, E> + Send + 'static,
+) -> Result<T, E>
+where
+    T: Send + 'static,
+    E: From<tauri::Error> + Send + 'static,
+{
+    tauri::async_runtime::spawn_blocking(work).await?
+}
 
 /// Validates a path the frontend supplied and turns it into an absolute directory.
 ///
@@ -184,6 +200,13 @@ pub(crate) fn open_log_sink(
     config: &codepack_core::config::Config,
 ) -> Option<codepack_engine::LogSink> {
     codepack_engine::LogSink::open_for_config(config)
+}
+
+/// [`open_log_sink`] for an action that arrives without a configuration of its own: the
+/// saved global settings decide.
+pub(crate) fn open_activity_log() -> Option<codepack_engine::LogSink> {
+    let paths = codepack_core::AppPaths::resolve().ok()?;
+    open_log_sink(&codepack_core::config::load(&paths))
 }
 
 #[cfg(test)]

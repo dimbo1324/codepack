@@ -10,12 +10,14 @@
 //! at report files.
 //!
 //! [`CommandError`] therefore has exactly one field, and its constructor routes the
-//! message through the same redaction the reports use.
+//! message through the same redaction the reports use. A process command's failure also
+//! carries a stable code ([`ProcessCommandError`]), and its message goes the same way.
 
+use codepack_system::ActionError;
 use serde::Serialize;
 
 /// A structured, already-redacted failure, matching `CommandError` in
-/// `apps/desktop/ui/src/api/types.ts`.
+/// `apps/desktop/ui/src/api/types/`.
 #[derive(Debug, Clone, Serialize)]
 pub struct CommandError {
     pub message: String,
@@ -43,8 +45,51 @@ impl std::fmt::Display for CommandError {
 
 impl std::error::Error for CommandError {}
 
-/// Every fallible command returns this.
+/// Every fallible command returns this, the process commands excepted.
 pub type CommandResult<T> = std::result::Result<T, CommandError>;
+
+/// The code of a failure that has no more specific one.
+pub const OS_ERROR_CODE: &str = "os";
+
+/// Why a process command failed: `code` is what the frontend picks its sentence by.
+///
+/// The codes are [`ActionError::code`]'s, plus the two refusals the shell adds itself
+/// ([`crate::commands::process::ALREADY_SUSPENDED`] and
+/// [`crate::commands::process::NOT_SUSPENDED`]).
+#[derive(Debug, Clone, Serialize)]
+pub struct ProcessCommandError {
+    pub code: String,
+    pub message: String,
+}
+
+impl ProcessCommandError {
+    pub fn new(code: &str, message: impl std::fmt::Display) -> Self {
+        Self {
+            code: code.to_string(),
+            message: CommandError::new(message).message,
+        }
+    }
+}
+
+impl std::fmt::Display for ProcessCommandError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "{}: {}", self.code, self.message)
+    }
+}
+
+impl std::error::Error for ProcessCommandError {}
+
+impl From<ActionError> for ProcessCommandError {
+    fn from(error: ActionError) -> Self {
+        Self::new(error.code(), error)
+    }
+}
+
+impl From<tauri::Error> for ProcessCommandError {
+    fn from(error: tauri::Error) -> Self {
+        Self::new(OS_ERROR_CODE, error)
+    }
+}
 
 macro_rules! from_error {
     ($($source:ty),+ $(,)?) => {
@@ -67,6 +112,7 @@ from_error!(
     codepack_system::SystemError,
     std::io::Error,
     serde_json::Error,
+    tauri::Error,
 );
 
 #[cfg(test)]
@@ -98,6 +144,21 @@ mod tests {
         let json = serde_json::to_value(CommandError::new("boom")).unwrap();
         assert_eq!(json["message"], "boom");
         assert_eq!(json.as_object().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_process_failure_carries_the_contract_code_and_message_only() {
+        let error = ProcessCommandError::from(ActionError::IdentityChanged { pid: 41 });
+        let json = serde_json::to_value(&error).unwrap();
+        assert_eq!(json["code"], "identity_changed");
+        assert_eq!(json["message"], "pid 41 now belongs to a different process");
+        assert_eq!(json.as_object().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_process_failure_message_is_redacted_too() {
+        let error = ProcessCommandError::new(OS_ERROR_CODE, "TOKEN=abc123-not-for-the-screen");
+        assert!(!error.message.contains("abc123-not-for-the-screen"));
     }
 
     #[test]

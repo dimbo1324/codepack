@@ -64,7 +64,7 @@ pub fn list_local_agents() -> Vec<LocalAgentInfo> {
 /// inside a ZIP — using the same beside-the-archive directory the report-opening
 /// commands already use, so a user who has opened the dashboard and then prepares a
 /// handoff does not end up with two copies of their bundle.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn prepare_handoff(
     result_path: String,
     agent_id: String,
@@ -143,7 +143,7 @@ fn status_for(config: &codepack_core::config::Config) -> CommandResult<AiApiStat
 /// The confirmation step. Nothing here reads a key or opens a connection, so the screen
 /// can show the plan for a bundle the user has not decided about yet — including one they
 /// will decide against because of what this tells them.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn ai_api_plan(result_path: String, model: Option<String>) -> CommandResult<AiSendPlan> {
     let paths = codepack_core::AppPaths::resolve()?;
     let config = codepack_core::config::load(&paths);
@@ -184,7 +184,7 @@ pub fn ai_api_plan(result_path: String, model: Option<String>) -> CommandResult<
 /// window for all of it. Unlike an export there is **no cancellation**: `ureq` offers no
 /// handle to interrupt a request in flight, so a cancel button here would be a promise
 /// the backend cannot keep. Recorded as known debt rather than faked.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn ai_api_ask(
     app: AppHandle,
     result_path: String,

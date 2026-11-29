@@ -1,7 +1,16 @@
 use std::cell::RefCell;
 use std::fs;
 
+use codepack_engine::single_file::PathStyle;
+
 use super::*;
+
+mod plan_and_copy;
+
+/// The history a run that needs no baseline must never open.
+fn no_history() -> CommandResult<Connection> {
+    panic!("only the last_export scope reads the history")
+}
 
 fn fixture_project() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
@@ -40,6 +49,7 @@ fn run(
         output,
         &Config::default(),
         options,
+        no_history,
         &|event| events.borrow_mut().push(event),
         &CancellationToken::new(),
     );
@@ -151,6 +161,7 @@ fn cancelling_mid_run_reports_cancelled_and_leaves_no_file() {
         &output,
         &Config::default(),
         &options("md", "relative", "full"),
+        no_history,
         &|_| cancel.cancel(),
         &cancel,
     );
@@ -179,6 +190,7 @@ fn a_run_cancelled_before_it_starts_writes_nothing() {
         &output,
         &Config::default(),
         &SingleFileOptions::default(),
+        no_history,
         &|_| {},
         &cancel,
     );
@@ -324,11 +336,13 @@ fn event_payloads_have_the_shape_the_frontend_reads() {
         [
             "cancelled",
             "error",
+            "estimated_tokens",
             "excluded_by_plan",
             "files_written",
             "ok",
             "output_bytes",
             "output_path",
+            "output_paths",
             "redacted_substitutions",
             "run_id",
             "skipped_binary",

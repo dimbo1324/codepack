@@ -1,13 +1,15 @@
-//! Writing a whole project's readable source into one Markdown or TXT file, and
-//! cancelling that.
+//! A whole project's readable source as one Markdown or TXT document: planning it,
+//! writing it to a file, putting it on the clipboard, and cancelling the write.
 //!
-//! Mirrors `commands::export`: [`start_single_file_export`] validates its inputs, mints
-//! a run id, registers the cancellation token in [`AppState::runs`], and returns while
-//! the work continues on a background thread. Progress arrives as `onefile:progress`
-//! and the outcome as exactly one `onefile:finished`.
+//! The write mirrors `commands::export`: [`start_single_file_export`] validates its
+//! inputs, mints a run id, registers the cancellation token in [`AppState::runs`], and
+//! returns while the work continues on a background thread. Progress arrives as
+//! `onefile:progress` and the outcome as exactly one `onefile:finished`. Planning and
+//! copying answer the call itself, from the blocking pool.
 //!
-//! What goes into the file, and how it is redacted, is decided by
-//! `codepack_engine::single_file`; this module only adapts it to the webview.
+//! What goes into the document, and how it is redacted, is decided by
+//! `codepack_engine::single_file`; this module only adapts it to the webview, with the
+//! one addition [`copy_with`] documents.
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
@@ -15,18 +17,21 @@ use std::time::{Duration, Instant};
 
 use codepack_core::config::Config;
 use codepack_core::{CancellationToken, LogEvent, LogLevel, ProgressEvent};
-use codepack_engine::EngineError;
 use codepack_engine::single_file::{
-    PathStyle, SingleFileFormat, SingleFileJob, SingleFileOptions, default_file_name,
-    export_single_file,
+    self as engine, CLIPBOARD_MAX_BYTES, SingleFileFormat, SingleFileJob, SingleFileOptions,
+    SingleFileScope, default_file_name,
 };
-use tauri::{AppHandle, Emitter, State};
+use codepack_engine::{EngineError, Snapshot};
+use codepack_storage::Connection;
+use tauri::{AppHandle, Emitter, Runtime, State};
 
-use crate::dto::{SingleFileFinishedEvent, SingleFileProgressEvent};
+use crate::dto::{
+    SingleFileClipboard, SingleFileFinishedEvent, SingleFilePlanReport, SingleFileProgressEvent,
+};
 use crate::error::{CommandError, CommandResult};
 use crate::state::AppState;
 
-use super::resolve_project_root;
+use super::{blocking, open_database, resolve_project_root};
 
 #[cfg(test)]
 mod tests;
@@ -40,6 +45,9 @@ pub const PROGRESS_MIN_INTERVAL: Duration = Duration::from_millis(100);
 /// `done == total` event is always sent.
 pub const PROGRESS_FILE_STRIDE: usize = 50;
 
+/// The safety mode whose file output is not redacted.
+const UNREDACTED_MODE: &str = "full";
+
 /// The file name the save dialog is pre-filled with: `<project>-source.<md|txt>`.
 #[tauri::command]
 pub fn default_single_file_name(project_root: String, format: String) -> String {
@@ -48,30 +56,57 @@ pub fn default_single_file_name(project_root: String, format: String) -> String 
     default_file_name(&root, SingleFileFormat::from_value(&format))
 }
 
-/// Starts a single-file export and returns its run id.
-///
-/// `format` is `md` or `txt`, `path_style` is `relative` or `absolute`, `safety_mode`
-/// is `full`, `balanced` or `safe`; unknown values take the engine's defaults.
+/// What [`start_single_file_export`] would write, without writing anything.
 #[tauri::command]
-#[allow(clippy::too_many_arguments)]
-pub fn start_single_file_export(
-    app: AppHandle,
+pub async fn plan_single_file(
+    state: State<'_, AppState>,
+    project_root: String,
+    config: Config,
+    options: SingleFileOptions,
+) -> CommandResult<SingleFilePlanReport> {
+    let run = state.runs.scoped();
+    blocking(move || {
+        let root = resolve_project_root(&project_root)?;
+        plan_with(&root, &config, &options, open_database, run.cancel_token())
+    })
+    .await
+}
+
+/// The document as text for the clipboard; refused when it is too large for one.
+#[tauri::command]
+pub async fn copy_single_file(
+    state: State<'_, AppState>,
+    project_root: String,
+    config: Config,
+    options: SingleFileOptions,
+) -> CommandResult<SingleFileClipboard> {
+    let run = state.runs.scoped();
+    blocking(move || {
+        let root = resolve_project_root(&project_root)?;
+        copy_with(
+            &root,
+            &config,
+            &options,
+            open_database,
+            CLIPBOARD_MAX_BYTES,
+            run.cancel_token(),
+        )
+    })
+    .await
+}
+
+/// Starts a single-file export and returns its run id.
+#[tauri::command]
+pub fn start_single_file_export<R: Runtime>(
+    app: AppHandle<R>,
     state: State<'_, AppState>,
     project_root: String,
     output_path: String,
     config: Config,
-    format: String,
-    path_style: String,
-    safety_mode: String,
+    options: SingleFileOptions,
 ) -> CommandResult<String> {
     let root = resolve_project_root(&project_root)?;
     let output = validate_output_path(&root, &output_path)?;
-    let options = SingleFileOptions {
-        format: SingleFileFormat::from_value(&format),
-        path_style: PathStyle::from_value(&path_style),
-        safety_mode,
-        ..SingleFileOptions::default()
-    };
 
     let (run_id, cancel) = state.runs.start();
     let runs = state.runs.clone();
@@ -86,6 +121,7 @@ pub fn start_single_file_export(
             &output,
             &config,
             &options,
+            open_database,
             &|event| {
                 let _ = progress_app.emit(PROGRESS_EVENT, event);
             },
@@ -108,6 +144,90 @@ pub fn start_single_file_export(
 pub fn cancel_single_file_export(state: State<'_, AppState>, run_id: String) -> CommandResult<()> {
     state.runs.cancel(&run_id);
     Ok(())
+}
+
+/// The `last_export` scope's baseline. `history` is opened only for that scope.
+///
+/// `root` must be [`resolve_project_root`]'s spelling, which is the one the desktop's own
+/// exports are recorded under.
+fn previous_snapshot(
+    root: &Path,
+    scope: SingleFileScope,
+    history: impl FnOnce() -> CommandResult<Connection>,
+) -> CommandResult<Option<Snapshot>> {
+    if scope != SingleFileScope::LastExport {
+        return Ok(None);
+    }
+    Ok(codepack_engine::load_last_snapshot(&history()?, root)?)
+}
+
+/// [`plan_single_file`] against a supplied history database.
+pub fn plan_with(
+    root: &Path,
+    config: &Config,
+    options: &SingleFileOptions,
+    history: impl FnOnce() -> CommandResult<Connection>,
+    cancel: &CancellationToken,
+) -> CommandResult<SingleFilePlanReport> {
+    let previous = previous_snapshot(root, options.scope, history)?;
+    let job = SingleFileJob {
+        source_root: root,
+        config,
+        options,
+        previous_snapshot: previous.as_ref(),
+    };
+    let plan = engine::plan_single_file(&job, cancel)?;
+    Ok(SingleFilePlanReport {
+        files: plan.files,
+        total_bytes: plan.total_bytes,
+        estimated_tokens: plan.estimated_tokens,
+        parts: plan.parts,
+        skipped_binary: plan.skipped_binary,
+        skipped_too_large: plan.skipped_too_large,
+        skipped_unreadable: plan.skipped_unreadable,
+        // One "left out" figure: the front end shows no separate one for the scope.
+        excluded_by_plan: plan.excluded_by_plan + plan.excluded_by_scope,
+        warnings: plan.warnings,
+    })
+}
+
+/// [`copy_single_file`] against a supplied history database and size limit.
+///
+/// Redacted even in the `full` mode, whose file output is not: a secret's value never
+/// reaches the clipboard in the clear (invariant I3). The mode still decides which files
+/// are copied.
+pub fn copy_with(
+    root: &Path,
+    config: &Config,
+    options: &SingleFileOptions,
+    history: impl FnOnce() -> CommandResult<Connection>,
+    max_bytes: u64,
+    cancel: &CancellationToken,
+) -> CommandResult<SingleFileClipboard> {
+    let previous = previous_snapshot(root, options.scope, history)?;
+    let job = SingleFileJob {
+        source_root: root,
+        config,
+        options,
+        previous_snapshot: previous.as_ref(),
+    };
+    let rendered = engine::render_single_file_to_string(&job, max_bytes, cancel)?;
+
+    if codepack_security::normalise_mode(&options.safety_mode) != UNREDACTED_MODE {
+        return Ok(SingleFileClipboard {
+            text: rendered.text,
+            bytes: rendered.bytes,
+            estimated_tokens: rendered.estimated_tokens,
+        });
+    }
+    let text =
+        codepack_security::Redactor::new(config.redaction_labels).redact_secrets(&rendered.text);
+    let bytes = text.len() as u64;
+    Ok(SingleFileClipboard {
+        estimated_tokens: codepack_tokens::estimate_tokens_fallback(bytes),
+        bytes,
+        text,
+    })
 }
 
 /// Checks the destination before the run is started, so an obviously wrong one is
@@ -174,12 +294,14 @@ pub fn validate_output_path(root: &Path, output_path: &str) -> CommandResult<Pat
 ///
 /// `pub` and free of any `AppHandle` so tests drive a real run and inspect exactly the
 /// events the webview would receive.
+#[allow(clippy::too_many_arguments)]
 pub fn run_single_file(
     run_id: &str,
     root: &Path,
     output: &Path,
     config: &Config,
     options: &SingleFileOptions,
+    history: impl FnOnce() -> CommandResult<Connection>,
     emit_progress: &dyn Fn(SingleFileProgressEvent),
     cancel: &CancellationToken,
 ) -> SingleFileFinishedEvent {
@@ -200,6 +322,7 @@ pub fn run_single_file(
         cancelled: false,
         error: None,
         output_path: None,
+        output_paths: Vec::new(),
         files_written: 0,
         skipped_binary: 0,
         skipped_too_large: 0,
@@ -207,25 +330,38 @@ pub fn run_single_file(
         excluded_by_plan: 0,
         redacted_substitutions: 0,
         output_bytes: 0,
+        estimated_tokens: 0,
+    };
+    let previous = match previous_snapshot(root, options.scope, history) {
+        Ok(previous) => previous,
+        Err(error) => {
+            finished.error = Some(error.message);
+            return finished;
+        }
     };
     let job = SingleFileJob {
         source_root: root,
         config,
         options,
-        // The command offers no scope yet, so no baseline is needed.
-        previous_snapshot: None,
+        previous_snapshot: previous.as_ref(),
     };
-    match export_single_file(&job, output, &on_progress, cancel) {
+    match engine::export_single_file(&job, output, &on_progress, cancel) {
         Ok(outcome) => {
             finished.ok = true;
             finished.output_path = Some(outcome.output_path.display().to_string());
+            finished.output_paths = outcome
+                .output_paths
+                .iter()
+                .map(|path| path.display().to_string())
+                .collect();
             finished.files_written = outcome.files_written;
             finished.skipped_binary = outcome.skipped_binary;
             finished.skipped_too_large = outcome.skipped_too_large;
             finished.skipped_unreadable = outcome.skipped_unreadable;
-            finished.excluded_by_plan = outcome.excluded_by_plan;
+            finished.excluded_by_plan = outcome.excluded_by_plan + outcome.excluded_by_scope;
             finished.redacted_substitutions = outcome.redacted_substitutions;
             finished.output_bytes = outcome.output_bytes;
+            finished.estimated_tokens = outcome.estimated_tokens;
         }
         Err(error) if matches!(error, EngineError::Cancelled) || cancel.is_cancelled() => {
             finished.cancelled = true;

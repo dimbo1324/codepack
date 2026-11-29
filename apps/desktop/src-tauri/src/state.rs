@@ -1,4 +1,5 @@
-//! Process-wide state: the running exports, and the watcher.
+//! Process-wide state: the running background work, the watcher, and what module
+//! "System" has to remember.
 //!
 //! An export runs on a background thread for as long as it takes, while the UI stays
 //! live. That means two things must be reachable from a later command: the token that
@@ -6,9 +7,13 @@
 //! the run id the frontend was handed when it started the export.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use codepack_core::CancellationToken;
+
+use crate::commands::process::ProcessControl;
+use crate::commands::system::sampling::SystemSampler;
 
 /// Locks `mutex`, taking the data back even if a previous holder panicked.
 ///
@@ -95,6 +100,36 @@ impl RunRegistry {
             run.cancel.cancel();
         }
     }
+
+    /// Registers work that lasts as long as one command call, so that closing the window
+    /// cancels it too. It is removed when the returned value is dropped.
+    pub fn scoped(self: &Arc<Self>) -> ScopedRun {
+        let (id, cancel) = self.start();
+        ScopedRun {
+            registry: Arc::clone(self),
+            id,
+            cancel,
+        }
+    }
+}
+
+/// A [`RunRegistry`] entry owned by the call that does the work.
+pub struct ScopedRun {
+    registry: Arc<RunRegistry>,
+    id: String,
+    cancel: CancellationToken,
+}
+
+impl ScopedRun {
+    pub fn cancel_token(&self) -> &CancellationToken {
+        &self.cancel
+    }
+}
+
+impl Drop for ScopedRun {
+    fn drop(&mut self) {
+        self.registry.finish(&self.id);
+    }
 }
 
 /// The active filesystem watcher, if watch mode is on.
@@ -105,7 +140,13 @@ impl RunRegistry {
 #[derive(Default)]
 pub struct WatchState {
     watcher: Mutex<Option<Box<dyn std::any::Any + Send>>>,
+    /// Moved on by every start and stop; read and written only with `watcher` locked.
+    latest: AtomicU64,
 }
+
+/// A start that is still under way, from [`WatchState::begin`].
+#[derive(Debug, Clone, Copy)]
+pub struct WatchTicket(u64);
 
 impl WatchState {
     /// Installs `watcher`, dropping any previous one.
@@ -113,8 +154,31 @@ impl WatchState {
         *lock(&self.watcher) = Some(watcher);
     }
 
+    /// Announces a start. Setting a watch up walks the project, off the thread that
+    /// receives stop requests, so the result has to be offered back through
+    /// [`Self::install`].
+    pub fn begin(&self) -> WatchTicket {
+        let _guard = lock(&self.watcher);
+        WatchTicket(self.latest.fetch_add(1, Ordering::SeqCst) + 1)
+    }
+
+    /// Installs `watcher` unless something was started or stopped after `ticket` was
+    /// issued, in which case it is dropped, which ends it.
+    pub fn install(&self, ticket: WatchTicket, watcher: Box<dyn std::any::Any + Send>) -> bool {
+        let mut slot = lock(&self.watcher);
+        if self.latest.load(Ordering::SeqCst) != ticket.0 {
+            drop(slot);
+            drop(watcher);
+            return false;
+        }
+        *slot = Some(watcher);
+        true
+    }
+
     pub fn clear(&self) {
-        *lock(&self.watcher) = None;
+        let mut slot = lock(&self.watcher);
+        self.latest.fetch_add(1, Ordering::SeqCst);
+        *slot = None;
     }
 
     pub fn is_watching(&self) -> bool {
@@ -127,6 +191,8 @@ impl WatchState {
 pub struct AppState {
     pub runs: Arc<RunRegistry>,
     pub watch: Arc<WatchState>,
+    pub sampler: Arc<SystemSampler>,
+    pub processes: Arc<ProcessControl>,
 }
 
 #[cfg(test)]
@@ -237,6 +303,40 @@ mod tests {
         assert!(state.is_watching());
         state.clear();
         assert!(!state.is_watching());
+    }
+
+    #[test]
+    fn a_scoped_run_is_cancelled_with_the_rest_and_removed_when_dropped() {
+        let registry = Arc::new(RunRegistry::default());
+        let scoped = registry.scoped();
+        let id = scoped.id.clone();
+        let token = scoped.cancel_token().clone();
+        assert!(registry.is_running(&id));
+        assert!(!token.is_cancelled());
+
+        registry.cancel_all();
+        assert!(token.is_cancelled());
+
+        drop(scoped);
+        assert!(!registry.is_running(&id));
+    }
+
+    #[test]
+    fn a_watch_set_up_after_it_was_stopped_or_superseded_is_discarded() {
+        let state = WatchState::default();
+
+        let stopped = state.begin();
+        state.clear();
+        assert!(!state.install(stopped, Box::new(())));
+        assert!(!state.is_watching(), "a stop must win over a slower start");
+
+        let older = state.begin();
+        let newer = state.begin();
+        let dropped = Arc::new(());
+        assert!(state.install(newer, Box::new(())));
+        assert!(!state.install(older, Box::new(Arc::clone(&dropped))));
+        assert_eq!(Arc::strong_count(&dropped), 1, "the stale watcher is ended");
+        assert!(state.is_watching());
     }
 
     #[test]

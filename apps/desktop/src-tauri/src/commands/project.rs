@@ -1,5 +1,7 @@
 //! Opening a project, previewing what an export would do, and scanning for secrets.
 //!
+//! Each walks the project, so each runs off the main thread.
+//!
 //! None of these three write anything, anywhere. A user deciding whether it is safe to
 //! share a project must be able to ask without producing a bundle and without a report
 //! file appearing in their repository.
@@ -27,7 +29,7 @@ use super::resolve_project_root;
 ///
 /// The layering matches the CLI's, minus the flag layer a GUI has no equivalent of: the
 /// narrower scope wins, so the project's committed opinion overrides the machine's.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn open_project(path: String) -> CommandResult<ProjectContext> {
     let root = resolve_project_root(&path)?;
     let paths = codepack_core::AppPaths::resolve()?;
@@ -57,7 +59,7 @@ pub fn open_project(path: String) -> CommandResult<ProjectContext> {
 /// No previous snapshot is consulted, so a `last_export` diff mode degrades to
 /// "everything" — the same choice the CLI's `preview` makes, and for the same reason: a
 /// preview must not touch the history database.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn preview_project(
     project_root: String,
     config: Config,
@@ -103,7 +105,7 @@ pub fn preview_project(
 /// the answer always "clean", because safe mode removed the dangerous files before the
 /// scanner ever looked. A `.env` full of live credentials would be reported as "no
 /// findings" — worse than useless for the question this page exists to answer.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn scan_project(project_root: String, config: Config) -> CommandResult<ScanReport> {
     let root = resolve_project_root(&project_root)?;
     let cancel = CancellationToken::new();
@@ -174,7 +176,7 @@ pub fn scan_project(project_root: String, config: Config) -> CommandResult<ScanR
 /// command gets it. The preview tree already shows a short reason per excluded file;
 /// this answers the fuller question a person asks while looking at that tree — which
 /// setting decided it, and whether widening the diff or the safe mode is the fix.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn explain_file(
     project_root: String,
     config: Config,

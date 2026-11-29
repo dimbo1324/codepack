@@ -1,14 +1,17 @@
 //! The serialized shapes the commands return.
 //!
-//! Each struct here has a hand-written counterpart in
-//! `apps/desktop/ui/src/api/types.ts`. There is no code generation between them: the
+//! Each struct here has a hand-written counterpart under
+//! `apps/desktop/ui/src/api/types/`. There is no code generation between them: the
 //! surface is small, and the alternative — a build-time schema exporter — is a
 //! dependency and a build step to maintain for a boundary that changes rarely. The
 //! field names are `serde`'s defaults (snake_case), so both sides read identically and
 //! nothing renames anything in between.
 //!
-//! `types.ts` is the contract. When these change, that file changes in the same commit.
+//! Those declarations are the contract. When these change, they change with them.
 
+use codepack_disk::DiskReport;
+use codepack_engine::single_file::SingleFilePlanFile;
+use codepack_system::{PortInfo, ProcessSample};
 use serde::{Deserialize, Serialize};
 
 // --- Local AI handoff (stage S13, offline path) -----------------------------------
@@ -290,13 +293,16 @@ pub struct WatchDegradedEvent {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct HistoryEntry {
-    pub run_id: i64,
+    /// The run's id in the history database, which `compare_export_runs` takes.
+    pub id: i64,
     pub project_name: String,
     pub project_root: String,
     pub started_at: i64,
     pub started_at_utc: String,
     pub successful: bool,
     pub cancelled: bool,
+    /// Only two runs that each recorded a snapshot can be compared.
+    pub produced_snapshot: bool,
     pub profile: Option<String>,
     pub safe_mode: Option<String>,
     pub diff_mode: Option<String>,
@@ -333,7 +339,7 @@ pub struct ProjectProfileSummary {
 // --- Sterile copy -------------------------------------------------------------------
 
 /// The aggregate counts from `codepack_sanitize::SterileCopySummary`, reshaped with
-/// `serde`'s default field names so `types.ts` reads it unchanged.
+/// `serde`'s default field names so the frontend reads it unchanged.
 #[derive(Debug, Clone, Serialize)]
 pub struct SanitizeSummary {
     pub total_files: usize,
@@ -427,10 +433,11 @@ pub struct SingleFileProgressEvent {
     pub total: usize,
 }
 
-/// A `onefile:finished` event. `ok` means the file was written; `cancelled` means the
-/// user stopped the run and no file was left behind; otherwise `error` says why it
-/// failed. The counts are zero unless `ok`. `output_bytes` is the finished file's size
-/// on disk, unformatted (invariant I4).
+/// A `onefile:finished` event. `ok` means the document was written; `cancelled` means
+/// the user stopped the run and no file was left behind; otherwise `error` says why it
+/// failed. The counts are zero and `output_paths` empty unless `ok`. `output_bytes` is
+/// the size on disk of every written part together, unformatted (invariant I4), and
+/// `estimated_tokens` stands beside it. `output_path` is the first of `output_paths`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SingleFileFinishedEvent {
     pub run_id: String,
@@ -438,13 +445,74 @@ pub struct SingleFileFinishedEvent {
     pub cancelled: bool,
     pub error: Option<String>,
     pub output_path: Option<String>,
+    /// Every file written, in part order.
+    pub output_paths: Vec<String>,
     pub files_written: usize,
     pub skipped_binary: usize,
     pub skipped_too_large: usize,
     pub skipped_unreadable: usize,
+    /// Files the plan or the chosen scope left out.
     pub excluded_by_plan: usize,
     pub redacted_substitutions: u32,
     pub output_bytes: u64,
+    pub estimated_tokens: u64,
+}
+
+/// What `plan_single_file` returns: the export computed without writing anything.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SingleFilePlanReport {
+    pub files: Vec<SingleFilePlanFile>,
+    /// Bytes of the whole output, every part included.
+    pub total_bytes: u64,
+    pub estimated_tokens: u64,
+    pub parts: usize,
+    pub skipped_binary: usize,
+    pub skipped_too_large: usize,
+    pub skipped_unreadable: usize,
+    /// Files the plan or the chosen scope left out.
+    pub excluded_by_plan: usize,
+    pub warnings: Vec<String>,
+}
+
+/// What `copy_single_file` returns for the frontend to put on the clipboard.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SingleFileClipboard {
+    pub text: String,
+    pub bytes: u64,
+    pub estimated_tokens: u64,
+}
+
+// --- System -------------------------------------------------------------------------
+
+/// What `system_snapshot` returns: processes with their rates, and the ports.
+#[derive(Debug, Clone, Serialize)]
+pub struct SystemSnapshotReport {
+    pub processes: Vec<ProcessSample>,
+    pub ports: Vec<PortInfo>,
+    pub taken_at_unix: i64,
+    pub logical_cpus: u32,
+    pub total_memory_bytes: Option<u64>,
+    pub available_memory_bytes: Option<u64>,
+}
+
+// --- Disk ---------------------------------------------------------------------------
+
+/// A `disk:progress` event: the files counted so far.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DiskProgressEvent {
+    pub run_id: String,
+    pub files_seen: u64,
+}
+
+/// A `disk:finished` event. `report` is present exactly when `ok`; a cancelled scan
+/// carries neither a report nor an error.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DiskFinishedEvent {
+    pub run_id: String,
+    pub ok: bool,
+    pub cancelled: bool,
+    pub error: Option<String>,
+    pub report: Option<DiskReport>,
 }
 
 // --- Archive capabilities -----------------------------------------------------------

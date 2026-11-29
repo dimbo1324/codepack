@@ -19,7 +19,7 @@ use codepack_scanner::{ExportPlan, PlannedFile};
 
 use crate::dto::TreeNode;
 
-/// The three statuses the UI knows about, matching `FileStatus` in `types.ts`.
+/// The three statuses the UI knows about, matching `FileStatus` in `ui/src/api/types/`.
 const STATUS_INCLUDED: &str = "included";
 const STATUS_EXCLUDED: &str = "excluded";
 const STATUS_WARNING: &str = "warning";

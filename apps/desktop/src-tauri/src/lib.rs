@@ -38,13 +38,13 @@
 pub mod commands;
 pub mod dto;
 pub mod error;
+pub mod shutdown;
 pub mod state;
+mod tray;
 pub mod tree;
 mod window_fit;
 
-use tauri::Manager;
-use tauri::menu::{Menu, MenuItem};
-use tauri::tray::TrayIconBuilder;
+use tauri::{Manager, RunEvent, Runtime};
 
 use state::AppState;
 
@@ -72,7 +72,7 @@ pub fn run() {
         // lock before anything else in this process starts allocating windows or tray
         // icons, because a second launch must be turned away before it builds any of that.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            raise_existing_window(app);
+            tray::raise_existing_window(app);
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
@@ -87,7 +87,7 @@ pub fn run() {
             // launch dependency, with no window, no message, and nothing to diagnose it
             // by. `eprintln!` rather than a real log sink: until G-1 gives this crate
             // somewhere to write, stderr is what "not yet dropped on the floor" means.
-            if let Err(error) = install_tray(app.handle()) {
+            if let Err(error) = tray::install_tray(app.handle()) {
                 eprintln!("codepack: tray icon was not created: {error}");
             }
 
@@ -100,13 +100,8 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            // A background export holding a half-built staging directory must be told to
-            // stop when the window goes away, or it would keep writing into a directory
-            // nobody is going to look at. The pipeline's own cleanup then removes it.
             if matches!(event, tauri::WindowEvent::Destroyed) {
-                let state = window.state::<AppState>();
-                state.runs.cancel_all();
-                state.watch.clear();
+                shutdown::release(&window.state::<AppState>());
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -123,11 +118,11 @@ pub fn run() {
             commands::project::explain_file,
             commands::export::start_export,
             commands::export::cancel_export,
-            commands::export::read_project_profile,
-            commands::export::open_dashboard,
-            commands::export::open_project_overview,
-            commands::export::open_onboarding_guide,
-            commands::export::open_review_checklist,
+            commands::export::reports::read_project_profile,
+            commands::export::reports::open_dashboard,
+            commands::export::reports::open_project_overview,
+            commands::export::reports::open_onboarding_guide,
+            commands::export::reports::open_review_checklist,
             commands::ai::list_local_agents,
             commands::ai::prepare_handoff,
             commands::window::startup_zoom,
@@ -141,82 +136,39 @@ pub fn run() {
             commands::sanitize::start_sanitize,
             commands::sanitize::cancel_sanitize,
             commands::single_file::default_single_file_name,
+            commands::single_file::plan_single_file,
             commands::single_file::start_single_file_export,
+            commands::single_file::copy_single_file,
             commands::single_file::cancel_single_file_export,
             commands::destinations::default_save_dir,
             commands::destinations::archive_capabilities,
             commands::history::fetch_history,
+            commands::history::compare_export_runs,
             commands::watch::start_watch,
             commands::watch::stop_watch,
             commands::window::set_ui_zoom,
             commands::system::list_processes,
             commands::system::list_ports,
             commands::system::system_snapshot,
+            commands::system::open_local_port,
+            commands::process::process_action,
+            commands::process::kill_process_tree,
+            commands::process::process_is_running,
+            commands::process::managed_processes,
+            commands::autostart::list_autostart,
+            commands::disk::list_volumes,
+            commands::disk::start_disk_scan,
+            commands::disk::cancel_disk_scan,
+            commands::environment::environment_report,
         ])
-        .run(tauri::generate_context!())
-        .expect("the Tauri context is generated at build time and cannot fail to load");
+        .build(tauri::generate_context!())
+        .expect("the Tauri context is generated at build time and cannot fail to load")
+        .run(on_run_event);
 }
 
-/// Brings the already-running instance's window back to the user.
-///
-/// Shared by the single-instance callback and the tray's "Show" item, because "the user
-/// asked for this application" has exactly one correct answer regardless of how they
-/// asked. All three calls are needed and in this order: a window can be hidden, minimised,
-/// *and* behind another window at the same time, and skipping any one of them produces the
-/// bug where clicking the shortcut appears to do nothing.
-///
-/// Every result is discarded on purpose — each of these fails only if the window has
-/// already been destroyed, in which case there is nothing left to raise and nothing
-/// useful to report.
-fn raise_existing_window(app: &tauri::AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
+/// The last word on every exit the event loop sees, whichever route led to it.
+fn on_run_event<R: Runtime>(app: &tauri::AppHandle<R>, event: RunEvent) {
+    if matches!(event, RunEvent::Exit) {
+        shutdown::release(&app.state::<AppState>());
     }
-}
-
-/// The system tray: show the window, or quit.
-///
-/// Deliberately minimal. Legacy's tray offered a "quick export" that ran with whatever
-/// settings happened to be saved — a one-click way to write a bundle without seeing the
-/// preview, from a product whose entire purpose is looking before you share. Showing the
-/// window is the honest version of that shortcut.
-///
-/// Building this can fail — see the `eprintln!` around its call in `run` (audit
-/// 2026-09-07, L-5) — and that has one consequence worth stating rather than
-/// rediscovering later: **do not** make the tray the only way to bring the window back
-/// (a "minimize to tray" `CloseRequested` handler that hides instead of closing). On a
-/// platform where the tray failed to build, that would make a minimized window
-/// permanently unreachable, with no menu item and no dock icon to recover it from.
-/// Today there is no trap: closing the window destroys it outright
-/// (`WindowEvent::Destroyed` below still runs `cancel_all`), tray or no tray. If
-/// "minimize to tray" is ever added, it needs its own fallback for exactly the hosts
-/// this function already treats as normal — a headless container, GNOME without the
-/// AppIndicator extension, `ssh -X`.
-fn install_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
-    let show = MenuItem::with_id(app, "show", "Show codepack", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&show, &quit])?;
-
-    TrayIconBuilder::with_id("main")
-        .icon(app.default_window_icon().cloned().ok_or_else(|| {
-            tauri::Error::AssetNotFound("the bundled window icon is missing".to_string())
-        })?)
-        .tooltip("codepack")
-        .menu(&menu)
-        .show_menu_on_left_click(true)
-        .on_menu_event(|app, event| match event.id.as_ref() {
-            "show" => raise_existing_window(app),
-            "quit" => {
-                // Stop any running export first: `app.exit` does not unwind the
-                // background threads, and an export killed mid-archive would leave the
-                // staging directory behind.
-                app.state::<AppState>().runs.cancel_all();
-                app.exit(0);
-            }
-            _ => {}
-        })
-        .build(app)?;
-    Ok(())
 }

@@ -35,12 +35,17 @@ codepack-core.workspace = true
 # Audit No. 6: names a bundle's extraction directory by a hash of the archive path, so a
 # validated bundle is unpacked under the app's own data rather than beside somebody's file.
 sha2.workspace = true
+# Module "Disk": read-only usage scan, run on a background thread with progress events.
+codepack-disk.workspace = true
 codepack-engine.workspace = true
+# Module "Environment": tool versions and masked variables, local only.
+codepack-environment.workspace = true
 codepack-sanitize.workspace = true
 codepack-scanner.workspace = true
 codepack-security.workspace = true
 codepack-storage.workspace = true
-# Module 2, "System": read-only process and port lists over the OS's own interfaces.
+# Modules "System" and "Autostart": process, port, volume and autostart lists over the
+# OS's own interfaces, and the guarded process actions.
 codepack-system.workspace = true
 codepack-tokens.workspace = true
 codepack-archive.workspace = true
@@ -60,6 +65,9 @@ tauri-plugin-opener.workspace = true
 tauri-plugin-single-instance.workspace = true
 
 [dev-dependencies]
+# Test-only: the mock runtime, so the IPC tests can call commands with the argument
+# spellings the webview sends without opening a window.
+tauri = { workspace = true, features = ["test"] }
 tempfile.workspace = true
 # Test-only: builds a real archive so the bundle-extraction path is exercised against
 # an actual ZIP rather than a pre-extracted directory.
