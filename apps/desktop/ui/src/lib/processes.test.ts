@@ -121,6 +121,8 @@ describe("process errors", () => {
       "not_found",
       "access_denied",
       "no_window",
+      "already_suspended",
+      "not_suspended",
       "unsupported",
       "os",
     ];

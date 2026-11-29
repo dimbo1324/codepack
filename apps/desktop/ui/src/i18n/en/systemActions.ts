@@ -58,6 +58,8 @@ export const systemActionsEn = {
   "system.error.no_window": "The process has no window to close.",
   "system.error.unsupported": "This action is not supported on this system.",
   "system.error.os": "The operating system reported an error.",
+  "system.error.already_suspended": "codepack has already suspended this process.",
+  "system.error.not_suspended": "codepack did not suspend this process, so it will not resume it.",
   "system.error.unknown": "The action failed.",
   "system.managed.title": "Changed by codepack",
   "system.managed.suspended": "Suspended",

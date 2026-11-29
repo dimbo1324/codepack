@@ -10,6 +10,8 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
   no_window: "system.error.no_window",
   unsupported: "system.error.unsupported",
   os: "system.error.os",
+  already_suspended: "system.error.already_suspended",
+  not_suspended: "system.error.not_suspended",
 };
 
 export function errorCode(error: unknown): string | null {

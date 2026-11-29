@@ -62,6 +62,9 @@ export const systemActionsRu: Record<keyof typeof systemActionsEn, string> = {
   "system.error.no_window": "У процесса нет окна, которое можно закрыть.",
   "system.error.unsupported": "Это действие не поддерживается в этой системе.",
   "system.error.os": "Операционная система сообщила об ошибке.",
+  "system.error.already_suspended": "codepack уже приостановил этот процесс.",
+  "system.error.not_suspended":
+    "Этот процесс приостановил не codepack, поэтому он не будет его возобновлять.",
   "system.error.unknown": "Действие не выполнено.",
   "system.managed.title": "Изменено codepack",
   "system.managed.suspended": "Приостановлен",
