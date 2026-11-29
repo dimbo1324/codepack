@@ -107,6 +107,7 @@ export function SingleFilePanel() {
           type="button"
           className="btn"
           disabled={projectRoot === null || copying || state.running}
+          title={t("onefile.copy.hint")}
           onClick={() => void copySingleFileToClipboard()}
         >
           {copying ? (

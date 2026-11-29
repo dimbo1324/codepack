@@ -63,6 +63,7 @@ export const singleFileEn = {
   "onefile.plan.selectAll": "Tick all again",
   "onefile.plan.empty": "No file would be written with these options.",
   "onefile.copy": "Copy to clipboard",
+  "onefile.copy.hint": "The clipboard copy is always redacted, whatever the safe mode.",
   "onefile.copy.working": "Preparing the text…",
   "onefile.copy.retry": "Copy now",
   "onefile.copy.done": "Copied to the clipboard (about {tokens} tokens)",

@@ -64,6 +64,8 @@ export const singleFileRu: Record<keyof typeof singleFileEn, string> = {
   "onefile.plan.selectAll": "Снова отметить все",
   "onefile.plan.empty": "С такими настройками не будет записан ни один файл.",
   "onefile.copy": "Скопировать в буфер",
+  "onefile.copy.hint":
+    "В буфер текст всегда копируется с вырезанными секретами, в любом режиме безопасности.",
   "onefile.copy.working": "Готовится текст…",
   "onefile.copy.retry": "Скопировать сейчас",
   "onefile.copy.done": "Скопировано в буфер (около {tokens} токенов)",
