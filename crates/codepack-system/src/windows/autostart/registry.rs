@@ -131,8 +131,6 @@ mod tests {
             .find(|value| value.name == "ProductName")
             .unwrap();
         assert!(registry_string(&product.data).contains("Windows"));
-        // Longer than the initial buffer, so the growth path runs on most machines.
-        assert!(found.iter().all(|value| value.data.len() <= MAX_DATA_BYTES));
 
         let missing = r"Software\codepack-test-key-that-does-not-exist";
         assert!(

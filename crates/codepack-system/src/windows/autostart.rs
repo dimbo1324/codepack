@@ -193,7 +193,8 @@ fn folder_entries(hive: Hive, folder: &GUID) -> Result<Vec<AutostartEntry>, Syst
     let approvals = Approvals::read(hive, APPROVED_FOLDER);
     Ok(directory_entries(&known_folder(folder)?)?
         .into_iter()
-        .filter(|path| !path.is_dir())
+        // The entry's own metadata: a link is listed as itself, never followed.
+        .filter(|path| !path.symlink_metadata().is_ok_and(|entry| entry.is_dir()))
         .filter_map(|path| {
             let file = path.file_name()?.to_string_lossy().into_owned();
             if file.eq_ignore_ascii_case(FOLDER_METADATA_FILE) {
