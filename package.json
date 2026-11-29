@@ -1,6 +1,7 @@
 {
   "name": "codepack-workspace",
   "private": true,
+  "license": "MIT OR Apache-2.0",
   "engines": {
     "node": ">=20"
   },

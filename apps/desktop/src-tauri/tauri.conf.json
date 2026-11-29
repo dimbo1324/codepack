@@ -34,6 +34,7 @@
     "category": "DeveloperTool",
     "homepage": "https://github.com/dimbo1324/codepack",
     "shortDescription": "Turn a source folder into a clean, safe snapshot.",
+    "license": "MIT OR Apache-2.0",
     "licenseFile": "installer/CONSENT.txt",
     "longDescription": "codepack packages a project into an archive plus a set of reports fit to hand to an AI assistant or a person, with local-only analysis and secret redaction so nothing sensitive leaves with it.",
     "icon": [

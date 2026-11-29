@@ -624,3 +624,16 @@ artifact check. The desktop frontend is React 19 + TypeScript + Vite + Tailwind 
 Targets **Windows 10/11, macOS and Linux** — the gate runs on all three. `cargo xtask
 package` produces an NSIS `.exe` on Windows, `.deb`/`.rpm`/`.AppImage` on Linux and a
 `.dmg` on macOS.
+
+## License
+
+Licensed under either of
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+- MIT license ([LICENSE-MIT](LICENSE-MIT))
+
+at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted for
+inclusion in this project, as defined in the Apache-2.0 license, shall be dual licensed as
+above, without any additional terms or conditions.
