@@ -1,17 +1,29 @@
-//! Read-only inspection of the processes running on this machine and the TCP/UDP ports
-//! they hold, through each operating system's own interfaces: `/proc` on Linux,
-//! Toolhelp32 and IP Helper on Windows, libproc on macOS.
+//! The processes, ports, volumes and autostart entries of this machine, and a small set
+//! of guarded actions on processes, through each operating system's own interfaces:
+//! `/proc` and pidfds on Linux, Win32 on Windows, libproc and sysctl on macOS.
 //!
-//! Nothing here opens a connection or changes system state. A process the current user
-//! may not inspect is still listed, with the fields the OS withheld left `None`.
+//! Nothing here opens a connection. A process the current user may not inspect is still
+//! listed, with the fields the OS withheld left `None`.
+//!
+//! The only way to change anything is [`verify_target`] followed by
+//! [`VerifiedTarget::perform`]; everything else reads. Elevation is never requested.
 
+mod action;
+mod autostart;
 mod join;
 mod model;
+mod protection;
+mod sampler;
+mod tree;
 
+#[cfg(any(windows, test))]
+mod freeze;
 #[cfg(any(target_os = "linux", test))]
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod unix;
 #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 mod unsupported;
 #[cfg(windows)]
@@ -28,11 +40,23 @@ use windows as platform;
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-pub use model::{PortInfo, ProcessInfo, Protocol, SystemError, SystemSnapshot};
+pub use action::{
+    ActionError, ActionOutcome, ProcessAction, ProcessIdentity, VerifiedTarget, is_running,
+    process_tree, verify_target,
+};
+pub use autostart::{AutostartEntry, list_autostart};
+pub use model::{
+    PortInfo, ProcessInfo, Protection, Protocol, SystemError, SystemSnapshot, VolumeInfo,
+};
+pub use sampler::{ProcessSample, Sampler};
 
-/// Every visible process, sorted by pid.
+/// Every visible process, sorted by pid, each with the protection that applies to it.
 pub fn list_processes() -> Result<Vec<ProcessInfo>, SystemError> {
-    let mut processes = platform::processes()?;
+    let mut processes = protection::classify(
+        platform::processes()?,
+        std::process::id(),
+        protection::HOST_RULES,
+    );
     join::sort_processes(&mut processes);
     Ok(processes)
 }
@@ -40,7 +64,7 @@ pub fn list_processes() -> Result<Vec<ProcessInfo>, SystemError> {
 /// Every TCP and UDP socket, IPv4 and IPv6, sorted by protocol, local port and local
 /// address, with the owning process's name filled in where the pid is known.
 pub fn list_ports() -> Result<Vec<PortInfo>, SystemError> {
-    let processes = platform::processes()?;
+    let processes = list_processes()?;
     Ok(join::finish_ports(platform::sockets()?, &processes))
 }
 
@@ -49,11 +73,28 @@ pub fn list_ports() -> Result<Vec<PortInfo>, SystemError> {
 pub fn snapshot() -> Result<SystemSnapshot, SystemError> {
     let processes = list_processes()?;
     let ports = join::finish_ports(platform::sockets()?, &processes);
+    let host = platform::host();
     Ok(SystemSnapshot {
         processes,
         ports,
         taken_at_unix: unix_now(),
+        logical_cpus: host.logical_cpus,
+        total_memory_bytes: host.total_memory_bytes,
+        available_memory_bytes: host.available_memory_bytes,
     })
+}
+
+/// The processors of the whole machine, which [`Sampler::sample`] divides by.
+pub fn logical_cpus() -> u32 {
+    platform::host().logical_cpus
+}
+
+/// The mounted local volumes, sorted by mount point. Network file systems are left out,
+/// since asking one for its free space goes over the network.
+pub fn list_volumes() -> Result<Vec<VolumeInfo>, SystemError> {
+    let mut volumes = platform::volumes()?;
+    volumes.sort_by(|left, right| left.mount_point.cmp(&right.mount_point));
+    Ok(volumes)
 }
 
 fn unix_now() -> i64 {

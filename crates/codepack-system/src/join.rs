@@ -95,14 +95,7 @@ mod tests {
     use super::*;
 
     fn process(pid: u32, name: &str) -> ProcessInfo {
-        ProcessInfo {
-            pid,
-            parent_pid: None,
-            name: name.to_owned(),
-            exe_path: None,
-            memory_bytes: None,
-            threads: None,
-        }
+        ProcessInfo::bare(pid, name.to_owned())
     }
 
     fn socket(protocol: Protocol, local: IpAddr, port: u16, pid: Option<u32>) -> RawSocket {

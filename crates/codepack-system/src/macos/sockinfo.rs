@@ -17,6 +17,7 @@
     dead_code,
     reason = "fields exist to reproduce the kernel's layout, not all are read"
 )]
+#![allow(unsafe_code)]
 
 use std::ffi::c_int;
 use std::mem::{offset_of, size_of};

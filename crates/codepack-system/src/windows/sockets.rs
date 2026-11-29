@@ -1,5 +1,4 @@
-//! Toolhelp32 for the process list, the process query calls for path and memory, and IP
-//! Helper's owner-PID tables for sockets.
+//! IP Helper's owner-PID TCP and UDP tables.
 //!
 //! `unsafe` is confined to the FFI calls themselves. Every table is fetched into a
 //! `Vec<u32>` and decoded with safe indexing, word offsets derived from the
@@ -11,9 +10,7 @@ use std::io;
 use std::mem::{offset_of, size_of};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
-use windows_sys::Win32::Foundation::{
-    CloseHandle, ERROR_INSUFFICIENT_BUFFER, FALSE, HANDLE, INVALID_HANDLE_VALUE, NO_ERROR,
-};
+use windows_sys::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, FALSE, NO_ERROR};
 use windows_sys::Win32::NetworkManagement::IpHelper::{
     GetExtendedTcpTable, GetExtendedUdpTable, MIB_TCP_STATE_CLOSE_WAIT, MIB_TCP_STATE_CLOSED,
     MIB_TCP_STATE_CLOSING, MIB_TCP_STATE_DELETE_TCB, MIB_TCP_STATE_ESTAB, MIB_TCP_STATE_FIN_WAIT1,
@@ -23,136 +20,20 @@ use windows_sys::Win32::NetworkManagement::IpHelper::{
     UDP_TABLE_OWNER_PID,
 };
 use windows_sys::Win32::Networking::WinSock::{AF_INET, AF_INET6};
-use windows_sys::Win32::System::Diagnostics::ToolHelp::{
-    CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
-};
-use windows_sys::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
-use windows_sys::Win32::System::Threading::{
-    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
-};
 
 use crate::join::RawSocket;
 use crate::model::{
-    ProcessInfo, Protocol, STATE_CLOSE_WAIT, STATE_CLOSED, STATE_CLOSING, STATE_ESTABLISHED,
-    STATE_FIN_WAIT_1, STATE_FIN_WAIT_2, STATE_LAST_ACK, STATE_LISTEN, STATE_SYN_RECEIVED,
-    STATE_SYN_SENT, STATE_TIME_WAIT, SystemError,
+    Protocol, STATE_CLOSE_WAIT, STATE_CLOSED, STATE_CLOSING, STATE_ESTABLISHED, STATE_FIN_WAIT_1,
+    STATE_FIN_WAIT_2, STATE_LAST_ACK, STATE_LISTEN, STATE_SYN_RECEIVED, STATE_SYN_SENT,
+    STATE_TIME_WAIT, SystemError,
 };
 
-/// The longest path `QueryFullProcessImageNameW` can return (the `\\?\` limit, in UTF-16
-/// units).
-const IMAGE_PATH_CAPACITY: usize = 32_768;
 const INITIAL_TABLE_BYTES: u32 = 16 * 1024;
 /// The table can grow between the size query and the fetch; a handful of retries
 /// absorbs that without looping forever on a pathological system.
 const TABLE_ATTEMPTS: u32 = 8;
 const WORD: usize = size_of::<u32>();
 const PORT_MASK: u32 = 0xFFFF;
-
-/// Owns a kernel handle and closes it exactly once.
-struct OwnedHandle(HANDLE);
-
-impl OwnedHandle {
-    fn new(handle: HANDLE) -> Option<Self> {
-        (!handle.is_null() && handle != INVALID_HANDLE_VALUE).then_some(Self(handle))
-    }
-}
-
-impl Drop for OwnedHandle {
-    fn drop(&mut self) {
-        // SAFETY: `self.0` is a valid handle (checked in `new`) that this guard owns
-        // exclusively and has not closed before.
-        unsafe {
-            CloseHandle(self.0);
-        }
-    }
-}
-
-fn last_os_error(call: &'static str) -> SystemError {
-    SystemError::Os {
-        call,
-        source: io::Error::last_os_error(),
-    }
-}
-
-fn utf16_until_nul(units: &[u16]) -> String {
-    let end = units
-        .iter()
-        .position(|&unit| unit == 0)
-        .unwrap_or(units.len());
-    String::from_utf16_lossy(&units[..end])
-}
-
-pub(crate) fn processes() -> Result<Vec<ProcessInfo>, SystemError> {
-    // SAFETY: no pointer arguments; the returned handle is checked and owned below.
-    let raw = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
-    let snapshot =
-        OwnedHandle::new(raw).ok_or_else(|| last_os_error("CreateToolhelp32Snapshot"))?;
-    let mut entry = PROCESSENTRY32W {
-        dwSize: entry_size(),
-        ..Default::default()
-    };
-    let mut image_buffer = vec![0u16; IMAGE_PATH_CAPACITY];
-    let mut processes = Vec::new();
-    // SAFETY: `snapshot.0` is a live Toolhelp snapshot handle, and `entry` is a valid
-    // PROCESSENTRY32W whose `dwSize` is set as the call requires.
-    let mut more = unsafe { Process32FirstW(snapshot.0, &mut entry) } != FALSE;
-    while more {
-        let pid = entry.th32ProcessID;
-        let (exe_path, memory_bytes) = query_process(pid, &mut image_buffer);
-        processes.push(ProcessInfo {
-            pid,
-            parent_pid: Some(entry.th32ParentProcessID).filter(|&parent| parent != 0),
-            name: utf16_until_nul(&entry.szExeFile),
-            exe_path,
-            memory_bytes,
-            threads: Some(entry.cntThreads),
-        });
-        // SAFETY: same handle and entry as above; the entry was fully written by the
-        // previous successful call.
-        more = unsafe { Process32NextW(snapshot.0, &mut entry) } != FALSE;
-    }
-    Ok(processes)
-}
-
-fn entry_size() -> u32 {
-    // PROCESSENTRY32W is a few hundred bytes, so it always fits a u32.
-    u32::try_from(size_of::<PROCESSENTRY32W>()).unwrap_or(u32::MAX)
-}
-
-/// Path and resident memory for one process; `None` where access is denied, which is
-/// normal for protected and other users' processes.
-fn query_process(pid: u32, image_buffer: &mut [u16]) -> (Option<String>, Option<u64>) {
-    // SAFETY: no pointer arguments; the returned handle is checked and owned below.
-    let raw = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid) };
-    let Some(process) = OwnedHandle::new(raw) else {
-        return (None, None);
-    };
-    let mut length = u32::try_from(image_buffer.len()).unwrap_or(u32::MAX);
-    // SAFETY: `image_buffer` holds `length` writable UTF-16 units and `length` is a
-    // valid in/out pointer; on success the call stores the written length (without the
-    // terminator) back into it.
-    let named = unsafe {
-        QueryFullProcessImageNameW(
-            process.0,
-            PROCESS_NAME_WIN32,
-            image_buffer.as_mut_ptr(),
-            &mut length,
-        )
-    } != FALSE;
-    let exe_path = named
-        .then(|| image_buffer.get(..length as usize))
-        .flatten()
-        .map(String::from_utf16_lossy);
-
-    let mut counters = PROCESS_MEMORY_COUNTERS::default();
-    let counters_size = u32::try_from(size_of::<PROCESS_MEMORY_COUNTERS>()).unwrap_or(u32::MAX);
-    // SAFETY: `counters` is a valid, writable PROCESS_MEMORY_COUNTERS of exactly
-    // `counters_size` bytes.
-    let measured =
-        unsafe { K32GetProcessMemoryInfo(process.0, &mut counters, counters_size) } != FALSE;
-    let memory_bytes = measured.then_some(counters.WorkingSetSize as u64);
-    (exe_path, memory_bytes)
-}
 
 #[derive(Clone, Copy)]
 enum Table {

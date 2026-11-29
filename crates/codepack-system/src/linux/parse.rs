@@ -14,61 +14,13 @@ const HEX_RADIX: u32 = 16;
 const IPV4_HEX_LEN: usize = 8;
 const IPV6_HEX_LEN: usize = 32;
 const WORD_HEX_LEN: usize = 8;
-const BYTES_PER_KIB: u64 = 1024;
 const SOCKET_LINK_PREFIX: &str = "socket:[";
 const SOCKET_LINK_SUFFIX: &str = "]";
-const VM_RSS_KEY: &str = "VmRSS:";
-
-/// Index of `ppid` among the whitespace-separated fields that follow `(comm)` in
-/// `/proc/[pid]/stat` (field 4 of proc(5), with `state` at index 0).
-const STAT_PPID_INDEX: usize = 1;
-/// Index of `num_threads` (field 20 of proc(5)) counted the same way.
-const STAT_THREADS_INDEX: usize = 17;
 
 const NET_LOCAL_FIELD: usize = 1;
 const NET_REMOTE_FIELD: usize = 2;
 const NET_STATE_FIELD: usize = 3;
 const NET_INODE_FIELD: usize = 9;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct StatFields {
-    pub(crate) name: String,
-    pub(crate) parent_pid: Option<u32>,
-    pub(crate) threads: Option<u32>,
-}
-
-/// The command name may itself contain spaces and `)`, so it ends at the *last* `)`.
-pub(crate) fn parse_stat(text: &str) -> Option<StatFields> {
-    let open = text.find('(')?;
-    let close = text.rfind(')')?;
-    if close < open {
-        return None;
-    }
-    let name = text[open + 1..close].to_owned();
-    let rest: Vec<&str> = text[close + 1..].split_whitespace().collect();
-    let parent_pid = rest
-        .get(STAT_PPID_INDEX)
-        .and_then(|field| field.parse::<u32>().ok())
-        .filter(|&pid| pid != 0);
-    let threads = rest
-        .get(STAT_THREADS_INDEX)
-        .and_then(|field| field.parse::<u32>().ok());
-    Some(StatFields {
-        name,
-        parent_pid,
-        threads,
-    })
-}
-
-pub(crate) fn parse_vm_rss(status: &str) -> Option<u64> {
-    let line = status.lines().find(|line| line.starts_with(VM_RSS_KEY))?;
-    let kib = line[VM_RSS_KEY.len()..]
-        .split_whitespace()
-        .next()?
-        .parse::<u64>()
-        .ok()?;
-    kib.checked_mul(BYTES_PER_KIB)
-}
 
 pub(crate) fn parse_socket_inode(link: &str) -> Option<u64> {
     link.strip_prefix(SOCKET_LINK_PREFIX)?
@@ -159,48 +111,6 @@ fn parse_net_line(line: &str, protocol: Protocol) -> Option<(RawSocket, u64)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn stat_with_a_plain_name() {
-        let text = "1234 (bash) S 1000 1234 1234 34816 1234 4194304 1 2 3 4 5 6 7 8 20 0 3 0 100 \
-                    1000 200 18446744073709551615";
-        let fields = parse_stat(text).unwrap();
-        assert_eq!(fields.name, "bash");
-        assert_eq!(fields.parent_pid, Some(1000));
-        assert_eq!(fields.threads, Some(3));
-    }
-
-    #[test]
-    fn stat_name_with_spaces_and_closing_parentheses() {
-        let text = "77 (my (odd) name) ) R 5 77 77 0 -1 0 0 0 0 0 0 0 0 0 20 0 12 0 9 9 9";
-        let fields = parse_stat(text).unwrap();
-        assert_eq!(fields.name, "my (odd) name) ");
-        assert_eq!(fields.parent_pid, Some(5));
-        assert_eq!(fields.threads, Some(12));
-    }
-
-    #[test]
-    fn stat_parent_zero_means_no_parent() {
-        let text = "1 (systemd) S 0 1 1 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 1 1 1";
-        assert_eq!(parse_stat(text).unwrap().parent_pid, None);
-    }
-
-    #[test]
-    fn stat_truncated_or_garbled_is_handled() {
-        assert_eq!(parse_stat("no parentheses here"), None);
-        assert_eq!(parse_stat("1 )odd( S"), None);
-        let short = parse_stat("9 (short) S").unwrap();
-        assert_eq!(short.name, "short");
-        assert_eq!(short.parent_pid, None);
-        assert_eq!(short.threads, None);
-    }
-
-    #[test]
-    fn vm_rss_is_converted_from_kib() {
-        let status = "Name:\tbash\nVmPeak:\t  9000 kB\nVmRSS:\t    5120 kB\nThreads:\t1\n";
-        assert_eq!(parse_vm_rss(status), Some(5120 * 1024));
-        assert_eq!(parse_vm_rss("Name:\tkthreadd\nThreads:\t1\n"), None);
-    }
 
     #[test]
     fn socket_links_yield_their_inode() {
