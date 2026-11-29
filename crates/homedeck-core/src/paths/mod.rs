@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use crate::error::{CoreError, Result};
 
 mod history_key;
+mod migration;
 mod untrusted;
 
 pub use history_key::{history_key, history_key_spellings};
@@ -12,12 +13,16 @@ pub use untrusted::{
 };
 
 const APP_NAME: &str = "homedeck";
+/// What the application was called before the rename; its directories are adopted on first
+/// use (see [`migration`]).
+const LEGACY_APP_NAME: &str = "codepack";
 const LEGACY_SETTINGS_FILE_NAME: &str = ".project_exporter_desktop.json";
 const LEGACY_PROFILES_FILE_NAME: &str = ".project_exporter_profiles.json";
 const MODEL_LIMITS_FILE_NAME: &str = "model_limits.json";
 const LEGACY_HISTORY_FILE_NAME: &str = ".project_exporter_history.json";
 const SETTINGS_FILE_NAME: &str = "settings.json";
 const DB_FILE_NAME: &str = "homedeck.db";
+const LEGACY_DB_FILE_NAME: &str = "codepack.db";
 
 /// Which OS layout to resolve application directories for (BLUEPRINT §D.4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,20 +58,21 @@ fn layout(
     config_dir: &Path,
     data_local_dir: &Path,
     state_dir: &Path,
+    app_name: &str,
 ) -> (PathBuf, PathBuf, PathBuf) {
-    let settings_dir = config_dir.join(APP_NAME);
+    let settings_dir = config_dir.join(app_name);
     let (data_dir, log_dir) = match os {
         Os::Windows => (
             settings_dir.clone(),
-            data_local_dir.join(APP_NAME).join("logs"),
+            data_local_dir.join(app_name).join("logs"),
         ),
         Os::Mac => (
             settings_dir.clone(),
-            home_dir.join("Library").join("Logs").join(APP_NAME),
+            home_dir.join("Library").join("Logs").join(app_name),
         ),
         // No `logs` subdirectory: BLUEPRINT §D.4 fixes this exact form
         // (`~/.local/state/homedeck`); matching the other platforms is open question Q49.
-        Os::Linux => (data_local_dir.join(APP_NAME), state_dir.join(APP_NAME)),
+        Os::Linux => (data_local_dir.join(app_name), state_dir.join(app_name)),
     };
     (settings_dir, data_dir, log_dir)
 }
@@ -143,15 +149,28 @@ pub struct AppPaths {
 }
 
 impl AppPaths {
+    /// The real directories for this user. A set of directories still carrying the
+    /// pre-rename name `codepack` is moved to the new one first, so existing settings,
+    /// history and logs carry over; if that move fails the old directory is used as it is.
     pub fn resolve() -> Result<Self> {
         let (home_dir, config_dir, data_local_dir, state_dir) = resolve_base_dirs()?;
-        let (settings_dir, data_dir, log_dir) = layout(
-            current_os(),
-            &home_dir,
-            &config_dir,
-            &data_local_dir,
-            &state_dir,
-        );
+        let named = |app_name| {
+            layout(
+                current_os(),
+                &home_dir,
+                &config_dir,
+                &data_local_dir,
+                &state_dir,
+                app_name,
+            )
+        };
+        let (old_settings, old_data, old_log) = named(LEGACY_APP_NAME);
+        let (settings_dir, data_dir, log_dir) = named(APP_NAME);
+        let [settings_dir, data_dir, log_dir] = migration::adopt_legacy_dirs([
+            (old_settings, settings_dir),
+            (old_data, data_dir),
+            (old_log, log_dir),
+        ]);
         Ok(Self {
             home_dir,
             settings_dir,
@@ -171,6 +190,7 @@ impl AppPaths {
             &config_dir,
             &data_local_dir,
             &state_dir,
+            APP_NAME,
         );
         Self {
             home_dir,
@@ -267,13 +287,25 @@ impl AppPaths {
 /// that have not been checkpointed into the main file yet, so moving the database without
 /// it can discard the most recent exports — the exact data the user would notice.
 ///
-/// A no-op on Windows and macOS, where the two paths are the same.
+/// The same function carries the rename: a database still called `codepack.db` becomes
+/// `homedeck.db` here, wherever the directory migration left it. On Windows and macOS
+/// that rename is the only thing it does.
 pub fn migrated_db_file(paths: &AppPaths) -> PathBuf {
     let destination = paths.db_file();
-    let source = paths.superseded_db_file();
-    if source == destination || !source.is_file() || destination.exists() {
+    if destination.exists() {
         return destination;
     }
+    let candidates = [
+        paths.superseded_db_file(),
+        paths.data_dir.join(LEGACY_DB_FILE_NAME),
+        paths.settings_dir.join(LEGACY_DB_FILE_NAME),
+    ];
+    let Some(source) = candidates
+        .into_iter()
+        .find(|candidate| *candidate != destination && candidate.is_file())
+    else {
+        return destination;
+    };
 
     if std::fs::create_dir_all(&paths.data_dir).is_err() {
         return source;

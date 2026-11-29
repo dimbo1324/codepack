@@ -8,6 +8,7 @@ fn windows_layout_matches_blueprint_d4() {
         Path::new("C:/Users/dev/AppData/Roaming"),
         Path::new("C:/Users/dev/AppData/Local"),
         Path::new("C:/Users/dev/AppData/Local"),
+        APP_NAME,
     );
     assert_eq!(
         settings_dir,
@@ -30,6 +31,7 @@ fn macos_layout_matches_blueprint_d4() {
         Path::new("/Users/dev/Library/Application Support"),
         Path::new("/Users/dev/Library/Application Support"),
         Path::new("/Users/dev/Library/Application Support"),
+        APP_NAME,
     );
     assert_eq!(
         settings_dir,
@@ -50,6 +52,7 @@ fn linux_layout_matches_blueprint_d4() {
         Path::new("/home/dev/.config"),
         Path::new("/home/dev/.local/share"),
         Path::new("/home/dev/.local/state"),
+        APP_NAME,
     );
     assert_eq!(settings_dir, Path::new("/home/dev/.config/homedeck"));
     assert_eq!(data_dir, Path::new("/home/dev/.local/share/homedeck"));
@@ -273,4 +276,68 @@ fn model_limits_file_lives_under_settings_dir() {
         paths.model_limits_file().file_name().unwrap(),
         "model_limits.json"
     );
+}
+
+#[test]
+fn a_database_still_named_after_the_old_product_is_renamed_in_place_with_its_sidecars() {
+    let root = tempfile::tempdir().unwrap();
+    let paths = split_paths(root.path());
+    let old = paths.data_dir.join(LEGACY_DB_FILE_NAME);
+    write(&old, "history");
+    write(&with_suffix(&old, "-wal"), "recent");
+    write(&with_suffix(&old, "-shm"), "shared");
+
+    let opened = migrated_db_file(&paths);
+
+    assert_eq!(opened, paths.db_file());
+    assert_eq!(std::fs::read_to_string(&opened).unwrap(), "history");
+    assert_eq!(
+        std::fs::read_to_string(with_suffix(&opened, "-wal")).unwrap(),
+        "recent"
+    );
+    assert!(with_suffix(&opened, "-shm").is_file());
+    assert!(!old.exists());
+}
+
+#[test]
+fn a_database_from_before_the_linux_move_and_the_rename_reaches_the_data_directory() {
+    let root = tempfile::tempdir().unwrap();
+    let paths = split_paths(root.path());
+    write(
+        &paths.settings_dir.join(LEGACY_DB_FILE_NAME),
+        "oldest history",
+    );
+
+    let opened = migrated_db_file(&paths);
+
+    assert_eq!(opened, paths.db_file());
+    assert_eq!(std::fs::read_to_string(&opened).unwrap(), "oldest history");
+}
+
+#[test]
+fn a_database_named_after_the_old_product_never_replaces_the_current_one() {
+    let root = tempfile::tempdir().unwrap();
+    let paths = split_paths(root.path());
+    write(&paths.data_dir.join(LEGACY_DB_FILE_NAME), "old");
+    write(&paths.db_file(), "current");
+
+    let opened = migrated_db_file(&paths);
+
+    assert_eq!(std::fs::read_to_string(&opened).unwrap(), "current");
+    assert!(paths.data_dir.join(LEGACY_DB_FILE_NAME).is_file());
+}
+
+#[test]
+fn the_old_product_name_lays_out_the_old_directories() {
+    let old = layout(
+        Os::Linux,
+        Path::new("/home/dev"),
+        Path::new("/home/dev/.config"),
+        Path::new("/home/dev/.local/share"),
+        Path::new("/home/dev/.local/state"),
+        LEGACY_APP_NAME,
+    );
+    assert_eq!(old.0, Path::new("/home/dev/.config/codepack"));
+    assert_eq!(old.1, Path::new("/home/dev/.local/share/codepack"));
+    assert_eq!(old.2, Path::new("/home/dev/.local/state/codepack"));
 }
