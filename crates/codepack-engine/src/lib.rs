@@ -53,7 +53,8 @@ pub use copy::copy_project;
 pub use error::{EngineError, Result};
 pub use git_report::write_git_report;
 pub use history::{
-    ComparedFile, ModifiedFile, RunComparison, compare_export_runs, load_last_snapshot,
+    ComparedFile, ModifiedFile, RunComparison, compare_export_runs, list_runs_for_root,
+    load_last_snapshot, project_ids_for_root,
 };
 pub use log_sink::{LogLine, LogSink, install_panic_hook};
 pub use manifest::write_manifest_and_index;

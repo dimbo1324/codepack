@@ -154,3 +154,52 @@ fn the_baseline_is_the_latest_successful_run_of_that_project() {
     files.sort_unstable();
     assert_eq!(files, ["a.txt", "b.txt"]);
 }
+
+#[test]
+fn a_project_is_recorded_under_its_history_key() {
+    let mut fixture = Fixture::new();
+    fixture.write("a.txt", "one");
+    fixture.export(&CancellationToken::new());
+
+    let root = fixture.project.path();
+    let key = codepack_core::history_key(root);
+    assert_eq!(find_project_ids(&fixture.conn, &[key]).unwrap().len(), 1);
+    assert_eq!(project_ids_for_root(&fixture.conn, root).unwrap().len(), 1);
+}
+
+#[test]
+fn a_row_recorded_under_the_verbatim_spelling_is_found_from_the_plain_one() {
+    let fixture = Fixture::new();
+    let plain = r"C:\work\app".to_string();
+    let verbatim = r"\\?\C:\work\app".to_string();
+    let old_row =
+        codepack_storage::find_or_create_project(&fixture.conn, &verbatim, "app", None).unwrap();
+    assert_eq!(
+        find_project_ids(&fixture.conn, &[plain, verbatim]).unwrap(),
+        vec![old_row]
+    );
+}
+
+#[cfg(windows)]
+#[test]
+fn history_is_found_from_either_windows_spelling() {
+    let mut fixture = Fixture::new();
+    fixture.write("a.txt", "one");
+    let run = fixture.export(&CancellationToken::new());
+
+    let root = fixture.project.path().to_path_buf();
+    let key = codepack_core::history_key(&root);
+    assert!(!key.starts_with(r"\\?\"), "{key}");
+    let verbatim = std::path::PathBuf::from(format!(r"\\?\{key}"));
+    let plain = std::path::PathBuf::from(&key);
+
+    for spelling in [&plain, &verbatim] {
+        assert!(
+            load_last_snapshot(&fixture.conn, spelling)
+                .unwrap()
+                .is_some()
+        );
+        let runs = list_runs_for_root(&fixture.conn, spelling, 10).unwrap();
+        assert_eq!(runs.iter().map(|r| r.id).collect::<Vec<_>>(), vec![run]);
+    }
+}

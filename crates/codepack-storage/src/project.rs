@@ -21,6 +21,21 @@ pub fn find_project_id(conn: &Connection, root_path: &str) -> Result<Option<i64>
     Ok(id)
 }
 
+/// Every project row recorded under any of `root_paths`, in the order the spellings are
+/// given and without repeats. One project can own several rows when it was recorded under
+/// different spellings of its path; a read asks for all of them.
+pub fn find_project_ids(conn: &Connection, root_paths: &[String]) -> Result<Vec<i64>> {
+    let mut ids = Vec::new();
+    for root_path in root_paths {
+        if let Some(id) = find_project_id(conn, root_path)?
+            && !ids.contains(&id)
+        {
+            ids.push(id);
+        }
+    }
+    Ok(ids)
+}
+
 /// Returns the existing `project.id` for `root_path` if one exists, otherwise inserts
 /// a new row and returns its id. Never updates `name`/`primary_stack` on an existing
 /// row — a project that already exists keeps whatever it was first created with.
@@ -73,6 +88,31 @@ mod tests {
         assert_eq!(
             name, "One",
             "existing project row is never updated in place"
+        );
+    }
+
+    #[test]
+    fn finds_every_row_recorded_under_any_given_spelling() {
+        let dir = tempfile::tempdir().unwrap();
+        let conn = open(&dir.path().join("codepack.db")).unwrap();
+        let plain = find_or_create_project(&conn, r"C:\app", "app", None).unwrap();
+        let verbatim = find_or_create_project(&conn, r"\\?\C:\app", "app", None).unwrap();
+        let other = find_or_create_project(&conn, r"C:\other", "other", None).unwrap();
+
+        let spellings = [r"\\?\C:\app".to_string(), r"C:\app".to_string()];
+        assert_eq!(
+            find_project_ids(&conn, &spellings).unwrap(),
+            vec![verbatim, plain]
+        );
+        assert!(
+            !find_project_ids(&conn, &spellings)
+                .unwrap()
+                .contains(&other)
+        );
+        assert!(
+            find_project_ids(&conn, &["/nowhere".to_string()])
+                .unwrap()
+                .is_empty()
         );
     }
 

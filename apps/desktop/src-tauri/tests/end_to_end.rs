@@ -251,10 +251,12 @@ fn a_cancelled_export_does_not_overwrite_a_baseline_an_earlier_run_recorded() {
     let _ = first_drain.join();
     assert!(good.successful);
 
-    let project_id =
-        codepack_storage::find_project_id(&connection, &engine_root(&source).display().to_string())
-            .unwrap()
-            .expect("the successful run registered the project");
+    let project_id = codepack_storage::find_project_id(
+        &connection,
+        &codepack_core::history_key(&engine_root(&source)),
+    )
+    .unwrap()
+    .expect("the successful run registered the project");
     let baseline_before = codepack_storage::latest_snapshot(&connection, project_id).unwrap();
     assert!(baseline_before.is_some());
 

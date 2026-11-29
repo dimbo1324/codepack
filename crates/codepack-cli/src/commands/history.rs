@@ -57,20 +57,16 @@ pub(crate) fn run(args: &HistoryArgs, format: Format) -> Result<Outcome> {
     // A `--path` that has never been exported must read as "no runs", not as an error
     // and not as "every run": `find_or_create_project` would create a row as a side
     // effect of a read-only command, so the project id is looked up without it.
-    let (project_id, project) = match &args.path {
+    let (runs, project) = match &args.path {
         Some(path) => {
             let root = commands::resolve_project_root(path)?;
-            let display = root.display().to_string();
-            (Some(lookup_project_id(&conn, &display)?), Some(display))
+            let runs = codepack_engine::list_runs_for_root(&conn, &root, args.limit)?;
+            (runs, Some(root.display().to_string()))
         }
-        None => (None, None),
-    };
-
-    let runs = match project_id {
-        // Narrowed to a project that has no row yet: nothing to show.
-        Some(None) => Vec::new(),
-        Some(Some(id)) => codepack_storage::list_export_runs(&conn, Some(id), args.limit)?,
-        None => codepack_storage::list_export_runs(&conn, None, args.limit)?,
+        None => (
+            codepack_storage::list_export_runs(&conn, None, args.limit)?,
+            None,
+        ),
     };
 
     let report = HistoryReport {
@@ -84,10 +80,6 @@ pub(crate) fn run(args: &HistoryArgs, format: Format) -> Result<Outcome> {
         print_human(&report);
     }
     Ok(Outcome::Success)
-}
-
-fn lookup_project_id(conn: &codepack_storage::Connection, root_path: &str) -> Result<Option<i64>> {
-    Ok(codepack_storage::find_project_id(conn, root_path)?)
 }
 
 fn to_entry(record: codepack_storage::ExportRunRecord) -> HistoryEntry {

@@ -45,7 +45,7 @@ pub use history::{
 };
 pub use import::{ImportReport, import_legacy_history};
 pub use migrations::{journal_mode, open};
-pub use project::{find_or_create_project, find_project_id};
+pub use project::{find_or_create_project, find_project_id, find_project_ids};
 pub use retention::cleanup_old_runs;
 pub use run::record_export_run;
 pub use rusqlite::Connection;

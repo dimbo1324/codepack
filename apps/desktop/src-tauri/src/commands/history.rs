@@ -42,24 +42,25 @@ pub fn fetch_history_from(
 ) -> CommandResult<HistoryReport> {
     let limit = limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
 
-    let (project_id, project) = match project_root {
+    let (root, project) = match project_root {
         Some(path) if !path.is_empty() => {
             let root = resolve_project_root(path)?;
             let root_text = root.display().to_string();
-            let id = codepack_storage::find_project_id(connection, &root_text)?;
-            (id, Some(root_text))
+            (Some(root), Some(root_text))
         }
         _ => (None, None),
     };
 
     // A project that exists but has no runs, and a project that was never recorded, both
-    // yield an empty list. Querying with `Some(id)` for the first and short-circuiting
-    // for the second keeps the two indistinguishable to the caller, which is correct:
-    // the answer to "what has this project exported?" is "nothing" either way.
-    let runs = if project.is_some() && project_id.is_none() {
-        Vec::new()
-    } else {
-        codepack_storage::list_export_runs(connection, project_id, limit)?
+    // yield an empty list: the answer to "what has this project exported?" is "nothing"
+    // either way. The project is looked up under every spelling of its path, so runs the
+    // CLI recorded are listed beside the desktop's own.
+    let runs = {
+        let records = match &root {
+            Some(root) => codepack_engine::list_runs_for_root(connection, root, limit)?,
+            None => codepack_storage::list_export_runs(connection, None, limit)?,
+        };
+        records
             .into_iter()
             .map(|record| HistoryEntry {
                 id: record.id,

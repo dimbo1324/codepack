@@ -165,7 +165,7 @@ pub fn run_export(
     let primary_stack = codepack_scanner::primary_stack(&paths.source_root).map(|stack| stack.name);
     let project_id = find_or_create_project(
         conn,
-        &paths.source_root.display().to_string(),
+        &codepack_core::history_key(&paths.source_root),
         &paths.project_name,
         primary_stack.as_deref(),
     )?;

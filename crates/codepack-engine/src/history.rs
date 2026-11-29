@@ -6,8 +6,8 @@ use std::path::Path;
 
 use codepack_diff::Snapshot;
 use codepack_storage::{
-    Connection, ExportRunRecord, StoredSnapshotFile, find_export_run, find_project_id,
-    latest_snapshot, snapshot_for_run,
+    Connection, ExportRunRecord, StoredSnapshotFile, find_export_run, find_project_ids,
+    latest_snapshot, list_export_runs, snapshot_for_run,
 };
 use serde::Serialize;
 
@@ -15,16 +15,41 @@ use crate::error::{EngineError, Result};
 use crate::storage::stored_snapshot_to_diff_snapshot;
 
 /// The snapshot of `source_root`'s latest successful export, or `None` when it has
-/// never had one. `source_root` must be spelled as it was given to
-/// [`crate::run_export`], which records projects under that spelling.
+/// never had one. The project is found under every spelling of its path that either front
+/// end has ever recorded ([`codepack_core::history_key_spellings`]), so a run made by the
+/// CLI is the baseline of the desktop and the other way round.
 pub fn load_last_snapshot(conn: &Connection, source_root: &Path) -> Result<Option<Snapshot>> {
-    let Some(project_id) = find_project_id(conn, &source_root.display().to_string())? else {
-        return Ok(None);
-    };
-    Ok(
-        latest_snapshot(conn, project_id)?
-            .map(|(_, files)| stored_snapshot_to_diff_snapshot(files)),
-    )
+    for project_id in project_ids_for_root(conn, source_root)? {
+        if let Some((_, files)) = latest_snapshot(conn, project_id)? {
+            return Ok(Some(stored_snapshot_to_diff_snapshot(files)));
+        }
+    }
+    Ok(None)
+}
+
+/// The `project` rows of `source_root` under any spelling of its path, the history key's
+/// row first. Empty when the project has never been exported.
+pub fn project_ids_for_root(conn: &Connection, source_root: &Path) -> Result<Vec<i64>> {
+    Ok(find_project_ids(
+        conn,
+        &codepack_core::history_key_spellings(source_root),
+    )?)
+}
+
+/// The newest `limit` runs of `source_root` across every spelling it was recorded under,
+/// newest first. Empty for a project that has never been exported; creates no row.
+pub fn list_runs_for_root(
+    conn: &Connection,
+    source_root: &Path,
+    limit: usize,
+) -> Result<Vec<ExportRunRecord>> {
+    let mut runs = Vec::new();
+    for project_id in project_ids_for_root(conn, source_root)? {
+        runs.extend(list_export_runs(conn, Some(project_id), limit)?);
+    }
+    runs.sort_by_key(|run| std::cmp::Reverse((run.started_at, run.id)));
+    runs.truncate(limit);
+    Ok(runs)
 }
 
 /// A file present in only one of the two runs. `path` is `/`-separated and relative to
