@@ -100,6 +100,37 @@ mod tests {
         }
     }
 
+    /// The writers stamp the moment they run, so two writes of the same result differ in
+    /// that one field whenever a second boundary falls between them. The stamp is
+    /// replaced on both sides — after checking it is present — and nothing else is.
+    fn without_timestamp_txt(text: &str) -> String {
+        let mut stamped = 0;
+        let lines: Vec<String> = text
+            .lines()
+            .map(|line| {
+                if line.starts_with("Generated: ") {
+                    stamped += 1;
+                    "Generated: <timestamp>".to_string()
+                } else {
+                    line.to_string()
+                }
+            })
+            .collect();
+        assert_eq!(stamped, 1, "exactly one Generated line: {text}");
+        lines.join(
+            "
+",
+        )
+    }
+
+    fn without_timestamp_json(text: &str) -> serde_json::Value {
+        let mut value: serde_json::Value = serde_json::from_str(text).unwrap();
+        let stamp = value.get_mut("generated_at").expect("a generated_at field");
+        assert!(stamp.as_str().is_some_and(|stamp| !stamp.is_empty()));
+        *stamp = serde_json::Value::Null;
+        value
+    }
+
     #[test]
     fn writes_txt_json_and_sarif_matching_codepack_security_own_writers() {
         let fixture = Fixture::new(|_root| {});
@@ -124,15 +155,15 @@ mod tests {
         let expected_txt_path = out_dir.path().join("expected.txt");
         write_txt_report(&scan, &expected_txt_path).unwrap();
         assert_eq!(
-            std::fs::read_to_string(&txt_path).unwrap(),
-            std::fs::read_to_string(&expected_txt_path).unwrap()
+            without_timestamp_txt(&std::fs::read_to_string(&txt_path).unwrap()),
+            without_timestamp_txt(&std::fs::read_to_string(&expected_txt_path).unwrap())
         );
 
         let expected_json_path = out_dir.path().join("expected.json");
         write_json_report(&scan, &expected_json_path).unwrap();
         assert_eq!(
-            std::fs::read_to_string(&json_path).unwrap(),
-            std::fs::read_to_string(&expected_json_path).unwrap()
+            without_timestamp_json(&std::fs::read_to_string(&json_path).unwrap()),
+            without_timestamp_json(&std::fs::read_to_string(&expected_json_path).unwrap())
         );
 
         let expected_sarif_path = out_dir.path().join("expected.sarif");
