@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 
 import { createMockTransport, type MockOptions, type MockTransport } from "@/api/mock";
 import { setTransport } from "@/api/transport";
@@ -74,5 +74,8 @@ export async function renderApp(
   resetStores({ consentVersion: CONSENT_VERSION, seededFromSettings: true, ...preferences });
   render(<App />);
   await screen.findByTestId("dock-position");
+  // The element can be found before React has run the effects that attach the window
+  // shortcuts; a key fired in that gap goes nowhere and the test fails only under load.
+  await act(async () => {});
   return { mock };
 }
