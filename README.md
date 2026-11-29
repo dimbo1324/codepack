@@ -223,11 +223,13 @@ the first log line.
 
 ## Where output goes
 
-Unless you choose another folder (`--out`, or the folder picker in the app), results are
-saved to **your Desktop**: the XDG desktop directory on Linux, `~/Desktop`, or the OneDrive
+In the desktop app, and for `codepack onefile` without `--out`, results are saved to
+**your Desktop** unless you choose another folder: the XDG desktop directory on Linux, `~/Desktop`, or the OneDrive
 Desktop on Windows when that is where your Desktop lives, falling back to your home
-directory. The desktop app asks the operating system for its Desktop folder first. Output
-is never written inside the project being exported — that is refused.
+directory. The desktop app asks the operating system for its Desktop folder first.
+`codepack export` without `--out` keeps writing beside the project (its parent folder), which
+suits scripts and CI where there is no Desktop. Output is never written inside the project
+being exported — that is refused.
 
 ## What gets excluded
 

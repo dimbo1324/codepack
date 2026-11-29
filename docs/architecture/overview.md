@@ -71,7 +71,8 @@ contracts, each in its own module with its own tests:
 my bundle clean"), reads the working tree, the index (`--staged`) or the history
 (`--history`), writes SARIF (`--sarif`) and gates on `--fail-on <severity>` (default
 `critical`). An export or single-file output inside the project is refused (I2); with no
-`--out`, output goes to the user's Desktop.
+`--out`, `onefile` writes to the user's Desktop and `export` to the project's parent
+folder.
 
 **`codepack mcp`** — the Model Context Protocol over stdin/stdout (JSON-RPC 2.0, one
 message per line) with four tools: `codepack_preview`, `codepack_scan`, `codepack_explain`,

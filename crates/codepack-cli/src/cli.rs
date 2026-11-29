@@ -288,7 +288,7 @@ pub(crate) struct ExportArgs {
     #[command(flatten)]
     pub project: ProjectArgs,
 
-    /// Directory to write the bundle into. Defaults to the current directory.
+    /// Directory to write the bundle into. Defaults to the project's parent directory.
     #[arg(long)]
     pub out: Option<PathBuf>,
 }

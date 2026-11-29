@@ -20,10 +20,11 @@ complete, and it is never written inside the project.
 
 ### Results land on your Desktop
 
-Unless you pick another folder, output now goes to your Desktop — the XDG desktop
+In the desktop app and for `codepack onefile`, unless you pick another folder, output now
+goes to your Desktop — the XDG desktop
 directory on Linux, the OneDrive Desktop on Windows when that is where yours lives —
 falling back to your home directory. The desktop app asks the operating system for the
-Desktop folder first.
+Desktop folder first. `codepack export` keeps its default of the project's parent folder.
 
 ### RAR archives, through WinRAR
 
