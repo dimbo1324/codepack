@@ -55,6 +55,13 @@ for when and how to change them, and `.ai/CHANGELOG.md` for what changed so far.
 - `.claude/settings.json` — permission allow and deny lists.
 - `.claude/agents/` — project subagents (`codepack-*`) for delegated work; mirrors
   `.codex/agents/` one-to-one.
+- **Team structure** (owner decision 2026-11-29): the main session is the tech lead and
+  team lead on **Claude Opus 5.5, effort `high`** (chosen in the app's model picker). It
+  delegates implementation to two senior-plus subagents, `codepack-senior-alpha` and
+  `codepack-senior-beta`, on **Claude Sonnet 5.5, effort `medium`** — pinned by `model:`
+  and `effort:` in their frontmatter, and passed explicitly when the lead starts them. A
+  subagent takes one task, reports, is reviewed by the lead, and only then gets the next;
+  the lead merges, runs the full gate, and alone decides what reaches `main`.
 - `.claude/skills/` — reusable workflows (`stage-episode`, `legacy-lookup`,
   `code-review`, `ci-fix`, `project-maintenance`, `rules-evolution`); mirrors
   `.codex/skills/`.

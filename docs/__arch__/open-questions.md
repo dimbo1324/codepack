@@ -469,6 +469,16 @@ would help. Decision: no true-random-number source is added.
   a new question. A unique, non-secret id such as the desktop's `new_run_id` needs a
   counter or a UUID, not cryptography.
 
+### 2026-11-29 — A lead and two senior subagents
+
+Work is organized as a team of three: the main session is the tech lead and team lead
+(Claude Opus 5.5, effort `high`); two senior-plus subagents, `codepack-senior-alpha` and
+`codepack-senior-beta` (Claude Sonnet 5.5, effort `medium`), implement what the lead
+assigns, one task at a time, each reviewed before the next. Their definitions are in
+`.claude/agents/` with Codex mirrors in `.codex/agents/`; `CLAUDE.md` describes the
+structure. The lead merges and runs the full gate; nothing is pushed or released until
+the owner has tested the Windows build by hand.
+
 ---
 
 ## Open questions
