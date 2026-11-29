@@ -519,7 +519,8 @@ mod tests {
 
     #[test]
     fn the_audits_own_four_line_reproduction_leaves_no_secret_in_exported_content() {
-        // The exact fixture from AUDIT-2026-07-27.md, finding 1, reproduced verbatim.
+        // Four credential shapes on four lines: a connection-string password, an AWS
+        // key id, Basic auth and an API key — a reproduction that once leaked.
         let source = "db.connect('postgres://admin:hunter2fakepass@host/db?sslmode=require')\n\
                        AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\n\
                        headers = {'Authorization': 'Basic ZmFrZXVzZXI6ZmFrZXBhc3N3b3Jk'}\n\

@@ -1,9 +1,7 @@
-//! Characterization test (audit 2026-09-07, `04-TESTS.txt` adversarial item 12):
-//! cancelling while a single very large file is being packed into an archive is not
-//! interruptible until that file finishes. This is known debt, recorded honestly in
-//! `docs/architecture/overview.md`'s Known Debt list rather than fixed here — the
-//! audit's own instruction is that a test fixing the current behavior is worth writing
-//! *before* someone starts fixing it, so the change is visible later.
+//! Characterization test: cancelling while a single very large file is being packed
+//! into an archive is not interruptible until that file finishes. This is known debt,
+//! recorded in `docs/architecture/overview.md`'s Known Debt list rather than fixed here;
+//! pinning the current behavior first makes a later fix visible as a change.
 //!
 //! Both writers (`zip_writer.rs`, `sevenz.rs`) check `cancel.is_cancelled()` exactly
 //! once per member, *before* opening it — never while `std::io::copy` (ZIP) or

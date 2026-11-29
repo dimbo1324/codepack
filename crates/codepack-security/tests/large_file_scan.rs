@@ -1,4 +1,4 @@
-//! Heavy fixture test (audit 2026-09-07, P-2/Q-3; `04-TESTS.txt` item 10): a file past
+//! Heavy fixture test: a file past
 //! the scanner's hard read ceiling must still let the scan complete, rather than reading
 //! the whole thing into memory. `#[ignore]`-gated per `.ai/project/12-domain-rules.md`'s
 //! expectation that heavy tests are opt-in, not part of the default fast suite — the

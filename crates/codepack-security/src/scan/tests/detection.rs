@@ -336,8 +336,8 @@ fn a_url_with_no_credentials_is_not_flagged() {
 
 #[test]
 fn the_audits_own_reproduction_is_now_fully_detected() {
-    // AUDIT-2026-07-27.md, finding 2's table: of four planted secrets, only two were
-    // found before this fix. All four must be found now.
+    // Of these four planted secrets, the keyword-only detector found two; all four
+    // must be found.
     let dir = tempfile::tempdir().unwrap();
     let file = write_file(
         dir.path(),

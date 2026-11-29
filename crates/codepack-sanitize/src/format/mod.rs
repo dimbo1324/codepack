@@ -30,12 +30,12 @@ use crate::language::Language;
 /// How long a formatter subprocess may run before it is treated as hung and killed.
 /// Real formatters finish in well under a second on any file this pipeline hands them;
 /// this is deliberately generous headroom for a slow disk or a cold filesystem cache, not
-/// a value anyone tuned (audit 2026-09-07, P-1).
+/// a value anyone tuned.
 const FORMATTER_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// How often the watchdog re-checks the cancellation token and the deadline while a
-/// formatter subprocess is running — the cadence `05-CONCURRENCY-AND-PERFORMANCE.txt`
-/// itself suggests, frequent enough that "Cancel" in the UI feels immediate.
+/// formatter subprocess is running — frequent enough that "Cancel" in the UI feels
+/// immediate.
 const WATCHDOG_POLL_INTERVAL: Duration = Duration::from_millis(100);
 
 /// One candidate formatter invocation: a `PATH` binary name, the label recorded in the
@@ -330,12 +330,12 @@ mod tests {
         assert!(find_on_path("codepack-sanitize-definitely-not-a-real-tool-9f3b").is_none());
     }
 
-    // --- watchdog: a hung or misbehaving formatter (audit 2026-09-07, P-1/T-7) --------
+    // --- watchdog: a hung or misbehaving formatter ------------------------------------
     //
     // Standing in for a real formatter without any platform-specific `sleep`/`timeout`
     // command: this test binary re-invokes itself, selecting one of the two hidden
-    // tests below by exact name, exactly the "more reliable" alternative
-    // `04-TESTS.txt` names over a shell utility. Each hidden test is a no-op success
+    // tests below by exact name, which is more reliable than depending on a shell
+    // utility being installed. Each hidden test is a no-op success
     // unless its own environment variable is set, so a normal `cargo test` run treats
     // them like any other passing, instant test.
 

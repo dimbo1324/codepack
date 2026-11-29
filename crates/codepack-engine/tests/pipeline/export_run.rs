@@ -138,13 +138,10 @@ fn planted_secrets_never_reach_the_text_dump() {
     }
 }
 
-/// Audit 2026-09-07, S-8, test 9 of `04-TESTS.txt`: a twin of
-/// `planted_secrets_never_reach_the_text_dump`, but for the progress channel rather
-/// than the archive. Before the fix, a file whose *name* happened to look like a
-/// `KEY=value` assignment reached `ProgressEvent::Log` verbatim in the copy step's own
-/// "copied: {relpath}" narration — reaching CLI stderr and the desktop webview, neither
-/// of which had ever redacted it, before any log file existed to catch it on the way
-/// to disk.
+/// A twin of `planted_secrets_never_reach_the_text_dump`, for the progress channel
+/// rather than the archive: a file whose *name* looks like a `KEY=value` assignment
+/// must not reach `ProgressEvent::Log` verbatim in the copy step's "copied: {relpath}"
+/// narration, which goes to CLI stderr and the desktop webview unredacted.
 #[test]
 fn a_planted_secret_never_reaches_the_progress_channel() {
     let source = tempfile::tempdir().unwrap();
