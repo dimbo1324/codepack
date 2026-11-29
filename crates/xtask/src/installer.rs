@@ -1,44 +1,35 @@
-//! The root-level installer duplicate (audit 2026-09-07, D-1: an owner request, verbatim
-//! — the `.exe` `cargo xtask package` already produces should also sit at the repository
-//! root under a permanent, friendly name, tracked in git, so a person can find and
-//! download it from GitHub without knowing `target/release/bundle/...` exists.
+//! The local copy of the Windows installer: `cargo xtask package` writes `setup.exe`
+//! and `SETUP.txt` at the repository root, so a locally built installer has one stable
+//! place and a description of what it is.
 //!
-//! **The trade this makes, on purpose.** A binary in git is permanent: every clone
-//! downloads every version that ever existed, not only the latest. `docs/__arch__/open-
-//! questions.md`'s Q44 records the owner's decision and that cost; a Release or Git LFS
-//! moves the same duplicate off the clone path without changing anything downstream of
-//! this module, should that cost stop being worth it later.
+//! Neither file is tracked: the repository carries no executables (owner instruction
+//! 2026-11-29, reversing Q44), and `.gitignore` lists both.
 //!
-//! **Windows only, and only the NSIS installer.** The owner asked specifically for the
-//! `.exe`; each Linux format (`deb`/`rpm`/`AppImage`) kept here would be one more binary
-//! in git history forever for a convenience Windows already gets from one. [`publish`]
-//! is a silent no-op wherever `tauri build` did not produce an `nsis` directory, driven
-//! by which format directory actually exists rather than `cfg!(windows)`, so it can be
-//! exercised by a test without pretending to be a different platform.
+//! **Windows only.** [`publish`] is a silent no-op wherever `tauri build` did not produce
+//! an `nsis` directory, driven by which format directory actually exists rather than
+//! `cfg!(windows)`, so it can be exercised by a test without pretending to be a different
+//! platform.
 //!
-//! **Staying fresh is the real risk, not size.** `setup.exe`'s name never changes from
-//! release to release — that is the point, a stable README link — which means nothing
-//! about the file itself says which version it is, or whether it was rebuilt after the
-//! last version bump. [`SETUP_TXT`] carries that: version, build time, commit, source
-//! path and a checksum, in the same plain `key: value` shape already established by
-//! `SHA256SUMS.txt`. [`check_gate`] is the enforcement half — a gate step, in the same
-//! genre as `sync-agents --check`, that fails the build the day `setup.exe` and
-//! `Cargo.toml`'s version disagree, the file on disk stops matching its own recorded
-//! checksum, or the recorded `source:` names a different version's installer than the one
-//! being released. That last check exists because the first two proved insufficient on
-//! their own: during 2.0.1 the wrong binary was published with entirely self-consistent
-//! metadata over it (see [`pick_installer`]). It still cannot prove `setup.exe` was built
-//! from the commit it sits in — that would mean rebuilding the installer inside the gate
-//! — but it now proves the bytes came from a build of the version being released, which
-//! is the part a rushed release most often gets wrong.
+//! **Staying fresh is the risk.** `setup.exe`'s name never changes, so nothing about the
+//! file itself says which version it is. [`INFO_FILE`] carries that, and [`check_gate`]
+//! fails when a pair that exists is incomplete, names another version than `Cargo.toml`,
+//! no longer matches its recorded checksum, or was copied from another version's
+//! installer. A checkout with neither file passes. A stale local pair stays a failure on
+//! purpose: it is an installer somebody may run or hand on believing it is current, and
+//! the message says how to clear it.
 
 use std::path::Path;
 
 use crate::{git_head_commit, sha256_hex};
 
-/// `setup.exe`'s permanent name — referenced by the README link, never renamed.
 const INSTALLER_FILE: &str = "setup.exe";
 const INFO_FILE: &str = "SETUP.txt";
+
+/// Appended to every gate failure: the files are invisible to `git status`, so a reader
+/// has no other clue where they came from or that removing them is safe.
+const LOCAL_PAIR_HINT: &str = "setup.exe and SETUP.txt are a local build that git ignores, \
+     not part of the repository: rebuild them with `cargo xtask package`, or delete both \
+     (a checkout with neither passes).";
 
 /// The installer for `version`, chosen by name rather than by whichever `.exe` the
 /// directory happens to list first.
@@ -132,8 +123,9 @@ pub(crate) fn publish(root: &Path, bundle_root: &Path) -> Result<(), String> {
          Verify before running (PowerShell):\n\
          \x20   Get-FileHash .\\{INSTALLER_FILE} -Algorithm SHA256\n\
          \n\
-         This installer is unsigned: SmartScreen will warn about an unknown publisher.\n\
-         Signing is planned for stage S14.\n"
+         Unless a signing certificate was configured for this build, the installer is\n\
+         unsigned and SmartScreen will warn about an unknown publisher. To check:\n\
+         \x20   Get-AuthenticodeSignature .\\{INSTALLER_FILE}\n"
     );
     let info_path = root.join(INFO_FILE);
     std::fs::write(&info_path, &info)
@@ -170,14 +162,13 @@ fn parse_info(text: &str) -> Result<InstallerInfo, String> {
     })
 }
 
-/// The gate step: `setup.exe` and `SETUP.txt` must exist, agree with each other, and
-/// agree with the workspace version — the exact situation this exists to catch is a
-/// version bump that never rebuilt the installer.
+/// The gate step: if either of `setup.exe` and `SETUP.txt` exists, both must, they must
+/// agree with each other, and they must agree with the workspace version.
 ///
-/// Cannot confirm `setup.exe` was built from the commit it now sits in; building the
-/// installer inside the gate to check that would cost the ten minutes this check exists
-/// to avoid. Said in the check's own passing message rather than left implicit, so a
-/// green gate does not read as a stronger guarantee than it is.
+/// Cannot confirm `setup.exe` was built from the current commit; building the installer
+/// inside the gate to check that would cost the ten minutes this check exists to avoid.
+/// Said in the check's own passing message rather than left implicit, so a green gate
+/// does not read as a stronger guarantee than it is.
 pub(crate) fn check_gate(root: &Path) -> Result<(), String> {
     check_gate_at(root, env!("CARGO_PKG_VERSION"))
 }
@@ -187,10 +178,14 @@ fn check_gate_at(root: &Path, expected_version: &str) -> Result<(), String> {
     let info_path = root.join(INFO_FILE);
 
     if !setup_exe.is_file() && !info_path.is_file() {
-        // Neither file exists: D-1 has not landed in this checkout yet (or never will,
-        // on a fork that dropped it). Nothing to check, and nothing wrong either.
+        println!("no local {INSTALLER_FILE}/{INFO_FILE}: nothing to check");
         return Ok(());
     }
+    check_pair(&setup_exe, &info_path, expected_version)
+        .map_err(|problem| format!("{problem}\n{LOCAL_PAIR_HINT}"))
+}
+
+fn check_pair(setup_exe: &Path, info_path: &Path, expected_version: &str) -> Result<(), String> {
     if !setup_exe.is_file() {
         return Err(format!("{INFO_FILE} exists but {INSTALLER_FILE} does not"));
     }
@@ -198,7 +193,7 @@ fn check_gate_at(root: &Path, expected_version: &str) -> Result<(), String> {
         return Err(format!("{INSTALLER_FILE} exists but {INFO_FILE} does not"));
     }
 
-    let text = std::fs::read_to_string(&info_path)
+    let text = std::fs::read_to_string(info_path)
         .map_err(|error| format!("cannot read {}: {error}", info_path.display()))?;
     let info = parse_info(&text)?;
 
@@ -225,7 +220,7 @@ fn check_gate_at(root: &Path, expected_version: &str) -> Result<(), String> {
         ));
     }
 
-    let bytes = std::fs::read(&setup_exe)
+    let bytes = std::fs::read(setup_exe)
         .map_err(|error| format!("cannot read {}: {error}", setup_exe.display()))?;
     let actual_sha256 = sha256_hex(&bytes);
     if actual_sha256 != info.sha256 {
@@ -433,5 +428,49 @@ mod tests {
 
         let error = check_gate_at(root.path(), "1.0.0").unwrap_err();
         assert!(error.contains(INFO_FILE), "{error}");
+    }
+
+    #[test]
+    fn setup_txt_without_setup_exe_is_named_as_the_missing_half() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::write(root.path().join(INFO_FILE), "version: 1.0.0\n").unwrap();
+
+        let error = check_gate_at(root.path(), "1.0.0").unwrap_err();
+        assert!(
+            error.contains(&format!("but {INSTALLER_FILE} does not")),
+            "{error}"
+        );
+        assert!(error.contains(LOCAL_PAIR_HINT), "{error}");
+    }
+
+    #[test]
+    fn a_stale_local_pair_fails_says_how_to_clear_it_and_passes_once_deleted() {
+        let root = tempfile::tempdir().unwrap();
+        let bundle_root = tempfile::tempdir().unwrap();
+        fake_nsis_bundle(bundle_root.path(), b"yesterday's build");
+        publish(root.path(), bundle_root.path()).unwrap();
+
+        let error = check_gate_at(root.path(), "99.0.0").unwrap_err();
+        assert!(error.contains("git ignores"), "{error}");
+        assert!(error.contains("cargo xtask package"), "{error}");
+        assert!(error.contains("delete both"), "{error}");
+
+        std::fs::remove_file(root.path().join(INSTALLER_FILE)).unwrap();
+        std::fs::remove_file(root.path().join(INFO_FILE)).unwrap();
+        check_gate_at(root.path(), "99.0.0").unwrap();
+    }
+
+    /// The gate passes without the pair, so `.gitignore` is what keeps a local build out
+    /// of a commit.
+    #[test]
+    fn git_ignores_both_halves_of_the_local_pair() {
+        let ignore = std::fs::read_to_string(crate::repo_root().join(".gitignore")).unwrap();
+        for file in [INSTALLER_FILE, INFO_FILE] {
+            let rule = format!("/{file}");
+            assert!(
+                ignore.lines().any(|line| line == rule),
+                ".gitignore has no `{rule}` rule"
+            );
+        }
     }
 }

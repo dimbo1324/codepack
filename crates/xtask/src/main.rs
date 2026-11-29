@@ -327,7 +327,7 @@ fn gate(root: &Path, quick: bool) -> Result<(), String> {
     // too late to notice.
     timed_section!("network isolation", || network_isolation::check(root));
     // File I/O and one hash, no build — cheap enough for the quick gate too (audit
-    // 2026-09-07, D-1). A no-op until `setup.exe`/`SETUP.txt` are actually committed.
+    // 2026-09-07, D-1). A no-op unless a local `setup.exe`/`SETUP.txt` pair exists.
     timed_section!("installer artifact", || installer::check_gate(root));
 
     report.finish(failed_labels.is_empty());

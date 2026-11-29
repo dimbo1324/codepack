@@ -10,6 +10,11 @@
 /apps/desktop/src-tauri/target/
 /apps/desktop/src-tauri/gen/
 
+# The local installer pair `cargo xtask package` writes. The repository carries no
+# executables.
+/setup.exe
+/SETUP.txt
+
 # --- Node / frontend ---
 node_modules/
 dist/

@@ -153,7 +153,8 @@ impl GateReport {
 
     /// Times an in-process or multi-command section without capturing its own output —
     /// see the module doc for why. `body` prints to the console exactly as it always
-    /// has; this only wraps it with a clock and a result.
+    /// has; the returned message is printed here, because the gate keeps only the
+    /// section's label and an in-process check's explanation would otherwise be lost.
     pub(crate) fn timed_section(
         &mut self,
         label: &str,
@@ -163,6 +164,9 @@ impl GateReport {
         let started = Instant::now();
         let result = body();
         let elapsed = started.elapsed();
+        if let Err(message) = &result {
+            eprintln!("{message}");
+        }
         self.record(label, result.is_ok(), elapsed, None, Vec::new())?;
         result
     }
