@@ -1,7 +1,7 @@
 """Generates golden reference artifacts by running the legacy Python implementation.
 
 This script is the *only* thing in the repository that executes the archived legacy
-version (`docs/__arch__/codepack-main.zip`). It is invoked by `cargo xtask golden`
+version (the legacy archive, recovered from git history by `cargo xtask golden`). It is invoked by `cargo xtask golden`
 on a developer machine and never by CI: the artifacts it produces are committed, so
 the Rust test suite compares against files, not against a live Python run.
 

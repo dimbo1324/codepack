@@ -17,8 +17,8 @@ stage without a `**Status.**` line is next) → `docs/architecture/overview.md` 
 `task-checklist.md` → `docs/__arch__/open-questions.md`.
 
 The product intent is described in full in `docs/__arch__/BLUEPRINT.md`. The legacy Python
-implementation is archived at `docs/__arch__/codepack-main.zip` and serves as the
-behavioral reference.
+implementation was removed from the tree on 2026-11-29 and lives in git history (recovery:
+`@.ai/project/14-legacy-reference.md`); it serves as the behavioral reference.
 
 **Routine jobs go through the script orchestrator**, not hand-assembled commands:
 `python dev_tools_scripts_runner.py list` prints the catalog, `... <name>` runs one.

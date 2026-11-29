@@ -18,7 +18,7 @@ For the assigned stage, define:
   later stage is forbidden without an owner decision.
 - **Parity.** Exactly which legacy behavior must be reproduced. Facts come from
   `docs/__arch__/BLUEPRINT.md`; when literal precision is needed, from
-  `docs/__arch__/codepack-main.zip` (rules in `.ai/project/14-legacy-reference.md`).
+  the legacy archive in git history (rules in `.ai/project/14-legacy-reference.md`).
 - **New capability.** Which items marked 🎯 belong to this stage, and why they come only
   after parity is reached.
 - **Risks.** What could break an invariant in `docs/architecture/invariants.md`:

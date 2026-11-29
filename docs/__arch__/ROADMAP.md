@@ -16,7 +16,7 @@
 - **Platforms:** Windows 10/11, macOS, Linux (owner decision 2026-09-06, reversing the
   2026-07-26 narrowing). The gate runs on all three CI legs. Packages: NSIS on Windows,
   `.deb`/`.rpm`/`.AppImage` on Linux, `.dmg` on macOS (unsigned).
-- **Legacy reference:** `docs/__arch__/codepack-main.zip` (§5)
+- **Legacy reference:** the legacy archive in git history (§5; `.ai/project/14-legacy-reference.md`)
 - **Development mode:** about 90% of tasks are done by AI agents
 
 ---
@@ -491,7 +491,7 @@ decision (Q1).
 
 ## 5. Feature parity: legacy → new
 
-The Core tranche is complete only at full parity. Reference: `docs/__arch__/codepack-main.zip`.
+The Core tranche is complete only at full parity. Reference: the legacy archive in git history.
 
 | Legacy capability | Stage | Note |
 |---|---|---|

@@ -3,7 +3,7 @@
 //! folder-writing half of `reports/insights/ai_prompts.py::write_ai_prompt_files`.
 //!
 //! Legacy's own `AI_PROMPTS/` folder is populated by **two independent call sites**,
-//! confirmed by reading both (`docs/__arch__/codepack-main.zip`):
+//! confirmed by reading both (legacy archive, from git history):
 //!
 //! 1. `orchestrator.py` calls `write_ai_prompt_files`, which only creates the
 //!    directory — its `PROMPTS: dict[str, str] = {}` is empty in production, so this

@@ -18,7 +18,7 @@ use std::sync::LazyLock;
 ///
 /// The legacy archive's own `constants.py` has 133 entries in `TEXT_EXTENSIONS`, not
 /// the 135 this stage's planning materials claimed; counted directly from the archive
-/// (`docs/__arch__/codepack-main.zip`) rather than trusting the summary, per
+/// (legacy archive, from git history) rather than trusting the summary, per
 /// `.ai/project/14-legacy-reference.md`.
 pub const TEXT_EXTENSIONS: &[&str] = &[
     "adoc",

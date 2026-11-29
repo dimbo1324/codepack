@@ -1,15 +1,12 @@
 ---
 name: legacy-lookup
-description: Use when you need the exact behavior, constants, or artifact format of the old Python implementation stored in docs/__arch__/codepack-main.zip.
+description: Use when you need the exact behavior, constants, or artifact format of the old Python implementation kept in git history (docs/__arch__/codepack-main.zip, removed from the tree).
 ---
 
 # Consulting the Legacy Implementation
 
-The previous version (Project Exporter Desktop 1.0.1, Python + PySide6) is archived at:
-
-```text
-docs/__arch__/codepack-main.zip
-```
+The previous version (Project Exporter Desktop 1.0.1, Python + PySide6) is kept in git history as `docs/__arch__/codepack-main.zip` (removed from the tree on
+2026-11-29; the last commit that carried it is `a6ba63d`).
 
 It is a **behavioral reference, not a code model**.
 
@@ -28,7 +25,10 @@ an exact artifact layout, the ordering of report sections.
 
    ```powershell
    $tmp = Join-Path $env:TEMP "homedeck-legacy"
-   Expand-Archive -Path docs\__arch__\codepack-main.zip -DestinationPath $tmp -Force
+   New-Item -ItemType Directory -Force $tmp | Out-Null
+   $last = git log -1 --diff-filter=D --format=%H -- docs/__arch__/codepack-main.zip
+   cmd /c "git show ${last}^:docs/__arch__/codepack-main.zip > $tmp\legacy.zip"   # cmd, not PowerShell: `>` there rewrites bytes
+   Expand-Archive -Path "$tmp\legacy.zip" -DestinationPath $tmp -Force
    ```
 
 2. Never extract into the working tree and never commit extracted content.

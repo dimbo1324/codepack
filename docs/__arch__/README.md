@@ -12,10 +12,9 @@ codepack) and, like every document in the repository, written in English (owner 
 | [`BLUEPRINT.md`](BLUEPRINT.md) | What the product is: logic, formats, algorithms |
 | [`ROADMAP.md`](ROADMAP.md) | What is built, in what order, and what is done |
 | [`open-questions.md`](open-questions.md) | Owner decisions and open questions (stable IDs `Q1`…) |
-| `codepack-main.zip` | The legacy Python implementation — the behavioural reference |
 
-The legacy archive is consulted per `.ai/project/14-legacy-reference.md` and the
-`legacy-lookup` skill: extract it only into a temporary directory outside the repository.
+The legacy Python implementation (`docs/__arch__/codepack-main.zip`) was removed from the tree on 2026-11-29 and lives in git history. It is consulted per `.ai/project/14-legacy-reference.md` and the
+`legacy-lookup` skill: recover it from history and extract it only into a temporary directory outside the repository.
 
 The two external audits (2026-09-05 and 2026-09-07) were resolved in full and their texts
 deleted (2026-09-08 and 2026-11-28); what each changed is in `ROADMAP.md` §10–§11, and

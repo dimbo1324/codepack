@@ -346,8 +346,8 @@ to exactly one audience.
 
 **Internal — everything in `docs/__arch__/`.** For whoever builds this: `BLUEPRINT.md`
 (the specification), `ROADMAP.md` (the plan and what is done), `open-questions.md` (owner
-decisions), `codepack-main.zip` (the legacy implementation). No external document links
-to them; rule modules and code comments may.
+decisions). The legacy implementation is no longer in the tree: it lives in git history
+(`.ai/project/14-legacy-reference.md`). No external document links to them; rule modules and code comments may.
 
 **External.** For whoever picks the product up: `README.md`, `CHANGELOG.md`,
 `docs/architecture/overview.md`, `docs/architecture/invariants.md`. `README.md` is the
@@ -552,7 +552,7 @@ primary recovery mechanism after a lost conversation.
 | What the current or last task was | `task-checklist.md` |
 | What actually happened recently | `git log -15 --date=iso-strict --pretty=format:"%h %cd %s"` |
 | How the rules themselves changed | `.ai/CHANGELOG.md` |
-| How the legacy version worked | `docs/__arch__/codepack-main.zip` |
+| How the legacy version worked | git history: `a6ba63d:docs/__arch__/codepack-main.zip` (see the legacy reference module) |
 
 ## Orientation ritual — at the start of EVERY task
 
@@ -626,7 +626,7 @@ Read and report every date at full precision — hours, minutes, seconds, zone. 
 
 File: `.ai/project/14-legacy-reference.md`
 
-`docs/__arch__/codepack-main.zip` is the behavioral reference for exact constants, artifact formats, and ambiguous behavior — consult it, never copy its Python architecture into Rust.
+The legacy archive (recovered from git history, not in the tree) is the behavioral reference for exact constants, artifact formats, and ambiguous behavior — consult it, never copy its Python architecture into Rust.
 
 ## Command Reference: Per-Layer Commands and Platform Notes
 

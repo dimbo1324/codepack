@@ -2,14 +2,19 @@
 
 <!-- tier: extended -->
 
-> **Essence.** `docs/__arch__/codepack-main.zip` is the behavioral reference for exact constants, artifact formats, and ambiguous behavior — consult it, never copy its Python architecture into Rust.
+> **Essence.** The legacy archive (recovered from git history, not in the tree) is the behavioral reference for exact constants, artifact formats, and ambiguous behavior — consult it, never copy its Python architecture into Rust.
 
 The previous product version (Project Exporter Desktop 1.0.1, Python + PySide6,
-Windows-only) is preserved as an archive:
+Windows-only) is preserved in git history as `docs/__arch__/codepack-main.zip`. The file was removed
+from the working tree on 2026-11-29 (owner decision); history keeps it, and it is
+recovered into a temporary directory outside the repository:
 
-```text
-docs/__arch__/codepack-main.zip
+```bash
+git show "$(git log -1 --diff-filter=D --format=%H -- docs/__arch__/codepack-main.zip)^:docs/__arch__/codepack-main.zip" > "$TMP/legacy.zip"
 ```
+
+(`a6ba63d` is the last commit that still carried it: `git show a6ba63d:docs/__arch__/codepack-main.zip`.)
+`cargo xtask golden` does this itself.
 
 It is a **behavioral reference, not a code model**. The new implementation must
 reproduce its results, never its structure.
@@ -27,7 +32,7 @@ reproduce its results, never its structure.
 
 1. Look in `docs/__arch__/BLUEPRINT.md` first — it documents the legacy logic in full. The archive is
    for when literal precision is required.
-2. Extract into a **temporary directory outside the repository**. Never extract into the
+2. Recover and extract into a **temporary directory outside the repository**. Never extract into the
    working tree and never commit extracted content.
 3. Take facts only: values, formats, step ordering.
 4. Do not carry the Python architecture into Rust. Layering and module organization are

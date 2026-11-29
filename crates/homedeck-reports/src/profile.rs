@@ -1,6 +1,6 @@
 //! The export-profile gating table, reconstructed directly from the legacy
 //! `reports/insights/orchestrator.py::write_project_insight_reports`'s `report_jobs`
-//! list (`docs/__arch__/codepack-main.zip`) — not guessed. This is the single source
+//! list (legacy archive, from git history) — not guessed. This is the single source
 //! of truth every [`crate::plugin::ReportJob`] and the eventual full-catalog
 //! profile-gating test check against; later groups extend this file, they do not
 //! duplicate the table elsewhere.

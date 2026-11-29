@@ -25,7 +25,7 @@ decisions log stays — it is the reasoning the next session needs.
 
 The Python + PySide6 implementation is replaced by Rust (core) + Tauri (desktop) +
 TypeScript (UI), for cross-platform reach, performance without the GIL, static typing and
-a smaller distribution. The old code is preserved in `docs/__arch__/codepack-main.zip` as
+a smaller distribution. The old code is preserved in git history (`docs/__arch__/codepack-main.zip` until 2026-11-29) as
 the behavioural reference; feature parity comes before anything new (`ROADMAP.md` §5).
 
 ### 2026-07-22 — Bytes stay, tokens are added
@@ -491,6 +491,14 @@ it says close — and moved to *Closed questions* as it lands. This includes the
 move of the repository map. Q61: the licence is `MIT OR Apache-2.0`, copyright holder
 `dimbo1324`. The lead builds the Windows installer for the owner's manual test; the
 working copy is cleaned only after that.
+
+### 2026-11-29 — The legacy archive leaves the tree
+
+Owner instruction, 2026-11-29: «Удалить файл … codepack-main.zip и зафиксировать данное
+изменение в системе контроля версий Git». `docs/__arch__/codepack-main.zip` is removed
+from the working tree and stays in git history (last present at `a6ba63d`); recovery is in
+`.ai/project/14-legacy-reference.md`, and `cargo xtask golden` does it itself. Older
+entries that call it preserved in the repository describe their own date.
 
 ### 2026-11-29 — The product is renamed `homedeck` (supersedes Q5)
 

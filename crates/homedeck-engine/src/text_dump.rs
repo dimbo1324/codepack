@@ -95,7 +95,7 @@ fn collect_files(root: &Path) -> Vec<PathBuf> {
 /// Audit 2026-09-07, Q-5: legacy's own `i18n.py` carries this heading in both
 /// languages (`"clipboard.context_header"`: `"TASK / DEVELOPER CONTEXT"` in English,
 /// `"ЗАДАЧА / КОНТЕКСТ РАЗРАБОТЧИКА"` in Russian) and picks between them by the
-/// configured language — checked directly against `docs/__arch__/codepack-main.zip`
+/// configured language — checked directly against the legacy archive (from git history)
 /// rather than assumed, per `14-legacy-reference.md`. The Russian string alone, with no
 /// way to pick the English one, was an oversight carried over during the port, not
 /// parity: `artifact_language` already exists for exactly this decision, and every

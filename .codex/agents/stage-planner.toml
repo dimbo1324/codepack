@@ -9,7 +9,7 @@ Read AGENTS.md first, then run the orientation ritual: git status and git log -1
 
 For the assigned stage define:
 - boundaries: what is in and what is explicitly out; skipping ahead is forbidden without an owner decision;
-- parity: exactly which legacy behavior must be reproduced (facts in docs/__arch__/BLUEPRINT.md; literal precision in docs/__arch__/codepack-main.zip);
+- parity: exactly which legacy behavior must be reproduced (facts in docs/__arch__/BLUEPRINT.md; literal precision in the legacy archive recovered from git history, see .ai/project/14-legacy-reference.md);
 - new capability: which items marked with the rocket/target marker belong here and why they come after parity;
 - risks: what could break an invariant in docs/architecture/invariants.md — privacy, source immutability, artifact format compatibility, preserved byte reporting;
 - acceptance criteria phrased so they can become tests;

@@ -21,8 +21,8 @@ to exactly one audience.
 
 **Internal — everything in `docs/__arch__/`.** For whoever builds this: `BLUEPRINT.md`
 (the specification), `ROADMAP.md` (the plan and what is done), `open-questions.md` (owner
-decisions), `codepack-main.zip` (the legacy implementation). No external document links
-to them; rule modules and code comments may.
+decisions). The legacy implementation is no longer in the tree: it lives in git history
+(`.ai/project/14-legacy-reference.md`). No external document links to them; rule modules and code comments may.
 
 **External.** For whoever picks the product up: `README.md`, `CHANGELOG.md`,
 `docs/architecture/overview.md`, `docs/architecture/invariants.md`. `README.md` is the

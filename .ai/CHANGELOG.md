@@ -6,6 +6,21 @@ History of changes to the AI assistant rule system (`.ai/`, `CLAUDE.md`, `AGENTS
 
 Format: date, what changed, why, who decided. Newest first.
 
+## 2026-11-29 — the legacy archive leaves the tree
+
+**Changed.** `docs/__arch__/codepack-main.zip` was removed from the working tree; it stays
+in git history, last present at commit `a6ba63d`. `project/14-legacy-reference.md` gives
+the recovery command; `project/10-project-map.md`, `project/13-progress-tracking.md`,
+`CLAUDE.md`, both `legacy-lookup` skills, the stage-planner agents,
+`docs/__arch__/README.md`, `ROADMAP.md` and code comments stop naming a file in the tree.
+`cargo xtask golden` recovers the archive from history with the `git` CLI itself. Golden
+references stay committed, and neither the tests nor CI ever needed the archive.
+
+**Why.** Owner decision 2026-11-29: «Удалить файл … codepack-main.zip и зафиксировать
+данное изменение в системе контроля версий Git».
+
+**Decided by** the owner; applied by `homedeck-senior-epsilon`.
+
 ## 2026-11-29 — the product is renamed `homedeck`; rules and workspaces follow
 
 **Changed.** Every current reference to `codepack` in `.ai/`, `CLAUDE.md`, `.claude/` and
