@@ -6,7 +6,9 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use super::desktop_entry::{parse_desktop_entry, parse_exec_start};
-use super::{AutostartEntry, SCOPE_MACHINE, SCOPE_USER, directory_entries, read_definition};
+use super::{
+    AutostartEntry, SCOPE_MACHINE, SCOPE_USER, ToggleBlock, directory_entries, read_definition,
+};
 use crate::model::SystemError;
 
 const SOURCE_XDG_AUTOSTART: &str = "xdg_autostart";
@@ -114,20 +116,24 @@ fn desktop_entries(locations: &Locations) -> Result<Vec<AutostartEntry>, SystemE
                 .file_stem()
                 .map(|stem| stem.to_string_lossy().into_owned())
                 .unwrap_or_default();
-            entries.push(AutostartEntry {
-                name: parsed
+            let mut entry = AutostartEntry::new(
+                parsed
                     .as_ref()
                     .and_then(|entry| entry.name.clone())
                     .unwrap_or(stem),
-                command: parsed
+                parsed
                     .as_ref()
                     .and_then(|entry| entry.exec.clone())
                     .unwrap_or_default(),
-                source: SOURCE_XDG_AUTOSTART.to_owned(),
-                scope: scope.to_owned(),
-                enabled: parsed.map(|entry| entry.enabled),
-                location: path.display().to_string(),
-            });
+                SOURCE_XDG_AUTOSTART,
+                scope,
+                parsed.map(|entry| entry.enabled),
+                path.display().to_string(),
+            );
+            if locations.user_config.is_none() {
+                entry.toggle_blocked = Some(ToggleBlock::Unsupported);
+            }
+            entries.push(entry);
         }
     }
     Ok(entries)
@@ -177,13 +183,15 @@ fn systemd_units(locations: &Locations) -> Result<Vec<AutostartEntry>, SystemErr
     for (directory, scope) in directories {
         let contents = directory_entries(directory)?;
         let mut enabled = HashSet::new();
-        let entry = |unit: &str, enabled: bool, location: &Path| AutostartEntry {
-            name: unit.to_owned(),
-            command: unit_command(unit, locations),
-            source: SOURCE_SYSTEMD_USER.to_owned(),
-            scope: scope.to_owned(),
-            enabled: Some(enabled),
-            location: location.display().to_string(),
+        let entry = |unit: &str, enabled: bool, location: &Path| {
+            AutostartEntry::new(
+                unit.to_owned(),
+                unit_command(unit, locations),
+                SOURCE_SYSTEMD_USER,
+                scope,
+                Some(enabled),
+                location.display().to_string(),
+            )
         };
         for wants in &contents {
             let name = file_name(wants);

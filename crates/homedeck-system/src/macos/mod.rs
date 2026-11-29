@@ -3,28 +3,20 @@
 //! opts into `unsafe` by itself.
 
 mod actions;
+mod autostart;
 mod host;
 mod processes;
 mod sockets;
 mod sockinfo;
 
 pub(crate) use actions::{Pinned, is_running, pin};
+pub(crate) use autostart::{autostart, set_autostart_enabled};
 pub(crate) use host::{host, volumes};
 pub(crate) use processes::processes;
 pub(crate) use sockets::sockets;
 
 use std::ffi::{c_char, c_int};
 use std::mem::size_of;
-
-pub(crate) fn autostart() -> Result<Vec<crate::autostart::AutostartEntry>, crate::model::SystemError>
-{
-    use std::path::PathBuf;
-
-    use crate::autostart::launchd::{list, standard_directories};
-
-    let home = std::env::var_os("HOME").map(PathBuf::from);
-    list(&standard_directories(home.as_deref()))
-}
 
 fn c_size<T>() -> c_int {
     // Every libproc structure used here is well under 2 GiB.

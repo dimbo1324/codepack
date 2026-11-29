@@ -6,7 +6,8 @@
 //! listed, with the fields the OS withheld left `None`.
 //!
 //! The only way to change anything is [`verify_target`] followed by
-//! [`VerifiedTarget::perform`]; everything else reads. Elevation is never requested.
+//! [`VerifiedTarget::perform`], or [`verify_autostart`] followed by
+//! [`VerifiedAutostart::set_enabled`]; everything else reads. Elevation is never requested.
 
 mod action;
 mod autostart;
@@ -45,7 +46,10 @@ pub use action::{
     ActionError, ActionOutcome, PriorityLevel, ProcessAction, ProcessIdentity, VerifiedTarget,
     is_running, process_tree, verify_target,
 };
-pub use autostart::{AutostartEntry, list_autostart};
+pub use autostart::{
+    AutostartChange, AutostartEntry, AutostartError, AutostartRef, ToggleBlock, VerifiedAutostart,
+    list_autostart, verify_autostart,
+};
 pub use elevation::is_elevated;
 pub use model::{
     PortInfo, ProcessInfo, Protection, Protocol, SystemError, SystemSnapshot, VolumeInfo,

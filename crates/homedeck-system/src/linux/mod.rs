@@ -28,3 +28,24 @@ pub(crate) fn autostart() -> Result<Vec<crate::autostart::AutostartEntry>, crate
         value("XDG_CONFIG_DIRS"),
     ))
 }
+
+#[cfg(target_os = "linux")]
+pub(crate) fn set_autostart_enabled(
+    entry: &crate::autostart::AutostartEntry,
+    enabled: bool,
+) -> Result<(), crate::autostart::AutostartError> {
+    use crate::autostart::xdg::Locations;
+    use crate::autostart::xdg_toggle::set_enabled;
+    use crate::autostart::{AutostartError, ToggleBlock};
+
+    if entry.source != "xdg_autostart" {
+        return Err(AutostartError::NotToggleable(ToggleBlock::Unsupported));
+    }
+    let value = |name: &str| std::env::var_os(name);
+    let locations = Locations::from_environment(
+        value("HOME"),
+        value("XDG_CONFIG_HOME"),
+        value("XDG_CONFIG_DIRS"),
+    );
+    set_enabled(&locations, entry, enabled)
+}

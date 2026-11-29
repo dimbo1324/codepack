@@ -1,4 +1,5 @@
-//! What the system starts on its own. Read only: nothing here edits an entry.
+//! What the system starts on its own, and the one change allowed to it: switching an
+//! entry of the current user off or on ([`verify_autostart`]). Nothing is ever deleted.
 
 #[cfg(any(target_os = "macos", test))]
 mod bplist;
@@ -7,11 +8,22 @@ mod desktop_entry;
 #[cfg(any(target_os = "macos", test))]
 pub(crate) mod launchd;
 #[cfg(any(target_os = "macos", test))]
+pub(crate) mod launchd_toggle;
+#[cfg(any(target_os = "macos", test))]
 mod plist;
+mod toggle;
+#[cfg(any(windows, test))]
+pub(crate) mod windows_toggle;
 #[cfg(any(windows, test))]
 pub(crate) mod windows_values;
 #[cfg(any(target_os = "linux", test))]
 pub(crate) mod xdg;
+#[cfg(any(target_os = "linux", test))]
+pub(crate) mod xdg_toggle;
+
+pub use toggle::{
+    AutostartChange, AutostartError, AutostartRef, ToggleBlock, VerifiedAutostart, verify_autostart,
+};
 
 use std::fs;
 use std::io;
@@ -40,12 +52,48 @@ pub struct AutostartEntry {
     pub enabled: Option<bool>,
     /// The registry key or the file that defines the entry.
     pub location: String,
+    /// Whether [`verify_autostart`] would accept this entry; see `toggle_blocked`.
+    pub can_toggle: bool,
+    /// Why `can_toggle` is `false`.
+    pub toggle_blocked: Option<ToggleBlock>,
+    /// Identifies what was read (name, location and command), so that a later change of
+    /// the entry is noticed. Not a secret-free value: never log it next to a command.
+    pub fingerprint: String,
+}
+
+impl AutostartEntry {
+    pub(crate) fn new(
+        name: String,
+        command: String,
+        source: &str,
+        scope: &str,
+        enabled: Option<bool>,
+        location: String,
+    ) -> Self {
+        Self {
+            name,
+            command,
+            source: source.to_owned(),
+            scope: scope.to_owned(),
+            enabled,
+            location,
+            can_toggle: true,
+            toggle_blocked: None,
+            fingerprint: String::new(),
+        }
+    }
 }
 
 /// Every autostart entry visible to the current user, sorted by scope, source, name and
 /// location.
 pub fn list_autostart() -> Result<Vec<AutostartEntry>, SystemError> {
+    list_with(crate::is_elevated())
+}
+
+/// [`list_autostart`] with the elevation rule given rather than asked for.
+pub(crate) fn list_with(elevated: bool) -> Result<Vec<AutostartEntry>, SystemError> {
     let mut entries = platform::autostart()?;
+    toggle::finish(&mut entries, elevated);
     sort(&mut entries);
     Ok(entries)
 }
@@ -125,14 +173,14 @@ mod tests {
     ];
 
     fn entry(scope: &str, source: &str, name: &str) -> AutostartEntry {
-        AutostartEntry {
-            name: name.to_owned(),
-            command: String::new(),
-            source: source.to_owned(),
-            scope: scope.to_owned(),
-            enabled: None,
-            location: String::new(),
-        }
+        AutostartEntry::new(
+            name.to_owned(),
+            String::new(),
+            source,
+            scope,
+            None,
+            String::new(),
+        )
     }
 
     #[test]
@@ -183,7 +231,17 @@ mod tests {
         keys.sort();
         assert_eq!(
             keys,
-            ["command", "enabled", "location", "name", "scope", "source"]
+            [
+                "can_toggle",
+                "command",
+                "enabled",
+                "fingerprint",
+                "location",
+                "name",
+                "scope",
+                "source",
+                "toggle_blocked"
+            ]
         );
     }
 

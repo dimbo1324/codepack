@@ -1,5 +1,5 @@
 use crate::action::{ActionError, PinnedProcess, PriorityLevel, ProcessAction, ProcessIdentity};
-use crate::autostart::AutostartEntry;
+use crate::autostart::{AutostartEntry, AutostartError};
 use crate::join::RawSocket;
 use crate::model::{HostInfo, SystemError, VolumeInfo};
 use crate::protection::RawProcess;
@@ -26,6 +26,10 @@ pub(crate) fn volumes() -> Result<Vec<VolumeInfo>, SystemError> {
 
 pub(crate) fn autostart() -> Result<Vec<AutostartEntry>, SystemError> {
     Err(SystemError::Unsupported)
+}
+
+pub(crate) fn set_autostart_enabled(_: &AutostartEntry, _: bool) -> Result<(), AutostartError> {
+    Err(AutostartError::Unsupported)
 }
 
 /// There is no way to hold a process here, so no value of this type exists.

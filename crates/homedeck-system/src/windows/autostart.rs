@@ -1,7 +1,9 @@
 //! The `Run` and `RunOnce` registry keys of the user and the machine, and the two
-//! Startup folders. Keys are opened for reading only.
+//! Startup folders, read only; and switching an entry of the user through the
+//! `StartupApproved` records ([`approvals`]), the single place this module writes.
 #![allow(unsafe_code)]
 
+mod approvals;
 mod registry;
 
 use std::ffi::OsString;
@@ -20,8 +22,11 @@ use windows_sys::core::GUID;
 
 use self::registry::{Value, values};
 use super::handle::os_error;
+use crate::autostart::windows_toggle::{filetime_now, set_enabled};
 use crate::autostart::windows_values::{registry_string, startup_approved};
-use crate::autostart::{AutostartEntry, SCOPE_MACHINE, SCOPE_USER, directory_entries};
+use crate::autostart::{
+    AutostartEntry, AutostartError, SCOPE_MACHINE, SCOPE_USER, ToggleBlock, directory_entries,
+};
 use crate::model::SystemError;
 
 const SOURCE_RUN: &str = "registry_run";
@@ -139,20 +144,25 @@ fn registry_entries(key: &RunKey) -> Result<Vec<AutostartEntry>, SystemError> {
             if unnamed && command.is_empty() {
                 return None;
             }
-            Some(AutostartEntry {
-                enabled: approvals
-                    .as_ref()
-                    .map_or(Some(true), |approvals| approvals.enabled(&value.name)),
-                name: if unnamed {
+            let enabled = approvals
+                .as_ref()
+                .map_or(Some(true), |approvals| approvals.enabled(&value.name));
+            let mut entry = AutostartEntry::new(
+                if unnamed {
                     DEFAULT_VALUE_NAME.to_owned()
                 } else {
                     value.name
                 },
                 command,
-                source: key.source.to_owned(),
-                scope: key.hive.scope.to_owned(),
-                location: location.clone(),
-            })
+                key.source,
+                key.hive.scope,
+                enabled,
+                location.clone(),
+            );
+            if unnamed {
+                entry.toggle_blocked = Some(ToggleBlock::Unsupported);
+            }
+            Some(entry)
         })
         .collect())
 }
@@ -201,14 +211,14 @@ fn folder_entries(hive: Hive, folder: &GUID) -> Result<Vec<AutostartEntry>, Syst
                 return None;
             }
             let location = path.display().to_string();
-            Some(AutostartEntry {
-                name: path.file_stem()?.to_string_lossy().into_owned(),
-                command: location.clone(),
-                source: SOURCE_STARTUP_FOLDER.to_owned(),
-                scope: hive.scope.to_owned(),
-                enabled: approvals.enabled(&file),
+            Some(AutostartEntry::new(
+                path.file_stem()?.to_string_lossy().into_owned(),
+                location.clone(),
+                SOURCE_STARTUP_FOLDER,
+                hive.scope,
+                approvals.enabled(&file),
                 location,
-            })
+            ))
         })
         .collect())
 }
@@ -221,6 +231,18 @@ pub(crate) fn autostart() -> Result<Vec<AutostartEntry>, SystemError> {
     entries.extend(folder_entries(USER, &FOLDERID_Startup)?);
     entries.extend(folder_entries(MACHINE, &FOLDERID_CommonStartup)?);
     Ok(entries)
+}
+
+pub(crate) fn set_autostart_enabled(
+    entry: &AutostartEntry,
+    enabled: bool,
+) -> Result<(), AutostartError> {
+    set_enabled(
+        &approvals::Registry::user(APPROVED_KEY),
+        entry,
+        enabled,
+        filetime_now(),
+    )
 }
 
 #[cfg(test)]
