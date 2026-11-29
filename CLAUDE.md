@@ -49,6 +49,7 @@ for when and how to change them, and `.ai/CHANGELOG.md` for what changed so far.
 - @.ai/project/13-progress-tracking.md
 - @.ai/project/14-legacy-reference.md
 - @.ai/project/15-command-reference.md
+- @.ai/project/16-repository-map.md
 
 ## Claude Code workspace
 

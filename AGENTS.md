@@ -335,36 +335,7 @@ handoff with local-only analysis.
 
 ## Repository map
 
-Rust workspace under `crates/`:
-
-- `codepack-core` — domain types, configuration, paths, errors, progress, cancellation.
-- `codepack-scanner` — tree walking, ignore rules, stack detection, export planning.
-- `codepack-security` — export safety modes, secret redaction, the detector.
-- `codepack-diff` — differential export and snapshots (via `git2`).
-- `codepack-storage` — SQLite: history, snapshots, findings, migrations.
-- `codepack-tokens` — bytes and tokens, budget mode.
-- `codepack-reports` — insight reports, AI context packs, dashboard.
-- `codepack-archive` — archive building (ZIP/7z/RAR via RARLAB's tool), splitting, restore.
-- `codepack-sanitize` — the sterile copy.
-- `codepack-system` — read-only process and port lists over OS interfaces.
-- `codepack-ai`, `codepack-ai-api` — stage S13: offline handoff; the API path.
-- `codepack-engine` — the eight-step pipeline and the single-file export.
-- `codepack-cli` — headless binary. `xtask` — task runner and quality gate.
-
-Other areas:
-
-- `apps/desktop/ui` — React 19 + TypeScript + Vite + Tailwind CSS v4 + zustand frontend
-  (pnpm workspace, vitest).
-- `apps/desktop/src-tauri` — the Tauri shell (crate/binary `codepack-desktop`), a
-  workspace member calling `codepack-engine` directly, beside the CLI rather than over it
-  (BLUEPRINT §C.2). The webview holds **no filesystem permission**
-  (`capabilities/default.json`); every file operation is a `#[tauri::command]`, reached
-  only through `ui/src/api/client.ts`.
-- `dev_tools_scripts_runner.py` (root) — a thin entry shim. `scripts/` — the Python
-  dev-tools orchestrator: `runner/` and its JSON catalog, one directory per script with
-  its own `config/*.json`, `_toolkit/` shared. Scripts never import each other.
-- `docs/` — see the internal/external split below. `.ai/`, `.claude/`, `.codex/` —
-  assistant rules and workspaces.
+Crates, desktop modules and tooling areas: `16-repository-map.md`.
 
 ## Internal vs external documents
 
@@ -521,6 +492,9 @@ These sharpen the universal rules for this codebase. Stricter wins.
 - **Network access is forbidden** in every workspace crate but `codepack-ai-api`,
   which only the two front ends may depend on. `codepack-system` lists sockets; it never
   opens one.
+- **Process actions go only through `codepack_system::VerifiedTarget`.** System and
+  critical processes, codepack's own family, other users' and unidentified processes are
+  refused; elevation is never requested.
 - **Symlinks are never followed** while walking — this prevents escaping the tree.
 - **Extraction is path-traversal safe**: an entry's target is validated before writing.
 - **Secrets are never logged**: a finding's text is redacted before it reaches a log,
@@ -657,3 +631,9 @@ File: `.ai/project/14-legacy-reference.md`
 File: `.ai/project/15-command-reference.md`
 
 Lookup material — per-layer commands, the Tauri working-directory trap, the platform notes, and reading a red CI run. Look here for a specific command; the gate, the orchestrator and the always-apply policies live in `11-commands.md`.
+
+## Repository Map: Crates, Apps, Tooling
+
+File: `.ai/project/16-repository-map.md`
+
+The crates under `crates/`, the desktop app's five modules, and the tooling areas — read it before placing code or adding a dependency, since the layering and the network rule are decided here.

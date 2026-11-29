@@ -6,6 +6,29 @@ History of changes to the AI assistant rule system (`.ai/`, `CLAUDE.md`, `AGENTS
 
 Format: date, what changed, why, who decided. Newest first.
 
+## 2026-11-29 — repository map to an extended module; rules for process control and packaging
+
+**Changed.**
+
+- New `project/16-repository-map.md`, extended tier (the compiled `AGENTS.md` carries only
+  its pointer). The crate list and "Other areas" moved there from `10-project-map.md`,
+  which keeps one line pointing to it, and were brought up to date: `codepack-disk`,
+  `codepack-environment`, the guarded process actions and volumes and autostart in
+  `codepack-system`, the five desktop modules, readable `.7z`/`.rar` bundles.
+  `CLAUDE.md` imports it.
+- `project/12-domain-rules.md`: the System module is no longer read-only — process actions
+  go only through `VerifiedTarget`, with the refusal classes named.
+- `project/15-command-reference.md`: the packaging paragraph now covers the macOS `.dmg`,
+  `CODEPACK_TAURI_CONFIG`, the signing secrets `release.yml` reads, and that
+  `setup.exe`/`SETUP.txt` are untracked local files; the "macOS bundle stays in S14" claim
+  is gone.
+
+**Why.** `AGENTS.md` stood at 30,648 of 30,720 bytes and the limit must not be raised;
+the repository map is lookup material. Several facts no longer matched the code.
+
+**Decided by** the owner, 2026-11-29: «Принять все (рекомендую)» — accepting Q22's
+recommendation, and confirming the earlier demotion of `15-command-reference.md`.
+
 ## 2026-11-28 — every document in English; `codepack-system` may use `unsafe`
 
 **Changed.**

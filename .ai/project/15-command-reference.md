@@ -57,10 +57,33 @@ shape as the `LIMIT 0` bug in audit S-2 and the vacuous `every_listed_client_is_
 test, and it is why `cargo xtask doctor` reporting a tool as present is not the same as
 the tool having been used.
 
-`cargo xtask package` (or the `build-installer` script) produces an NSIS installer on
-Windows and `.deb`/`.rpm`/`.AppImage` on Linux under `target/release/bundle/`, each with
-a `SHA256SUMS.txt` beside it (owner decisions 2026-07-26 and 2026-09-06). Signing,
-notarisation, auto-update, and a macOS bundle stay in stage S14.
+`cargo xtask package` (or the `build-installer` script) runs `tauri build` for the host
+platform and writes each bundle format into its own directory under
+`target/release/bundle/`, each with a `SHA256SUMS.txt` beside it (owner decisions
+2026-07-26 and 2026-09-06): an NSIS installer on Windows (`nsis/`), `.deb`/`.rpm`/
+`.AppImage` on Linux, and a `.dmg` for the machine's own architecture on macOS (`dmg/`;
+the `.app` in `macos/` is the bundler's intermediate, and the checksum file lists only the
+`.dmg`). Auto-update stays in stage S14.
+
+**`CODEPACK_TAURI_CONFIG`** names the absolute path of an existing Tauri config file that
+`xtask` merges over `tauri.conf.json` with `--config` for that one build. It is how
+Windows signing settings (a certificate thumbprint, which exists on one machine) stay
+outside the repository; set but not an absolute existing file, `package` fails rather than
+quietly building an unsigned installer. `release.yml` writes the file itself.
+
+**Signing** is off until the repository holds the secrets, per platform; a platform with
+only some of its secrets fails, with none it builds unsigned. `release.yml` reads, on
+Windows, `WINDOWS_CERTIFICATE` (base64 `.pfx`) and `WINDOWS_CERTIFICATE_PASSWORD` (variable
+`WINDOWS_TIMESTAMP_URL` optional); on macOS `APPLE_CERTIFICATE` (base64 `.p12`),
+`APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`
+(app-specific) and `APPLE_TEAM_ID`, which also notarises. Linux packages carry no GPG
+signature. The workflow runs on `v*` tag pushes only.
+
+**`setup.exe` and `SETUP.txt` are not in the repository.** A Windows `package` run still
+copies the installer to `setup.exe` with a `SETUP.txt` at the root as a local convenience,
+but both are untracked and git-ignored (owner instruction 2026-11-29, reversing Q44). The
+`installer artifact` gate section passes a checkout with neither; a stale pair that exists
+fails it, and the message says to rebuild or delete both.
 
 ## Formatting, and the pre-commit hook
 
