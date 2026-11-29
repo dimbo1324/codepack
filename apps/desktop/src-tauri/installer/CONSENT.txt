@@ -1,0 +1,59 @@
+﻿codepack - installation consent / Согласие на установку
+
+Please read this before installing. Installation continues only if the owner
+of this computer (or a person authorised by the owner) accepts it.
+
+What codepack is
+  A desktop tool that turns a source-code folder into a clean, safe snapshot
+  (an archive, a single text/Markdown file, and reports) and shows which
+  processes are running and which network ports are in use on this computer.
+
+What it does on this computer
+  * Reads only the folders you choose. Analysis happens locally; files are
+    never uploaded.
+  * Writes results only where you choose (your Desktop by default).
+  * The "System" module reads the list of running processes and open ports.
+    It is read-only: it never stops, changes or injects into any process.
+  * Installs for the current user only, without administrator rights, into
+    your user profile. It adds a Start menu shortcut and an uninstaller.
+  * Does not run at startup, does not install services or drivers, does not
+    change system settings, and collects no telemetry.
+  * Uses the network only for the optional AI API feature, and only when you
+    explicitly turn it on and send a request.
+
+You can remove codepack at any time with its uninstaller
+(Settings > Apps, or the Start menu).
+
+By clicking "I Agree" you confirm that you are the owner of this computer or
+are authorised by the owner to install and use this software.
+
+----------------------------------------------------------------------------
+
+Пожалуйста, прочитайте перед установкой. Установка продолжится, только если
+владелец этого компьютера (или уполномоченное им лицо) даст согласие.
+
+Что такое codepack
+  Настольная программа, которая превращает папку с исходным кодом в чистый и
+  безопасный снимок (архив, один текстовый/Markdown-файл и отчёты) и
+  показывает, какие процессы запущены и какие сетевые порты заняты.
+
+Что программа делает на этом компьютере
+  * Читает только выбранные вами папки. Анализ выполняется локально, файлы
+    никуда не отправляются.
+  * Сохраняет результаты только туда, куда вы укажете (по умолчанию - на
+    рабочий стол).
+  * Модуль «Система» читает список процессов и открытых портов. Только
+    чтение: программа не останавливает и не изменяет процессы.
+  * Устанавливается только для текущего пользователя, без прав
+    администратора. Добавляет ярлык в меню «Пуск» и деинсталлятор.
+  * Не запускается автоматически, не устанавливает службы и драйверы, не
+    меняет системные настройки и не собирает телеметрию.
+  * Использует сеть только для необязательной функции AI API и только после
+    того, как вы явно включите её и отправите запрос.
+
+Удалить codepack можно в любой момент через деинсталлятор
+(Параметры > Приложения или меню «Пуск»).
+
+Нажимая «Принимаю», вы подтверждаете, что являетесь владельцем этого
+компьютера или уполномочены владельцем устанавливать и использовать эту
+программу.
