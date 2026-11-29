@@ -17,20 +17,27 @@ What it does on this computer
     choose it and confirm, it can lower a process's priority, pause or resume
     it, ask it to close, or end it (and its child processes). Ending a process
     loses its unsaved data. System processes, other users' processes and
-    homedeck itself are refused. It never injects code into any process.
+    homedeck itself are refused, and so is every action while homedeck runs
+    as administrator. It never injects code into any process. A process it
+    paused is resumed when homedeck closes, and after a crash at its next
+    start. On Windows "resume" lifts one pause from every thread, including a
+    pause another program made; on Linux and macOS the system may refuse to
+    restore a lowered priority.
   * The "Disk", "Environment" and "Autostart" modules only read: folder sizes,
     installed developer tools (run with their version option), environment
     variables (secrets masked) and programs that start with the system. They
     never delete or change anything.
-  * Installs for the current user only, without administrator rights, into
-    your user profile. It adds a Start menu shortcut and an uninstaller.
+  * On Windows it installs for the current user only, without administrator
+    rights, and adds a Start menu shortcut and an uninstaller. On macOS it is
+    an application you drag to Applications; on Linux a system package.
   * Does not run at startup, does not install services or drivers, does not
     change system settings, and collects no telemetry.
   * Uses the network only for the optional AI API feature, and only when you
     explicitly turn it on and send a request.
 
-You can remove homedeck at any time with its uninstaller
-(Settings > Apps, or the Start menu).
+You can remove homedeck at any time: on Windows with its uninstaller
+(Settings > Apps, or the Start menu), on macOS by moving it to the Trash, on
+Linux with your package manager.
 
 By clicking "I Agree" you confirm that you are the owner of this computer or
 are authorised by the owner to install and use this software.
@@ -57,20 +64,28 @@ are authorised by the owner to install and use this software.
     приостановить или возобновить его, попросить закрыться или завершить (в том
     числе вместе с дочерними). При завершении несохранённые данные теряются.
     Системные процессы, процессы других пользователей и сам homedeck трогать
-    нельзя. Код в чужие процессы не внедряется.
+    нельзя, а если homedeck запущен от имени администратора, недоступны любые
+    действия. Код в чужие процессы не внедряется. Приостановленный процесс
+    возобновляется при закрытии homedeck, а после сбоя - при следующем его
+    запуске. В Windows «возобновить» снимает одну паузу с каждого потока,
+    в том числе поставленную другой программой; в Linux и macOS система может
+    не дать вернуть понижённый приоритет.
   * Модули «Диск», «Окружение» и «Автозапуск» только читают: размеры папок,
     установленные инструменты разработчика (запуская их с параметром версии),
     переменные окружения (секреты скрыты) и программы, запускающиеся вместе с
     системой. Ничего не удаляют и не изменяют.
-  * Устанавливается только для текущего пользователя, без прав
-    администратора. Добавляет ярлык в меню «Пуск» и деинсталлятор.
+  * В Windows устанавливается только для текущего пользователя, без прав
+    администратора, и добавляет ярлык в меню «Пуск» и деинсталлятор. В macOS
+    это приложение, которое перетаскивают в «Программы», в Linux - системный
+    пакет.
   * Не запускается автоматически, не устанавливает службы и драйверы, не
     меняет системные настройки и не собирает телеметрию.
   * Использует сеть только для необязательной функции AI API и только после
     того, как вы явно включите её и отправите запрос.
 
-Удалить homedeck можно в любой момент через деинсталлятор
-(Параметры > Приложения или меню «Пуск»).
+Удалить homedeck можно в любой момент: в Windows - деинсталлятором
+(Параметры > Приложения или меню «Пуск»), в macOS - переместив программу в
+Корзину, в Linux - менеджером пакетов.
 
 Нажимая «Принимаю», вы подтверждаете, что являетесь владельцем этого
 компьютера или уполномочены владельцем устанавливать и использовать эту
