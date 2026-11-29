@@ -26,7 +26,7 @@ export const systemActionsRu: Record<keyof typeof systemActionsEn, string> = {
   "system.confirm.title.kill_tree": "Завершить {name} и его дочерние процессы?",
   "system.confirm.title.freePort": "Освободить порт {port}?",
   "system.confirm.text.lower_priority":
-    "Другие программы будут получать процессор раньше. Вернуть приоритет можно в полосе «Изменено codepack».",
+    "Другие программы будут получать процессор раньше. Отменить можно в полосе «Изменено codepack». В Linux и macOS система может не дать вернуть приоритет без прав администратора.",
   "system.confirm.text.suspend":
     "Процесс перестанет отвечать, пока вы его не возобновите. При выходе из codepack он возобновится автоматически.",
   "system.confirm.text.request_close":

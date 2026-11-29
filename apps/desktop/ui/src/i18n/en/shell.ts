@@ -67,7 +67,7 @@ export const shellEn = {
   "consent.write":
     "Writes exports only where you choose: your Desktop unless you pick another place. It never writes into the folder it reads.",
   "consent.system":
-    "The System module reads the list of running processes and open ports. Only when you ask and confirm, it can lower a process's priority, suspend it, ask it to close, or end it (with its child processes). Restoring a priority and resuming take one click. Ending a process loses its unsaved data. System processes, other users' processes and codepack itself are refused.",
+    "The System module reads the list of running processes and open ports. Only when you ask and confirm, it can lower a process's priority, suspend it, ask it to close, or end it (with its child processes). Resuming takes one click, and so does restoring a priority on Windows; Linux and macOS may refuse that without administrator rights. Ending a process loses its unsaved data. System processes, other users' processes and codepack itself are refused.",
   "consent.inspect":
     "The Disk, Environment and Autostart modules only read: folder sizes, installed developer tools (run with their version option), environment variables (secrets masked) and programs that start with the system. They never delete or change anything.",
   "consent.telemetry": "No telemetry, no analytics, no accounts.",

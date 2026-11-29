@@ -22,7 +22,7 @@ export const systemActionsEn = {
   "system.confirm.title.kill_tree": "Kill {name} and its child processes?",
   "system.confirm.title.freePort": "Free port {port}?",
   "system.confirm.text.lower_priority":
-    "Other programs get the processor first. You can restore the priority from the “Changed by codepack” strip.",
+    "Other programs get the processor first. Undo it from the “Changed by codepack” strip. On Linux and macOS, restoring a priority may be refused without administrator rights.",
   "system.confirm.text.suspend":
     "The process stops responding until you resume it. codepack resumes it automatically when codepack exits.",
   "system.confirm.text.request_close":
