@@ -50,15 +50,16 @@ the work as a multi-agent team with the lead reviewing every agent's branch.
 
 - [+] New tests: single-file (engine, CLI, desktop), Desktop resolver, RAR (incl. a real
       WinRAR round trip with Cyrillic names), system crate (parsers + live sockets), 123 frontend tests
-- [+] `cargo xtask gate` green (after a Prettier line-ending fix)
+- [+] `cargo xtask gate` green: 11/11 sections on the clean tree at `462e7bc` (2026-11-29T07:15:12Z)
 - [-] `perf_smoke` in release mode: the CI bug is fixed and the test now reaches its scaling
       assertion, but a local run under heavy parallel load measured 25.5x vs the 20x limit.
       Not conclusive on a loaded Windows machine; the weekly Linux job is the baseline
-- [+] UI exercised in the browser with the mock backend (consent, export, System, themes)
+- [+] UI exercised in the browser with the mock backend (consent, export, System, themes);
+      the release `codepack-desktop.exe` launched and stayed up with no panic
 - [-] Linux and macOS not run locally; covered only by CI legs and cross-target clippy
 
 ## Completion
 
-- [ ] Version 2.2.0, installer rebuilt, `SETUP.txt` updated
-- [ ] Fast-forward merge into `main`, push, tag `v2.2.0`
-- [ ] Final report
+- [+] Version 2.2.0, installer rebuilt, `SETUP.txt` updated, checksum verified independently
+- [+] Fast-forward merge into `main`, push, tag `v2.2.0`
+- [+] Final report
