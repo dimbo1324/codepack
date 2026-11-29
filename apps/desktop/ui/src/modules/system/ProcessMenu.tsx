@@ -21,7 +21,6 @@ export function ProcessMenu() {
     disabled: target.protection !== null || (action === "request_close" && waiting),
     danger: action === "kill" || action === "kill_tree",
     separated: action === "request_close",
-    // Queued before the menu closes, so the lists stay held from one to the other.
     onSelect: () => {
       requestAction(target, action);
       closeProcessMenu();

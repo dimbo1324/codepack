@@ -39,9 +39,11 @@ export function SingleFilePanel() {
   const copying = useSingleFilePlan((plan) => plan.copying);
   const uncopied = useSingleFilePlan((plan) => plan.uncopied);
 
+  const hasTarget = state.target !== null;
+
   useEffect(() => {
     if (projectRoot && saveDir) void refreshSingleFileTarget();
-  }, [projectRoot, saveDir, state.folder]);
+  }, [projectRoot, saveDir, state.folder, hasTarget]);
 
   const issues = singleFileFormIssues({
     hasProject: projectRoot !== null,

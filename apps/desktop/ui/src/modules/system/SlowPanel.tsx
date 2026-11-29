@@ -1,5 +1,5 @@
 import { Lock } from "lucide-react";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 
 import type { ProcessSample } from "@/api/types";
 import { useLanguage, useT } from "@/i18n/useT";
@@ -61,7 +61,7 @@ interface TopListProps {
   empty: string;
   items: ProcessSample[];
   share(process: ProcessSample): number;
-  value(process: ProcessSample): React.ReactNode;
+  value(process: ProcessSample): ReactNode;
 }
 
 function TopList({ title, empty, items, share, value }: TopListProps) {

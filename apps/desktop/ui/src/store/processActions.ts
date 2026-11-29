@@ -89,8 +89,10 @@ function identityOf(target: ProcessTarget): ProcessIdentity | null {
   return { pid: target.pid, startedAtMs: target.startedAtMs };
 }
 
+/** A dialog takes over from any open menu in one step, so the lists stay held between
+ * them and only one overlay ever answers the keyboard. */
 function enqueue(request: PendingRequest): void {
-  useProcessActions.setState((state) => ({ queue: [...state.queue, request] }));
+  useProcessActions.setState((state) => ({ menu: null, queue: [...state.queue, request] }));
 }
 
 export function requestAction(
@@ -100,6 +102,9 @@ export function requestAction(
 ): void {
   const identity = identityOf(target);
   if (!identity) return;
+  const key = processKey(target.pid, target.startedAtMs);
+  // Already asked and still being watched: a second request would only race the first.
+  if (action === "request_close" && useProcessActions.getState().closing[key]) return;
   if (!needsConfirmation(action)) {
     void perform(identity, target, action, null);
     return;

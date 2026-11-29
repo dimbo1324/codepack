@@ -148,6 +148,19 @@ describe("options", () => {
   });
 });
 
+describe("destination", () => {
+  it("is suggested again when the same project is reopened", async () => {
+    await open();
+    await act(() => openProjectAt("C:\\code\\shop"));
+    await userEvent.click(screen.getByRole("button", { name: /^05 · Export/ }));
+    await waitFor(() =>
+      expect(useSingleFile.getState().target?.path).toBe(
+        "C:\\Users\\demo\\Desktop\\shop_source.md",
+      ),
+    );
+  });
+});
+
 describe("plan preview", () => {
   it("shows files, tokens, parts and warnings without writing anything", async () => {
     const { mock, slide } = await open();

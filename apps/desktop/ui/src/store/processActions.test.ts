@@ -175,6 +175,30 @@ describe("asking to close", () => {
     expect(toastKeys()).not.toContain("system.action.failed");
   });
 
+  it("does not ask the same process again while it is still being watched", async () => {
+    const mock = await setUp();
+    requestAction(target(STUBBORN_EDITOR), "request_close");
+    confirmPending();
+    await settle();
+    requestAction(target(STUBBORN_EDITOR), "request_close");
+    expect(queue()).toEqual([]);
+    requestAction(target(STUBBORN_EDITOR), "kill");
+    expect(queue()).toMatchObject([{ action: "kill" }]);
+    expect(callsOf(mock, "process_action")).toHaveLength(1);
+  });
+
+  it("closes an open menu when the offer to force kill arrives", async () => {
+    await setUp();
+    requestAction(target(STUBBORN_EDITOR), "request_close");
+    confirmPending();
+    await settle();
+    openProcessMenu(target(CHROME), { top: 0, bottom: 0, left: 0, right: 0 });
+    await vi.advanceTimersByTimeAsync(CLOSE_WAIT_MS + CLOSE_POLL_MS);
+    expect(useProcessActions.getState().menu).toBeNull();
+    expect(queue()).toMatchObject([{ kind: "escalate", target: { pid: STUBBORN_EDITOR } }]);
+    expect(isSystemHeld()).toBe(true);
+  });
+
   it("stops watching and says why when the check itself fails", async () => {
     await setUp({
       overrides: {

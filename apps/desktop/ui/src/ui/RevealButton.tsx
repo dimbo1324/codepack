@@ -1,7 +1,7 @@
 import { FolderOpen } from "lucide-react";
 
 import { useT } from "@/i18n/useT";
-import { revealPath } from "@/lib/reveal";
+import { revealPath } from "@/store/reveal";
 
 export function RevealButton({ path }: { path: string }) {
   const t = useT();

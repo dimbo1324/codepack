@@ -1,14 +1,9 @@
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { cn } from "@/lib/cn";
+
+import { useDocumentKeys } from "./useDocumentKeys";
 
 export interface MenuItem {
   id: string;
@@ -61,7 +56,7 @@ export function Menu({ label, anchor, items, header, closeLabel, onClose }: Menu
     };
   }, []);
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+  useDocumentKeys((event) => {
     const entries = [...(ref.current?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? [])];
     const current = entries.indexOf(document.activeElement as HTMLElement);
     const focusAt = (index: number) => entries[(index + entries.length) % entries.length]?.focus();
@@ -90,7 +85,7 @@ export function Menu({ label, anchor, items, header, closeLabel, onClose }: Menu
     }
     event.preventDefault();
     event.stopPropagation();
-  };
+  });
 
   return createPortal(
     <div data-overlay="menu">
@@ -105,7 +100,6 @@ export function Menu({ label, anchor, items, header, closeLabel, onClose }: Menu
         ref={ref}
         className="pop-in fixed z-[63] flex max-w-[340px] min-w-[230px] flex-col rounded-[var(--radius-md)] border border-line-strong bg-surface-1 p-1 shadow-[var(--shadow)]"
         style={{ top: place.top, left: place.left }}
-        onKeyDown={onKeyDown}
       >
         {header && <div className="border-b border-line px-2 py-1.5">{header}</div>}
         <div role="menu" aria-label={label} className="flex flex-col">

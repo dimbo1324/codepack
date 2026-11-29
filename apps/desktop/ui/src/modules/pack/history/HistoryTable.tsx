@@ -5,7 +5,7 @@ import { diffModeLabel, safeModeLabel } from "@/i18n/enums";
 import { useLanguage, useT } from "@/i18n/useT";
 import { formatBytes, formatCount, formatRelativeTime } from "@/lib/format";
 import { comparisonBlock } from "@/lib/history";
-import { revealPath } from "@/lib/reveal";
+import { revealPath } from "@/store/reveal";
 import { useShell } from "@/store/shell";
 import { Badge, type Tone } from "@/ui/layout";
 

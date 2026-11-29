@@ -1,5 +1,7 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
+
+import { useDocumentKeys } from "./useDocumentKeys";
 
 interface ConfirmDialogProps {
   title: ReactNode;
@@ -40,7 +42,7 @@ export function ConfirmDialog({
     };
   }, []);
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+  useDocumentKeys((event) => {
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
@@ -60,18 +62,22 @@ export function ConfirmDialog({
       event.preventDefault();
       first.focus();
     }
-  };
+  });
 
   return createPortal(
     <div data-overlay="dialog" className="fixed inset-0 z-[65] grid place-items-center p-6">
-      <div aria-hidden className="fade-in absolute inset-0 bg-[var(--scrim)]" />
+      <div
+        aria-hidden
+        data-testid="dialog-scrim"
+        className="fade-in absolute inset-0 bg-[var(--scrim)]"
+        onMouseDown={(event) => event.preventDefault()}
+      />
       <div
         ref={ref}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={bodyId}
-        onKeyDown={onKeyDown}
         tabIndex={-1}
         className="pop-in relative flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface-1 shadow-[var(--shadow)]"
       >

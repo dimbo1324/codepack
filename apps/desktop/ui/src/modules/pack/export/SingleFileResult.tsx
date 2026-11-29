@@ -4,7 +4,7 @@ import { openFile } from "@/api/client";
 import type { SingleFileFinishedEvent } from "@/api/types";
 import { useLanguage, useT } from "@/i18n/useT";
 import { formatBytes, formatCompact, formatCount } from "@/lib/format";
-import { revealPath } from "@/lib/reveal";
+import { revealPath } from "@/store/reveal";
 import { reportError } from "@/store/toasts";
 import { Callout, Stat, StatRow } from "@/ui/layout";
 

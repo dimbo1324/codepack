@@ -110,6 +110,22 @@ describe("process action menu", () => {
     expect(callsOf(mock, ...CHANGING)).toEqual([]);
   });
 
+  it("still answers Escape and Tab when focus has slipped out of the dialog", async () => {
+    const { mock, slide } = await openProcess(112);
+    await choose(await openMenu(slide(), 112), "Force kill");
+    await userEvent.click(screen.getByTestId("dialog-scrim"));
+    const dialog = screen.getByRole("alertdialog");
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
+
+    act(() => (document.activeElement as HTMLElement).blur());
+    await userEvent.tab();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    act(() => (document.activeElement as HTMLElement).blur());
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(callsOf(mock, ...CHANGING)).toEqual([]);
+  });
+
   it("moves through the menu with the arrows without moving the carousel", async () => {
     const { slide } = await openProcess(112);
     await openMenu(slide(), 112);
