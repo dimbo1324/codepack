@@ -69,6 +69,7 @@ const CORPUS: &[(&str, bool)] = &[
     // --- Positives parity structurally cannot see (no keyword anywhere on the
     // line) that full mode catches via provider signatures or entropy. ---
     ("AKIAABCDEFGHIJKLMNOPQRST", true),
+    (concat!("AWS_ACCESS_KEY_ID=AKIA", "IOSFODNN7EXAMPLQ"), true),
     ("ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", true),
     ("AIzaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", true),
     ("xoxb-11111111111111111111", true),

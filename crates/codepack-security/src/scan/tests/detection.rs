@@ -386,3 +386,30 @@ fn cancellation_is_checked_inside_the_file_loop() {
     let result = scan_project(dir.path(), &files, None, &cancel);
     assert!(matches!(result, Err(SecurityError::Cancelled)));
 }
+
+#[test]
+fn a_provider_signature_and_entropy_on_one_line_report_only_the_signature() {
+    // Q17: the signature is more specific, so it alone is reported and keeps its
+    // severity. The second line also carries an unrelated high-entropy token, which is
+    // not reported separately either — one finding per line is the legacy contract.
+    let dir = tempfile::tempdir().unwrap();
+    let body = concat!(
+        "id=AKIA",
+        "IOSFODNN7EXAMPLQ\nAKIA",
+        "IOSFODNN7EXAMPLQ and aZ9kQ2wLp7xR4tY8mN1cJ6hF3sD0eU\n"
+    );
+    let file = write_file(dir.path(), "notes.txt", body);
+
+    let result = scan_project(dir.path(), &[file], None, &no_cancel()).unwrap();
+    let secrets: Vec<_> = result
+        .findings
+        .iter()
+        .filter(|f| f.kind == FindingKind::PotentialSecret)
+        .collect();
+    assert_eq!(secrets.len(), 2, "{secrets:?}");
+    for (index, finding) in secrets.iter().enumerate() {
+        assert_eq!(finding.line, Some(index + 1));
+        assert_eq!(finding.rule, "aws-access-key-id");
+        assert_eq!(finding.severity, "critical");
+    }
+}
