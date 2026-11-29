@@ -70,7 +70,7 @@ const MODELS: &[ModelInfo] = &[
     ModelInfo {
         id: "claude-haiku-5-5",
         display_name: "Claude Haiku 5.5",
-        context_tokens: 200_000,
+        context_tokens: 1_000_000,
     },
 ];
 
