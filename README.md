@@ -73,29 +73,33 @@ a manifest describing all of it.
 
 ## Install
 
+> The main branch is ahead of the latest release. Process control, the Disk,
+> Environment and Autostart modules and the newer single-file options exist only in a
+> build from source.
+
 **Current release: 2.2.0** (2026-11-29). See [CHANGELOG.md](CHANGELOG.md).
 
-**Windows.** Download [setup.exe](setup.exe) — the version and checksum currently
-published under that name are in [SETUP.txt](SETUP.txt) — and run it. It installs for
-the current user; no administrator rights needed. Before anything is installed, the
-installer shows a consent page that the computer's owner must accept.
+**Windows.** Download the installer from the latest
+[GitHub Release](https://github.com/dimbo1324/codepack/releases), or build it yourself
+with `cargo xtask package` (below). The repository itself holds no binaries. The installer
+sets codepack up for the current user, with no administrator rights; before anything is
+installed it shows a consent page that the computer's owner must accept.
 
-Verify the file before running it (PowerShell), and compare against `SETUP.txt`:
+Verify a downloaded file before running it (PowerShell), and compare against the
+Release's checksum file:
 
 ```powershell
-Get-FileHash .\setup.exe -Algorithm SHA256
+Get-FileHash .\codepack_2.2.0_x64-setup.exe -Algorithm SHA256
 ```
 
-It is unsigned: SmartScreen will warn about an unknown publisher until code signing is
-in place. `setup.exe` at the repository root is a duplicate of the same NSIS installer
-`cargo xtask package` produces below, kept under a permanent name so it can be downloaded
-from GitHub directly.
+The published installer is unsigned: SmartScreen will warn about an unknown publisher
+until code signing is in place.
 
 **If your antivirus flags it.** An unsigned installer from a small publisher sometimes
 trips heuristic scanners. codepack does not use executable packers, its binaries and
 installer carry version metadata, and every build publishes its checksums — compare the
-hash with `SETUP.txt` or the Release's `SHA256SUMS.txt` before trusting a warning either
-way. Code signing, which removes most of these warnings, is still to come.
+hash with the Release's checksum file before trusting a warning either way. Code signing
+removes most of these warnings.
 
 **Linux**, and **building from source on any platform**:
 
@@ -103,30 +107,26 @@ way. Code signing, which removes most of these warnings, is still to come.
 cargo xtask package
 ```
 
-On Windows this produces the same NSIS `.exe` published above; on Linux, `.deb`, `.rpm`
-and an `.AppImage`. Each lands under its own `target/release/bundle/<format>/`, with a
+On Windows this produces the NSIS installer; on Linux, `.deb`, `.rpm` and an
+`.AppImage`; on macOS, a `.dmg`. Each lands under its own `target/release/bundle/<format>/`, with a
 `SHA256SUMS.txt` beside it. Verify the download before running it:
 
 ```bash
 sha256sum -c SHA256SUMS.txt
 ```
 
-None of these are signed: on Windows, SmartScreen warns about an unknown publisher; on
-Linux, there is no GPG signature on the `.deb`/`.rpm` yet. A checksum proves the file
-arrived intact, not who made it, and only a signature says the second thing. Signing,
-notarisation and auto-update are not done.
+A local build is unsigned. The release workflow signs the Windows and macOS files only
+when the signing secrets exist, and there is no GPG signature on the `.deb`/`.rpm`. A
+checksum proves the file arrived intact, not who made it. There is no auto-update.
 
 Every tagged version is also published as a
 [GitHub Release](https://github.com/dimbo1324/codepack/releases), built by
 [`release.yml`](.github/workflows/release.yml) rather than on anyone's own machine, with
 each file carrying a build-provenance attestation
 (`actions/attest-build-provenance`) — verifiable proof of which workflow run and which
-commit produced it, which a checksum alone cannot give. `setup.exe` at the repository
-root always tracks the latest one; a Release is how to get an older version, or to check
-that provenance yourself.
+commit produced it, which a checksum alone cannot give.
 
-There is no macOS bundle yet — the code, the tests and the quality gate run there too,
-but `tauri.conf.json` names no `dmg` target (stage S14).
+The macOS `.dmg` is new and has not been built or tried on a real Mac yet.
 
 The `.deb` and `.rpm` also install the CLI at `/usr/bin/codepack`, its man page
 (`man codepack`), and completions for bash, zsh and fish — everything the Quick start
@@ -261,23 +261,20 @@ question rather than something changed unasked.
 
 ## Archive formats
 
-ZIP by default, everywhere. 7z is available when you want smaller archives, but it is
-**one-directional**: `codepack verify`, `codepack handoff`, and the desktop app's own
-bundle-opening screens (dashboard, project overview, onboarding, review checklist,
-analytics) can all read a ZIP bundle back and none of them can read a 7z one — writing 7z
-does not (yet) come with reading it back out. A 7z bundle also carries no Unix file
-permissions on the files inside it, unlike ZIP. Pick 7z for a smaller file you or someone
-else will extract with a general-purpose 7z tool, not for one codepack itself will need to
-reopen.
+ZIP by default, everywhere. 7z is available when you want smaller archives. codepack reads
+7z bundles back as it does ZIP ones (`verify`, `handoff`, the MCP server and the desktop
+app), through a stricter extractor that refuses links, duplicate names and encrypted
+archives. A 7z bundle carries no Unix file permissions on the files inside it, unlike
+ZIP.
 
 **RAR** is written by RARLAB's own `rar` (or `Rar.exe`, part of WinRAR), never by codepack
 itself: RAR's encoder is proprietary and the UnRAR licence forbids building one. codepack
 looks for the tool in this order — the `CODEPACK_RAR` environment variable, your `PATH`,
 then the standard install folders (`%ProgramFiles%\WinRAR`, `/usr/local/bin`, `/usr/bin`,
 `/opt/homebrew/bin`) — and `codepack doctor` shows what it found. Without the tool, RAR is
-refused before anything is written, with instructions for installing it. Like 7z, a `.rar`
-bundle is one-directional: `verify`, `handoff`, the MCP server and the desktop app cannot
-read it back.
+refused before anything is written, with instructions for installing it. Reading a `.rar`
+bundle back needs the same kind of tool; encrypted, split and RAR 4 archives are
+refused.
 
 ```bash
 codepack export . --archive-format 7z
@@ -609,7 +606,6 @@ The full registry, with the reasoning behind each one, is in
 | [docs/architecture/overview.md](docs/architecture/overview.md) | What is actually built, and how the pieces fit |
 | [docs/architecture/invariants.md](docs/architecture/invariants.md) | What must never break, and why |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each release |
-| [SETUP.txt](SETUP.txt) | Version, build time, commit and checksum of the published `setup.exe` |
 
 ## Developing
 
@@ -626,5 +622,5 @@ dev-script suite, agent-rule sync, report redaction, network isolation, and the 
 artifact check. The desktop frontend is React 19 + TypeScript + Vite + Tailwind CSS v4.
 
 Targets **Windows 10/11, macOS and Linux** — the gate runs on all three. `cargo xtask
-package` produces an NSIS `.exe` on Windows and `.deb`/`.rpm`/`.AppImage` on Linux; there
-is no macOS bundle yet.
+package` produces an NSIS `.exe` on Windows, `.deb`/`.rpm`/`.AppImage` on Linux and a
+`.dmg` on macOS.

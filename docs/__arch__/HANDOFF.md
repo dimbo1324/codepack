@@ -7,17 +7,19 @@ below is finished and recorded in `ROADMAP.md`, `CHANGELOG.md` and `open-questio
 
 | | |
 |---|---|
-| Working branch | `feat/modules-2.3` — **local only, never pushed** |
-| `main` / `origin/main` | unchanged at `2770383` (release 2.2.0) |
+| Branch holding the work | `main` — `feat/modules-2.3` was fast-forwarded into it on the owner's instruction, although the task is unfinished |
+| Pushed | check `git status`: at the time of writing `origin/main` was still `2770383` |
 | Version | still 2.2.0; no version bump, no tag, no release |
-| Task checklist | `task-checklist.md` (open items are the remaining work) |
+| Gate | `cargo xtask gate` 11/11 green on Windows, 2026-11-29T12:55:02Z |
+| Task checklist | `task-checklist.md` (`-` items are the remaining work) |
 
-Owner pause instruction (2026-11-29): finish the work already running, start nothing new,
-describe what is done and what remains.
+Owner instructions, 2026-11-29: first pause after the running work and describe what is
+done and what remains; then merge everything into `main` even though the work is
+unfinished, so that nothing is lost.
 
 ## 2. Standing owner instructions for the end of this task
 
-Not executed yet. They apply when the work is resumed and finished:
+Step 1 is partly done (merged into `main`; push as noted above). The rest is not executed:
 
 1. Merge everything into `main` and push to the remote.
 2. **No new release** (no tag).
@@ -37,7 +39,7 @@ Notes for step 3–4:
 - Not covered by the instruction, so left alone unless the owner says otherwise: binary
   files attached to the published GitHub Releases, and old blobs in git history.
 
-## 3. Done and merged into `feat/modules-2.3`
+## 3. Done and merged
 
 ### Process control, metrics, autostart, volumes (`codepack-system`)
 - Process identity (pid + start time), CPU time, disk I/O counters, memory totals,
@@ -78,11 +80,13 @@ Notes for step 3–4:
 - macOS `.dmg` leg in the release workflow; secret-gated signing for Windows and macOS.
 - Installer consent text covers process control and the new modules.
 
-## 4. In progress when the pause was ordered
+## 4. Desktop commands (finished after the pause was ordered)
 
-Desktop commands (branch `feat/desktop-modules`): the Tauri commands that connect the new
-interface to the backend. **Until it is merged, the new screens work only against the
-browser mock, not in the real application.**
+The Tauri commands that connect the new interface to the backend are merged: all 55
+command names the interface calls have a registered handler. Suspended processes are
+resumed on window close, tray Quit and normal exit; `.7z`/`.rar` bundle commands, disk
+scan, environment report and redacted autostart listing are wired. The application itself
+has **not been launched** with these changes.
 
 ## 5. Remaining work, in order
 
@@ -90,9 +94,9 @@ browser mock, not in the real application.**
 2. **macOS packaging check:** add a `workflow_dispatch` or push-triggered macOS packaging
    workflow, because the release leg has never run and its failure would block a release.
 3. **Documentation** (all English):
-   - `README.md`: remove `setup.exe`/`SETUP.txt` links and checksum text; `.7z`/`.rar` are
-     now readable; new `onefile` and `history` flags; new modules; macOS bundle and
-     optional signing.
+   - `README.md`: installation, archive formats and the macOS bundle are already
+     corrected; still missing are the new `onefile` and `history` flags and the new
+     modules and process control.
    - `docs/architecture/overview.md`: new crates, process control, no installer in the
      repository, macOS bundle.
    - `docs/architecture/invariants.md`: check the wording about the System module and I7.
@@ -111,8 +115,9 @@ browser mock, not in the real application.**
      refused on Linux/macOS; its Windows wording is also shown on the macOS disk image.
    - `tests/golden/generate_reference.py` claims it needs no installed dependencies; it
      needs PySide6.
-4. **Verification:** full `cargo xtask gate`; UI pass in the browser; launch the real
-   release build and exercise process actions on a throwaway process only.
+4. **Verification:** UI pass in the browser against the merged code; launch the real
+   release build and exercise process actions on a throwaway process only; watch CI on
+   Linux and macOS (never compiled there for the desktop crate).
 5. The end-of-task steps in section 2, then watch CI on `main`.
 
 ## 6. Decisions still open for the owner
@@ -127,6 +132,30 @@ browser mock, not in the real application.**
   `plasmashell`); if codepack runs as root, most root daemons are actionable.
 
 ## 7. Known limitations and unverified points
+
+Process control in the desktop application:
+
+- If codepack crashes or is force-killed, or the user logs off, or on Unix receives
+  `SIGTERM`/`SIGINT`, processes it suspended **stay suspended**; on Windows a restarted
+  codepack then refuses to resume them. Persisting the list of suspended processes would
+  fix this and should be done before the next release.
+- A failed suspend whose rollback also fails is not recorded, so exit does not retry it.
+- "Lower priority" on an already low process is recorded as lowered; undo raises it to
+  normal.
+- `open_local_port` rejects with `{ message }` only. A process that exits during "kill with
+  child processes" is reported as a partial failure (`not_found`).
+
+Pack:
+
+- The `last_export` scope in the desktop app sees only exports recorded under the app's
+  own spelling of the project path (`\?\C:\...` on Windows), not runs recorded by the CLI.
+- `copy_single_file` redacts secrets even in `full` mode; the file export in `full` mode
+  does not.
+- Autostart command redaction partly lives in the desktop shell
+  (`commands/autostart/redact.rs`) and could move into `codepack-security`.
+
+Other:
+
 
 - Nothing new has run on macOS. Linux was run only for `codepack-system`.
 - Network traffic per process is not available without administrator rights; the UI shows
