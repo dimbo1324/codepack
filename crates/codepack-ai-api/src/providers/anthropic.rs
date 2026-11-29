@@ -58,24 +58,24 @@ pub const ID: &str = "anthropic";
 
 const MODELS: &[ModelInfo] = &[
     ModelInfo {
-        id: "claude-opus-5",
-        display_name: "Claude Opus 5",
+        id: "claude-opus-5-5",
+        display_name: "Claude Opus 5.5",
         context_tokens: 1_000_000,
     },
     ModelInfo {
-        id: "claude-sonnet-5",
-        display_name: "Claude Sonnet 5",
+        id: "claude-sonnet-5-5",
+        display_name: "Claude Sonnet 5.5",
         context_tokens: 1_000_000,
     },
     ModelInfo {
-        id: "claude-haiku-4-5",
-        display_name: "Claude Haiku 4.5",
+        id: "claude-haiku-5-5",
+        display_name: "Claude Haiku 5.5",
         context_tokens: 200_000,
     },
 ];
 
 /// The default when no model is configured — the most capable of the three above.
-pub const DEFAULT_MODEL: &str = "claude-opus-5";
+pub const DEFAULT_MODEL: &str = "claude-opus-5-5";
 
 pub struct Anthropic;
 
@@ -232,7 +232,7 @@ mod tests {
     #[test]
     fn a_normal_reply_yields_its_text_and_no_early_stop() {
         let answer = parse(
-            r#"{"model":"claude-opus-5","stop_reason":"end_turn",
+            r#"{"model":"claude-opus-5-5","stop_reason":"end_turn",
                 "content":[{"type":"text","text":"hello"}],
                 "usage":{"input_tokens":10,"output_tokens":2}}"#,
         );
@@ -248,7 +248,7 @@ mod tests {
         // every block would put reasoning — or a blank line standing in for it — into
         // what the user reads as the reply.
         let answer = parse(
-            r#"{"model":"claude-opus-5","stop_reason":"end_turn",
+            r#"{"model":"claude-opus-5-5","stop_reason":"end_turn",
                 "content":[{"type":"thinking","thinking":""},
                            {"type":"text","text":"the answer"}]}"#,
         );
@@ -259,7 +259,7 @@ mod tests {
     fn a_refusal_is_reported_rather_than_read_as_an_empty_answer() {
         // A refusal arrives as HTTP 200 with empty content. Without the stop-reason
         // check this would surface to the user as "the model replied with nothing".
-        let answer = parse(r#"{"model":"claude-opus-5","stop_reason":"refusal","content":[]}"#);
+        let answer = parse(r#"{"model":"claude-opus-5-5","stop_reason":"refusal","content":[]}"#);
         assert_eq!(answer.text, "");
         assert_eq!(answer.stopped_early, Some("refusal".to_string()));
     }
@@ -267,7 +267,7 @@ mod tests {
     #[test]
     fn hitting_the_output_cap_is_surfaced() {
         let answer = parse(
-            r#"{"model":"claude-opus-5","stop_reason":"max_tokens",
+            r#"{"model":"claude-opus-5-5","stop_reason":"max_tokens",
                 "content":[{"type":"text","text":"partial"}]}"#,
         );
         assert_eq!(answer.stopped_early, Some("max_tokens".to_string()));
@@ -277,7 +277,7 @@ mod tests {
     fn a_response_missing_optional_fields_still_parses() {
         // Defensive: a provider adding or omitting an optional field must not turn a
         // successful call into a parse failure the user cannot act on.
-        let answer = parse(r#"{"model":"claude-opus-5","content":[]}"#);
+        let answer = parse(r#"{"model":"claude-opus-5-5","content":[]}"#);
         assert_eq!(answer.text, "");
         assert_eq!(answer.input_tokens, None);
     }

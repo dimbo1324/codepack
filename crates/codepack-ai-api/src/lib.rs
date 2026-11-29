@@ -88,7 +88,7 @@ mod tests {
         let error = ask(
             dir.path(),
             DEFAULT_PROVIDER,
-            "claude-opus-5",
+            "claude-opus-5-5",
             "q",
             false,
             false,
@@ -117,7 +117,7 @@ mod tests {
         let error = ask(
             dir.path(),
             DEFAULT_PROVIDER,
-            "claude-opus-5",
+            "claude-opus-5-5",
             "q",
             true,
             false,

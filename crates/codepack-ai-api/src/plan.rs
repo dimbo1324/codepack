@@ -252,7 +252,7 @@ mod tests {
     }
 
     fn plan_for(dir: &tempfile::TempDir) -> SendPlan {
-        build_plan(dir.path(), &Anthropic, "claude-opus-5").unwrap()
+        build_plan(dir.path(), &Anthropic, "claude-opus-5-5").unwrap()
     }
 
     #[test]
@@ -322,8 +322,8 @@ mod tests {
         // Non-deterministic assembly would defeat provider-side prompt caching and bill
         // two identical runs twice.
         let dir = bundle_with(&[("01.md", "b"), ("00.md", "a")], None);
-        let first = build_request(dir.path(), "claude-opus-5", "why?").unwrap();
-        let second = build_request(dir.path(), "claude-opus-5", "why?").unwrap();
+        let first = build_request(dir.path(), "claude-opus-5-5", "why?").unwrap();
+        let second = build_request(dir.path(), "claude-opus-5-5", "why?").unwrap();
         assert_eq!(first, second);
         // ...and sorted, so 00 precedes 01 regardless of directory order.
         let a = first.user.find("00.md").unwrap();
@@ -334,7 +334,7 @@ mod tests {
     #[test]
     fn the_question_reaches_the_request() {
         let dir = bundle_with(&[("00.md", "context")], None);
-        let request = build_request(dir.path(), "claude-opus-5", "what breaks?").unwrap();
+        let request = build_request(dir.path(), "claude-opus-5-5", "what breaks?").unwrap();
         assert!(request.user.contains("what breaks?"));
         assert!(request.user.contains("context"));
     }
@@ -342,7 +342,7 @@ mod tests {
     #[test]
     fn a_bundle_without_a_context_folder_is_an_error_naming_the_path() {
         let dir = tempfile::tempdir().unwrap();
-        let error = build_plan(dir.path(), &Anthropic, "claude-opus-5").unwrap_err();
+        let error = build_plan(dir.path(), &Anthropic, "claude-opus-5-5").unwrap_err();
         assert!(matches!(error, AiError::Bundle { .. }));
     }
 
