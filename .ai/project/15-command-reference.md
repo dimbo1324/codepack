@@ -63,7 +63,7 @@ platform and writes each bundle format into its own directory under
 2026-07-26 and 2026-09-06): an NSIS installer on Windows (`nsis/`), `.deb`/`.rpm`/
 `.AppImage` on Linux, and a `.dmg` for the machine's own architecture on macOS (`dmg/`;
 the `.app` in `macos/` is the bundler's intermediate, and the checksum file lists only the
-`.dmg`). Auto-update stays in stage S14.
+`.dmg`). There is no auto-update, by owner decision (Q1).
 
 **`CODEPACK_TAURI_CONFIG`** names the absolute path of an existing Tauri config file that
 `xtask` merges over `tauri.conf.json` with `--config` for that one build. It is how

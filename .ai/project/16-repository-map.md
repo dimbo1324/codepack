@@ -39,7 +39,7 @@ Split out of `10-project-map.md` so the compiled `AGENTS.md` stays under its siz
   workspace member calling the domain crates and `codepack-engine` directly, beside the
   CLI rather than over it (BLUEPRINT §C.2). The webview holds **no filesystem
   permission** (`capabilities/default.json`); every file operation is a
-  `#[tauri::command]`, reached only through `ui/src/api/client.ts`.
+  `#[tauri::command]`, reached only through `ui/src/api/client/` (over `api/tauri.ts`).
 - `dev_tools_scripts_runner.py` (root) — a thin entry shim. `scripts/` — the Python
   dev-tools orchestrator: `runner/` and its JSON catalog, one directory per script with
   its own `config/*.json`, `_toolkit/` shared. Scripts never import each other.
