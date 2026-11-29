@@ -117,12 +117,16 @@ fn timed_export(file_count: usize) -> (Duration, HashMap<String, Duration>) {
     let config = Config::default();
     let (tx, rx) = codepack_core::progress_channel();
 
+    // The TempDir guards stay in this scope: moving them into the thread deleted the
+    // output directory the moment the thread returned, before `primary.exists()` ran.
+    let source_path = source.path().to_path_buf();
+    let output_path = output.path().to_path_buf();
     let started = Instant::now();
     let export_thread = std::thread::spawn(move || {
         codepack_engine::run_export(
             &mut conn,
-            source.path(),
-            output.path(),
+            &source_path,
+            &output_path,
             &config,
             &HashMap::new(),
             &tx,
