@@ -21,7 +21,7 @@ use crate::sha256_hex;
 /// on the one platform this project currently targets.
 pub(crate) const PNPM: &str = if cfg!(windows) { "pnpm.cmd" } else { "pnpm" };
 
-/// Prettier lives in the workspace root's `node_modules`; `svelte-check` and ESLint live
+/// Prettier lives in the workspace root's `node_modules`; `tsc`, ESLint and Vitest live
 /// in the UI package's. One `pnpm install` produces both, so both are checked — a partial
 /// install should skip loudly rather than fail halfway through the gate.
 pub(crate) fn dependencies_installed(root: &Path) -> bool {
@@ -76,16 +76,22 @@ pub(crate) fn format_write(root: &Path) -> Result<(), String> {
 }
 
 /// The frontend's share of the gate, in cheapest-first order so an obvious formatting
-/// slip does not wait behind a full type-check.
+/// slip does not wait behind a full type-check, and the slowest step — the Vitest suite —
+/// runs last.
 pub(crate) fn gate_checks(root: &Path) -> Result<(), String> {
-    pnpm(root, "prettier --check", &["run", "format"])?;
-    pnpm(
-        root,
-        "svelte-check",
-        &["--filter", "@codepack/ui", "typecheck"],
-    )?;
-    pnpm(root, "eslint", &["--filter", "@codepack/ui", "lint"])
+    for (label, args) in GATE_STEPS {
+        pnpm(root, label, args)?;
+    }
+    Ok(())
 }
+
+/// Each frontend gate step: the label reported on failure, and the pnpm arguments.
+const GATE_STEPS: &[(&str, &[&str])] = &[
+    ("prettier --check", &["run", "format"]),
+    ("tsc", &["--filter", "@codepack/ui", "typecheck"]),
+    ("eslint", &["--filter", "@codepack/ui", "lint"]),
+    ("vitest", &["--filter", "@codepack/ui", "test"]),
+];
 
 /// Builds the Windows installer: frontend bundle, release binary, then the NSIS package.
 ///
@@ -232,6 +238,40 @@ mod tests {
     /// The SHA-256 of the empty input, from the standard's own test vectors. It pins the
     /// digest this file publishes, rather than only pinning it against itself.
     const EMPTY_SHA256: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+
+    /// The gate must run the UI's own test suite, not only its static checks — a frontend
+    /// whose tests exist but never run in the gate is the "runs nowhere" hole again.
+    #[test]
+    fn the_frontend_gate_runs_format_types_lint_and_tests() {
+        let scripts: Vec<&str> = GATE_STEPS
+            .iter()
+            .map(|(_, args)| *args.last().expect("every step names a script"))
+            .collect();
+        assert_eq!(scripts, ["format", "typecheck", "lint", "test"]);
+        for (_, args) in &GATE_STEPS[1..] {
+            assert_eq!(&args[..2], ["--filter", "@codepack/ui"]);
+        }
+    }
+
+    /// Every script the gate calls must exist in the UI package, or the gate fails for a
+    /// reason that has nothing to do with the code under test.
+    #[test]
+    fn every_gate_script_exists_in_the_ui_package() {
+        let manifest = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/desktop/ui/package.json"),
+        )
+        .expect("the UI package manifest");
+        for script in ["typecheck", "lint", "test"] {
+            assert!(
+                manifest.contains(&format!("\"{script}\": \"")),
+                "apps/desktop/ui/package.json has no `{script}` script"
+            );
+        }
+        assert!(
+            !manifest.contains("svelte"),
+            "the UI package still mentions Svelte"
+        );
+    }
 
     #[test]
     fn checksums_are_written_in_the_format_sha256sum_reads() {

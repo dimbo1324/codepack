@@ -29,7 +29,7 @@
       "name": "node",
       "version_args": ["--version"],
       "required": true,
-      "needed_for": "the Svelte frontend build"
+      "needed_for": "the React frontend build and its tests"
     },
     {
       "name": "pnpm",

@@ -79,7 +79,7 @@ jobs:
             librsvg2-dev \
             libxdo-dev
 
-      # `cargo xtask gate` runs the frontend format/typecheck/lint checks only when the
+      # `cargo xtask gate` runs the frontend format/typecheck/lint/test checks only when the
       # pnpm toolchain is present, and skips with a notice otherwise. Without these three
       # steps that skip is what CI did — the checks existed and never ran anywhere except a
       # developer's machine. `xtask` now also hard-fails instead of skipping when `CI` is
