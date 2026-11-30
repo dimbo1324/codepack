@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import type { AutostartEntry } from "@/api/types";
 import { useT } from "@/i18n/useT";
@@ -16,6 +16,7 @@ export function EntryToggle({ entry }: { entry: AutostartEntry }) {
   const checked = entry.enabled === true;
   const reason = blockedLabel(t, entry.toggle_blocked);
   const label = t("autostart.toggle", { name: entry.name });
+  const reasonId = useId();
 
   const press = () => {
     if (checked) setAsking(true);
@@ -31,6 +32,7 @@ export function EntryToggle({ entry }: { entry: AutostartEntry }) {
           role="switch"
           aria-checked={checked}
           aria-label={label}
+          aria-describedby={entry.can_toggle ? undefined : reasonId}
           title={entry.can_toggle ? undefined : reason}
           disabled={!entry.can_toggle || busy}
           onClick={press}
@@ -48,7 +50,11 @@ export function EntryToggle({ entry }: { entry: AutostartEntry }) {
         </button>
       </span>
       {!entry.can_toggle && (
-        <span data-testid="autostart-blocked" className="text-[length:var(--text-2xs)] text-fg-3">
+        <span
+          id={reasonId}
+          data-testid="autostart-blocked"
+          className="text-[length:var(--text-2xs)] text-fg-3"
+        >
           {reason}
         </span>
       )}
