@@ -3,6 +3,7 @@ import { ExternalLink, FolderOpen } from "lucide-react";
 import { openFile } from "@/api/client";
 import type { SingleFileFinishedEvent } from "@/api/types";
 import { useLanguage, useT } from "@/i18n/useT";
+import { describeCommandError, eventFailure } from "@/lib/commandErrors";
 import { formatBytes, formatCompact, formatCount } from "@/lib/format";
 import { revealPath } from "@/store/reveal";
 import { reportError } from "@/store/toasts";
@@ -19,7 +20,7 @@ export function SingleFileResultView({ result }: { result: SingleFileFinishedEve
   return (
     <div className="flex flex-col gap-3" data-testid="onefile-result">
       {result.error ? (
-        <Callout tone="danger">{result.error}</Callout>
+        <Callout tone="danger">{describeCommandError(t, eventFailure(result))}</Callout>
       ) : result.cancelled ? (
         <Callout tone="warning">{t("onefile.cancelled")}</Callout>
       ) : (

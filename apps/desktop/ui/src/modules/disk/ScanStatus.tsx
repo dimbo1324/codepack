@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import type { DiskReport } from "@/api/types";
 import { useLanguage, useT } from "@/i18n/useT";
+import { describeCommandError, eventFailure } from "@/lib/commandErrors";
 import { formatCount } from "@/lib/format";
 import { cancelScan, chooseAndScan, currentStep, useDisk } from "@/store/disk";
 import { navigate } from "@/store/navigation";
@@ -30,6 +31,7 @@ export function ScanStatus() {
   const scanRoot = useDisk((state) => state.scanRoot);
   const cancelled = useDisk((state) => state.cancelled);
   const error = useDisk((state) => state.error);
+  const errorCode = useDisk((state) => state.errorCode);
   const partial = useDisk((state) => currentStep(state)?.partial ?? false);
 
   return (
@@ -60,7 +62,7 @@ export function ScanStatus() {
         <Callout tone="danger">
           {t("disk.scan.failed")}
           <span className="num selectable ml-2 text-[length:var(--text-xs)] text-fg-3">
-            {error}
+            {describeCommandError(t, eventFailure({ error, error_code: errorCode }))}
           </span>
         </Callout>
       )}

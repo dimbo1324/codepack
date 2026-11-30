@@ -4,6 +4,7 @@ import { openResultLocation } from "@/api/client";
 import type { ArchiveFormat, SafetyMode, SanitizeFileOutcome, SanitizeOutcome } from "@/api/types";
 import type { Translate } from "@/i18n/translate";
 import { useLanguage, useT } from "@/i18n/useT";
+import { describeCommandError, eventFailure } from "@/lib/commandErrors";
 import { archiveFormatOptions, sterileFormIssues } from "@/lib/exportForm";
 import { formatBytes, formatCount } from "@/lib/format";
 import { useSession } from "@/store/pack/session";
@@ -178,7 +179,14 @@ export function SterileSlide() {
         </div>
       </Panel>
 
-      {state.error && <Callout tone="danger">{state.error}</Callout>}
+      {state.error !== null && (
+        <Callout tone="danger">
+          {describeCommandError(
+            t,
+            eventFailure({ error: state.error, error_code: state.errorCode }),
+          )}
+        </Callout>
+      )}
       {result && (
         <Panel
           title={t("sterile.finished")}

@@ -18,6 +18,7 @@ import type {
 import { availableGroups, chosenSectionIds, sectionsNeedingAdmin } from "@/lib/inventory";
 import { createRunChannel } from "@/lib/runChannel";
 import { navigate } from "@/store/navigation";
+import { eventFailure } from "@/lib/commandErrors";
 import { pushToast, reportError } from "@/store/toasts";
 
 export type InventoryPhase = "setup" | "asking" | "running" | "finished";
@@ -191,7 +192,9 @@ function applyProgress(event: InventoryProgressEvent): void {
 function applyFinished(event: InventoryFinishedEvent): void {
   if (event.error !== null || event.result === null) {
     useInventory.setState({ phase: "setup", cancelling: false, runStartedAt: null });
-    pushToast("danger", "inventory.failed", { detail: event.error ?? undefined });
+    const failure = eventFailure(event);
+    if (failure) reportError("inventory.failed", failure);
+    else pushToast("danger", "inventory.failed");
     navigate("inventory", "start");
     return;
   }

@@ -7,7 +7,8 @@ import { create } from "zustand";
 import { aiApiAsk, aiApiPlan, aiApiStatus } from "@/api/client";
 import type { AiAnswerResult, AiApiStatus, AiFinishedEvent, AiSendPlan } from "@/api/types";
 import { createRunChannel, type RunEvent } from "@/lib/runChannel";
-import { pushToast, reportError } from "@/store/toasts";
+import { eventFailure } from "@/lib/commandErrors";
+import { reportError } from "@/store/toasts";
 
 export interface AiRunState {
   status: AiApiStatus | null;
@@ -67,8 +68,9 @@ export async function loadAiPlan(resultPath: string): Promise<void> {
 
 function applyFinished(event: AiFinishedEvent): void {
   useAiRun.setState({ sending: false, answer: event.answer });
-  if (!event.answer && event.error) {
-    pushToast("danger", "result.ask.failed", { detail: event.error });
+  const failure = eventFailure(event);
+  if (!event.answer && failure) {
+    reportError("result.ask.failed", failure);
   }
 }
 

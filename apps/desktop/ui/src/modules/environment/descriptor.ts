@@ -10,7 +10,6 @@ const VariablesSlide = lazySlide(() => import("./VariablesSlide"), "VariablesSli
 export const environmentModule: ModuleDescriptor = {
   id: "environment",
   titleKey: "module.environment",
-  descriptionKey: "module.environment.description",
   icon: SquareTerminal,
   hue: 260,
   slides: [

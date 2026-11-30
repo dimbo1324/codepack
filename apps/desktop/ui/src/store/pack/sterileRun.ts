@@ -8,6 +8,7 @@ import type { ArchiveFormat, SafetyMode, SanitizeFinishedEvent, SanitizeReport }
 import { DEFAULT_ARCHIVE_FORMAT, sterileDefaults } from "@/lib/exportForm";
 import { replaceExtension } from "@/lib/paths";
 import { createRunChannel, type RunEvent } from "@/lib/runChannel";
+import { eventFailure } from "@/lib/commandErrors";
 import { pushToast, reportError } from "@/store/toasts";
 
 import { useSession } from "./session";
@@ -23,6 +24,7 @@ export interface SterileState {
   running: boolean;
   result: SanitizeReport | null;
   error: string | null;
+  errorCode: string | null;
 }
 
 const initial: SterileState = {
@@ -35,6 +37,7 @@ const initial: SterileState = {
   running: false,
   result: null,
   error: null,
+  errorCode: null,
 };
 
 export const useSterile = create<SterileState>()(() => ({ ...initial }));
@@ -98,8 +101,14 @@ export function resetSterileDestinations(): void {
 }
 
 function applyFinished(event: SanitizeFinishedEvent): void {
-  useSterile.setState({ running: false, result: event.report, error: event.error });
-  if (event.error) pushToast("danger", "sterile.failed", { detail: event.error });
+  useSterile.setState({
+    running: false,
+    result: event.report,
+    error: event.error,
+    errorCode: event.error_code ?? null,
+  });
+  const failure = eventFailure(event);
+  if (failure) reportError("sterile.failed", failure);
   else pushToast("success", "sterile.finished");
 }
 
@@ -113,7 +122,7 @@ export async function startSterile(): Promise<void> {
   const targets = sterileTargets(state, useSession.getState().saveDir);
   if (!state.source || !targets.destination || state.running) return;
   channel.begin();
-  useSterile.setState({ running: true, result: null, error: null });
+  useSterile.setState({ running: true, result: null, error: null, errorCode: null });
   try {
     const runId = await startSanitize({
       sourceRoot: state.source,

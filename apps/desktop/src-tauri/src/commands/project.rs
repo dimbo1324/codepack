@@ -90,7 +90,6 @@ pub fn preview_project(
         excluded_files: plan.excluded_files.len(),
         skipped_dirs: plan.skipped_dirs.len(),
         estimated_bytes,
-        estimated_bytes_human: homedeck_tokens::format_bytes(estimated_bytes),
         estimated_tokens: homedeck_tokens::estimate_tokens_fallback(estimated_bytes),
         dropped_by_budget: outcome.dropped_by_budget,
         sensitive_count: plan.sensitive_warnings().len(),
@@ -184,8 +183,7 @@ pub fn explain_file(
 ) -> CommandResult<FileExplanation> {
     let root = resolve_project_root(&project_root)?;
     let explanation =
-        homedeck_engine::explain::explain_file(&root, &config, std::path::Path::new(&file))
-            .map_err(CommandError::new)?;
+        homedeck_engine::explain::explain_file(&root, &config, std::path::Path::new(&file))?;
     Ok(FileExplanation {
         file: explanation.file,
         profile: explanation.profile,
@@ -196,7 +194,6 @@ pub fn explain_file(
         group: explanation.group,
         severity: explanation.severity,
         size: explanation.size,
-        size_human: explanation.size.map(homedeck_tokens::format_bytes),
         skipped_directory: explanation.skipped_directory,
         exists_on_disk: explanation.exists_on_disk,
     })
@@ -237,7 +234,6 @@ mod tests {
         assert_eq!(report.included_files, 2);
         assert!(report.tree.is_dir);
         assert!(report.estimated_bytes > 0);
-        assert!(!report.estimated_bytes_human.is_empty());
     }
 
     #[test]
@@ -401,7 +397,7 @@ mod tests {
         assert!(answer.exists_on_disk);
         assert!(!answer.reason.is_empty());
         assert!(
-            answer.size_human.is_some(),
+            answer.size.is_some(),
             "the app renders bytes, not only a count"
         );
     }

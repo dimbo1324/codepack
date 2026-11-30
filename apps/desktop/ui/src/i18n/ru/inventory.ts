@@ -2,7 +2,6 @@ import type { inventoryEn } from "../en/inventory";
 
 export const inventoryRu: Record<keyof typeof inventoryEn, string> = {
   "module.inventory": "Инвентаризация",
-  "module.inventory.description": "Опись этого компьютера перед переустановкой или переездом.",
   "inventory.slide.start": "Старт",
   "inventory.slide.questions": "Вопросы",
   "inventory.slide.progress": "Ход работы",

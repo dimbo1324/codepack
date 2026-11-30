@@ -15,7 +15,7 @@ use homedeck_inventory::{InventoryError, InventoryOptions, InventoryPlan, Invent
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 
 use crate::dto::{InventoryFinishedEvent, InventoryProgressEvent};
-use crate::error::{CommandError, CommandResult};
+use crate::error::{CommandError, CommandResult, code};
 use crate::state::{AppState, RunRegistry};
 
 use super::blocking;
@@ -96,12 +96,16 @@ pub fn cancel_inventory(state: State<'_, AppState>, run_id: String) -> CommandRe
 /// be written to is the engine's to decide, with the reason.
 pub fn validate_destination(destination: Option<&std::path::Path>) -> CommandResult<()> {
     match destination {
-        Some(path) if !path.is_absolute() => Err(CommandError::new(format!(
-            "the destination must be an absolute path: {}",
-            path.display()
-        ))),
+        Some(path) if !path.is_absolute() => Err(CommandError::coded(
+            code::NOT_ABSOLUTE,
+            format!(
+                "the destination must be an absolute path: {}",
+                path.display()
+            ),
+        )),
         Some(_) => Ok(()),
-        None => Err(CommandError::new(
+        None => Err(CommandError::coded(
+            code::NO_DEFAULT_FOLDER,
             "cannot determine a folder to save the inventory into",
         )),
     }
@@ -146,6 +150,7 @@ fn finish_of(
         ok: false,
         cancelled: false,
         error: None,
+        error_code: None,
         result: None,
     };
     // Unwind safety: nothing the closure touched is used again after a panic.
@@ -155,8 +160,15 @@ fn finish_of(
             finished.cancelled = report.cancelled || cancel.is_cancelled();
             finished.result = Some(report);
         }
-        Ok(Err(error)) => finished.error = Some(CommandError::new(error).message),
-        Err(_) => finished.error = Some(STOPPED_UNEXPECTEDLY.to_string()),
+        Ok(Err(error)) => {
+            let error = CommandError::from(error);
+            finished.error = Some(error.message);
+            finished.error_code = error.code;
+        }
+        Err(_) => {
+            finished.error = Some(STOPPED_UNEXPECTEDLY.to_string());
+            finished.error_code = Some(code::STOPPED_UNEXPECTEDLY);
+        }
     }
     finished
 }

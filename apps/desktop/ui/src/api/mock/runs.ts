@@ -75,7 +75,12 @@ export function createRunSimulator(emit: Emit, tickMs: number) {
     const runId = nextId("sanitize");
     later(SANITIZE_DELAY_TICKS, () => {
       if (cancelled.has(runId)) {
-        emit("sanitize:finished", { run_id: runId, report: null, error: "Cancelled" });
+        emit("sanitize:finished", {
+          run_id: runId,
+          report: null,
+          error: "Cancelled",
+          error_code: "cancelled",
+        });
         return;
       }
       const archivePath = args.archivePath as string | null;

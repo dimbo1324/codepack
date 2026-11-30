@@ -2,7 +2,6 @@
 // backend's export profiles and AI presets (the backend sends stable ids only).
 export const guideUiEn = {
   "module.guide": "Guide",
-  "module.guide.description": "What homedeck does, in plain words.",
   "guide.slide": "Guide",
   "guide.contents": "Contents",
   "help.label": "Help",

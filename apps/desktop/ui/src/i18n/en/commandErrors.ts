@@ -39,4 +39,21 @@ export const commandErrorsEn = {
     "One of these runs recorded no snapshot (it failed or was cancelled), so there is nothing to compare.",
   "error.single_file_too_large":
     "The single file is too large; save it to a file instead, or narrow what it holds.",
+  "error.stopped_unexpectedly": "The operation stopped unexpectedly.",
+  "error.root_is_link": "That path is a link; choose the folder it points to instead.",
+  "error.administrator_declined":
+    "The run needs administrator rights and was asked not to continue without them.",
+  "error.no_stored_key": "No API key is stored for this provider.",
+  "error.unknown_provider": "That provider is not supported.",
+  "error.ai_disabled": "The AI integration is switched off in settings.",
+  "error.ai_critical_findings":
+    "The bundle contains critical security findings. Export again with a stricter safety mode, or send anyway only after checking each one.",
+  "error.ai_empty_context": "The bundle has no AI context to send.",
+  "error.rar_tool_missing":
+    "RAR needs the RARLAB command-line tool: install WinRAR, or point HOMEDECK_RAR at the executable. Zip and 7z need nothing.",
+  "error.archive_encrypted":
+    "The archive is encrypted; homedeck does not ask for archive passwords.",
+  "error.archive_too_large":
+    "The archive expands past the allowed size, so extraction was stopped.",
+  "error.zero_split_limit": "The split limit must be at least one token.",
 } as const;

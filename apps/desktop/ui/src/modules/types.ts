@@ -14,7 +14,6 @@ export interface SlideDescriptor {
 export interface ModuleDescriptor {
   id: string;
   titleKey: TranslationKey;
-  descriptionKey: TranslationKey;
   icon: LucideIcon;
   /** The oklch hue the whole palette shifts to while this module is active. Kept within a
    * few degrees of the others so the change is felt rather than seen. */

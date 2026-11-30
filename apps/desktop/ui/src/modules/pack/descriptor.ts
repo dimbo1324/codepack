@@ -25,7 +25,6 @@ import { SterileSlide } from "./SterileSlide";
 export const packModule: ModuleDescriptor = {
   id: "pack",
   titleKey: "module.pack",
-  descriptionKey: "module.pack.description",
   icon: Package,
   hue: 252,
   slides: [

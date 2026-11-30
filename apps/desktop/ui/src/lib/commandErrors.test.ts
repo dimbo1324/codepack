@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { DICTIONARIES, type Translate, translate } from "@/i18n/translate";
 
-import { commandErrorMessage, describeCommandError } from "./commandErrors";
+import { commandErrorMessage, describeCommandError, eventFailure } from "./commandErrors";
 import errorRs from "../../../src-tauri/src/error.rs?raw";
 
 const en: Translate = (key, params) => translate("en", key, params);
@@ -35,7 +35,10 @@ describe("command error sentences", () => {
     for (const code of backendCodes()) {
       const text = describeCommandError(ru, { code, message: "English fallback" });
       expect(text, code).not.toContain("English fallback");
-      expect(text.replace(/homedeck|JSON/g, ""), code).not.toMatch(/[A-Za-z]/);
+      expect(
+        text.replace(/homedeck|JSON|WinRAR|RARLAB|HOMEDECK_RAR|RAR|ZIP|7z/g, ""),
+        code,
+      ).not.toMatch(/[A-Za-z]/);
     }
   });
 
@@ -49,5 +52,24 @@ describe("command error sentences", () => {
     expect(describeCommandError(ru, { message: "disk on fire" })).toBe("disk on fire");
     expect(describeCommandError(ru, { code: "from_the_future", message: "boom" })).toBe("boom");
     expect(commandErrorMessage("plain")).toBe("plain");
+  });
+
+  it("renders a failed run-finished event by its code, in Russian without Latin words", () => {
+    const failure = eventFailure({
+      error: "the disk scan stopped unexpectedly",
+      error_code: "stopped_unexpectedly",
+    });
+    const text = describeCommandError(ru, failure);
+    expect(text).toBe("Операция неожиданно остановилась.");
+    expect(text).not.toMatch(/[A-Za-z]/);
+    expect(describeCommandError(en, failure)).toBe("The operation stopped unexpectedly.");
+  });
+
+  it("keeps the backend text for an event failure with no code, and none for a clean event", () => {
+    expect(describeCommandError(ru, eventFailure({ error: "disk on fire" }))).toBe("disk on fire");
+    expect(
+      describeCommandError(ru, eventFailure({ error: "boom", error_code: "from_the_future" })),
+    ).toBe("boom");
+    expect(eventFailure({ error: null, error_code: null })).toBeNull();
   });
 });

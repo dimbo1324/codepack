@@ -2,7 +2,6 @@ import type { guideUiEn } from "../en/guideUi";
 
 export const guideUiRu: Record<keyof typeof guideUiEn, string> = {
   "module.guide": "Руководство",
-  "module.guide.description": "Что умеет homedeck, простыми словами.",
   "guide.slide": "Руководство",
   "guide.contents": "Содержание",
   "help.label": "Справка",

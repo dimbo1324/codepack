@@ -152,11 +152,13 @@ pub fn start_export(
                 run_id: thread_run_id.clone(),
                 report: Some(report),
                 error: None,
+                error_code: None,
             },
             Err(error) => ExportFinishedEvent {
                 run_id: thread_run_id.clone(),
                 report: None,
                 error: Some(error.message),
+                error_code: error.code,
             },
         };
 

@@ -339,6 +339,7 @@ pub fn run_single_file(
         ok: false,
         cancelled: false,
         error: None,
+        error_code: None,
         output_path: None,
         output_paths: Vec::new(),
         files_written: 0,
@@ -354,6 +355,7 @@ pub fn run_single_file(
         Ok(previous) => previous,
         Err(error) => {
             finished.error = Some(error.message);
+            finished.error_code = error.code;
             return finished;
         }
     };
@@ -384,7 +386,11 @@ pub fn run_single_file(
         Err(error) if matches!(error, EngineError::Cancelled) || cancel.is_cancelled() => {
             finished.cancelled = true;
         }
-        Err(error) => finished.error = Some(CommandError::from(error).message),
+        Err(error) => {
+            let error = CommandError::from(error);
+            finished.error = Some(error.message);
+            finished.error_code = error.code;
+        }
     }
     finished
 }

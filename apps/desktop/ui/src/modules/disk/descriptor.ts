@@ -11,7 +11,6 @@ const VolumesSlide = lazySlide(() => import("./VolumesSlide"), "VolumesSlide");
 export const diskModule: ModuleDescriptor = {
   id: "disk",
   titleKey: "module.disk",
-  descriptionKey: "module.disk.description",
   icon: HardDrive,
   hue: 244,
   slides: [

@@ -109,6 +109,8 @@ pub struct AiFinishedEvent {
     pub answer: Option<AiAnswerResult>,
     /// Already redacted, like every other error that reaches this window.
     pub error: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error_code: Option<&'static str>,
 }
 
 // --- Application metadata ---------------------------------------------------------
@@ -186,7 +188,6 @@ pub struct PreviewReport {
     pub excluded_files: usize,
     pub skipped_dirs: usize,
     pub estimated_bytes: u64,
-    pub estimated_bytes_human: String,
     pub estimated_tokens: u64,
     pub dropped_by_budget: usize,
     pub sensitive_count: usize,
@@ -264,6 +265,8 @@ pub struct ExportFinishedEvent {
     pub run_id: String,
     pub report: Option<ExportReport>,
     pub error: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error_code: Option<&'static str>,
 }
 
 /// A `watch:changed` event.
@@ -398,6 +401,8 @@ pub struct SanitizeFinishedEvent {
     pub run_id: String,
     pub report: Option<SanitizeReport>,
     pub error: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error_code: Option<&'static str>,
 }
 
 // --- Explain ------------------------------------------------------------------------
@@ -418,7 +423,6 @@ pub struct FileExplanation {
     pub group: Option<String>,
     pub severity: Option<String>,
     pub size: Option<u64>,
-    pub size_human: Option<String>,
     pub skipped_directory: Option<String>,
     pub exists_on_disk: bool,
 }
@@ -444,6 +448,8 @@ pub struct SingleFileFinishedEvent {
     pub ok: bool,
     pub cancelled: bool,
     pub error: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error_code: Option<&'static str>,
     pub output_path: Option<String>,
     /// Every file written, in part order.
     pub output_paths: Vec<String>,
@@ -512,6 +518,8 @@ pub struct DiskFinishedEvent {
     pub ok: bool,
     pub cancelled: bool,
     pub error: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error_code: Option<&'static str>,
     pub report: Option<DiskReport>,
 }
 
@@ -535,6 +543,8 @@ pub struct InventoryFinishedEvent {
     pub ok: bool,
     pub cancelled: bool,
     pub error: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error_code: Option<&'static str>,
     pub result: Option<homedeck_inventory::InventoryReport>,
 }
 

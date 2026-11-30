@@ -10,7 +10,6 @@ const ProcessesSlide = lazySlide(() => import("./ProcessesSlide"), "ProcessesSli
 export const systemModule: ModuleDescriptor = {
   id: "system",
   titleKey: "module.system",
-  descriptionKey: "module.system.description",
   icon: Activity,
   hue: 236,
   slides: [

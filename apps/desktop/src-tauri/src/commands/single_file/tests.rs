@@ -222,6 +222,7 @@ fn the_engine_refuses_a_destination_inside_the_project_too() {
     assert!(!finished.ok);
     assert!(!finished.cancelled);
     assert!(finished.error.is_some(), "{finished:?}");
+    assert_eq!(finished.error_code, Some("inside_source"));
     assert!(!inside.exists());
 }
 

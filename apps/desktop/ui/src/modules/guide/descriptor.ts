@@ -6,7 +6,6 @@ import { GuideSlide } from "./GuideSlide";
 export const guideModule: ModuleDescriptor = {
   id: "guide",
   titleKey: "module.guide",
-  descriptionKey: "module.guide.description",
   icon: BookOpen,
   hue: 256,
   slides: [

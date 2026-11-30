@@ -6,6 +6,7 @@ import { create } from "zustand";
 import { cancelDiskScan, listVolumes, pickDirectory, startDiskScan } from "@/api/client";
 import type { DiskFinishedEvent, DiskProgressEvent, DiskReport, VolumeInfo } from "@/api/types";
 import { createRunChannel } from "@/lib/runChannel";
+import { eventFailure } from "@/lib/commandErrors";
 import { pushToast, reportError } from "@/store/toasts";
 
 export interface DiskStep {
@@ -27,6 +28,7 @@ export interface DiskState {
   trail: DiskStep[];
   cancelled: boolean;
   error: string | null;
+  errorCode: string | null;
 }
 
 const initial: DiskState = {
@@ -40,6 +42,7 @@ const initial: DiskState = {
   trail: [],
   cancelled: false,
   error: null,
+  errorCode: null,
 };
 
 export const useDisk = create<DiskState>()(() => ({ ...initial }));
@@ -82,9 +85,11 @@ function applyFinished(event: DiskFinishedEvent): void {
     cancelling: false,
     cancelled: event.cancelled,
     error: event.error,
+    errorCode: event.error_code ?? null,
     trail: step ? (drilling ? [...state.trail, step] : [step]) : state.trail,
   }));
-  if (event.error) pushToast("danger", "disk.scan.failed", { detail: event.error });
+  const failure = eventFailure(event);
+  if (failure) reportError("disk.scan.failed", failure);
   else if (event.cancelled) pushToast("warning", "disk.scan.cancelled");
 }
 
@@ -106,6 +111,7 @@ async function scan(root: string, drill: boolean): Promise<void> {
     cancelling: false,
     cancelled: false,
     error: null,
+    errorCode: null,
     filesSeen: 0,
     scanRoot: root,
   });
@@ -136,6 +142,7 @@ export function showTrail(index: number): void {
     trail: state.trail.slice(0, index + 1),
     cancelled: false,
     error: null,
+    errorCode: null,
   }));
 }
 

@@ -1,6 +1,5 @@
 export const inventoryEn = {
   "module.inventory": "Inventory",
-  "module.inventory.description": "Record this computer before a reinstall or a move.",
   "inventory.slide.start": "Start",
   "inventory.slide.questions": "Questions",
   "inventory.slide.progress": "Progress",

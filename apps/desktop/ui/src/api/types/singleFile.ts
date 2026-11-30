@@ -53,6 +53,7 @@ export interface SingleFileFinishedEvent {
   ok: boolean;
   cancelled: boolean;
   error: string | null;
+  error_code?: string | null;
   output_path: string | null;
   /** Every written part, in order. */
   output_paths: string[];

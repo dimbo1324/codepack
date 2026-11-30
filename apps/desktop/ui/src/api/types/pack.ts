@@ -20,7 +20,6 @@ export interface PreviewReport {
   excluded_files: number;
   skipped_dirs: number;
   estimated_bytes: number;
-  estimated_bytes_human: string;
   estimated_tokens: number;
   dropped_by_budget: number;
   sensitive_count: number;
@@ -57,7 +56,6 @@ export interface FileExplanation {
   group: string | null;
   severity: string | null;
   size: number | null;
-  size_human: string | null;
   skipped_directory: string | null;
   exists_on_disk: boolean;
 }
@@ -98,6 +96,7 @@ export interface ExportFinishedEvent {
   run_id: string;
   report: ExportReport | null;
   error: string | null;
+  error_code?: string | null;
 }
 
 export interface ProjectProfileSummary {
@@ -156,6 +155,7 @@ export interface SanitizeFinishedEvent {
   run_id: string;
   report: SanitizeReport | null;
   error: string | null;
+  error_code?: string | null;
 }
 
 export interface WatchChangedEvent {

@@ -102,7 +102,7 @@ fn prepare_handoff_at(
     })?;
 
     let bundle_dir = crate::commands::export::extracted_bundle_dir_at(paths, result_path)?;
-    let prepared = handoff::prepare(&bundle_dir, agent, question).map_err(CommandError::new)?;
+    let prepared = handoff::prepare(&bundle_dir, agent, question)?;
 
     Ok(HandoffResult {
         path: homedeck_core::display_path(&prepared.path),
@@ -122,7 +122,7 @@ pub fn ai_api_status() -> CommandResult<AiApiStatus> {
 
 fn status_for(config: &homedeck_core::config::Config) -> CommandResult<AiApiStatus> {
     let provider_id = config.normalized_ai_api_provider().to_string();
-    let provider = homedeck_ai_api::providers::resolve(&provider_id).map_err(CommandError::new)?;
+    let provider = homedeck_ai_api::providers::resolve(&provider_id)?;
 
     Ok(AiApiStatus {
         provider: provider_id.clone(),
@@ -153,11 +153,10 @@ pub fn ai_api_plan(result_path: String, model: Option<String>) -> CommandResult<
     let bundle_dir = crate::commands::export::extracted_bundle_dir_at(&paths, &result_path)?;
 
     let provider_id = config.normalized_ai_api_provider().to_string();
-    let provider = homedeck_ai_api::providers::resolve(&provider_id).map_err(CommandError::new)?;
+    let provider = homedeck_ai_api::providers::resolve(&provider_id)?;
     let model = resolve_model(model.as_deref(), &config, provider.as_ref())?;
 
-    let plan = homedeck_ai_api::plan::build_plan(&bundle_dir, provider.as_ref(), &model)
-        .map_err(CommandError::new)?;
+    let plan = homedeck_ai_api::plan::build_plan(&bundle_dir, provider.as_ref(), &model)?;
 
     // Asked without the override, so the screen learns whether the guard fires at all.
     let refusal = plan.check(config.ai_api_enabled, false).err();
@@ -203,7 +202,7 @@ pub fn ai_api_ask(
     // finished-with-error event for a send that never started.
     let bundle_dir = crate::commands::export::extracted_bundle_dir_at(&paths, &result_path)?;
     let provider_id = config.normalized_ai_api_provider().to_string();
-    let provider = homedeck_ai_api::providers::resolve(&provider_id).map_err(CommandError::new)?;
+    let provider = homedeck_ai_api::providers::resolve(&provider_id)?;
     let model = resolve_model(model.as_deref(), &config, provider.as_ref())?;
     let enabled = config.ai_api_enabled;
 
@@ -234,14 +233,19 @@ pub fn ai_api_ask(
                     ),
                 }),
                 error: None,
+                error_code: None,
             },
             // Through `CommandError`, which redacts: an `AiError` can name a bundle path,
             // and a provider's own message is prose this window is about to display.
-            Err(error) => AiFinishedEvent {
-                run_id: thread_run_id,
-                answer: None,
-                error: Some(CommandError::new(error).message),
-            },
+            Err(error) => {
+                let error = CommandError::from(error);
+                AiFinishedEvent {
+                    run_id: thread_run_id,
+                    answer: None,
+                    error: Some(error.message),
+                    error_code: error.code,
+                }
+            }
         };
         let _ = app.emit(FINISHED_EVENT, event);
     });
@@ -267,7 +271,7 @@ pub fn ai_api_store_key(key: String) -> CommandResult<AiApiStatus> {
     let config = homedeck_core::config::load(&paths);
     let provider_id = config.normalized_ai_api_provider().to_string();
 
-    homedeck_ai_api::keys::store_key(&provider_id, trimmed).map_err(CommandError::new)?;
+    homedeck_ai_api::keys::store_key(&provider_id, trimmed)?;
 
     // The fresh status, so the screen re-renders from what the store says rather than
     // from an assumption that the write worked.
@@ -280,7 +284,7 @@ pub fn ai_api_clear_key() -> CommandResult<AiApiStatus> {
     let config = homedeck_core::config::load(&paths);
     let provider_id = config.normalized_ai_api_provider().to_string();
 
-    homedeck_ai_api::keys::clear_key(&provider_id).map_err(CommandError::new)?;
+    homedeck_ai_api::keys::clear_key(&provider_id)?;
     status_for(&config)
 }
 

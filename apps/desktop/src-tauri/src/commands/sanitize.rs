@@ -93,12 +93,17 @@ pub fn start_sanitize(
                 run_id: thread_run_id.clone(),
                 report: Some(assemble(&options, &report)),
                 error: None,
+                error_code: None,
             },
-            Err(error) => SanitizeFinishedEvent {
-                run_id: thread_run_id.clone(),
-                report: None,
-                error: Some(CommandError::new(error).message),
-            },
+            Err(error) => {
+                let error = CommandError::from(error);
+                SanitizeFinishedEvent {
+                    run_id: thread_run_id.clone(),
+                    report: None,
+                    error: Some(error.message),
+                    error_code: error.code,
+                }
+            }
         };
 
         // Deregistered before the event is emitted, for the same race-avoidance reason

@@ -334,8 +334,7 @@ pub fn start_watch(
     let matcher = ignored_dir_matcher(&root, &config);
 
     let mut directories =
-        homedeck_scanner::watched_directories(&root, &matcher, &CancellationToken::new())
-            .map_err(CommandError::new)?;
+        homedeck_scanner::watched_directories(&root, &matcher, &CancellationToken::new())?;
     // `watched_directories` always returns `root` first; watched synchronously below,
     // it must not also be sent down the channel `spawn_subscriber` drains.
     if !directories.is_empty() {

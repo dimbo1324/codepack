@@ -22,6 +22,7 @@ import { singleFileTarget, type SingleFileTarget } from "@/lib/exportForm";
 import { dirName } from "@/lib/paths";
 import type { ProjectSettings } from "@/lib/projectMemory";
 import { createRunChannel } from "@/lib/runChannel";
+import { eventFailure } from "@/lib/commandErrors";
 import { pushToast, reportError } from "@/store/toasts";
 
 import { projectSettings, rememberForProject, useSession } from "./session";
@@ -170,7 +171,8 @@ export function receiveSingleFileProgress(event: SingleFileProgressEvent): void 
 
 function applyFinished(event: SingleFileFinishedEvent): void {
   useSingleFile.setState({ running: false, cancelling: false, result: event });
-  if (event.error) pushToast("danger", "onefile.failed", { detail: event.error });
+  const failure = eventFailure(event);
+  if (failure) reportError("onefile.failed", failure);
   else if (event.cancelled) pushToast("warning", "onefile.cancelled");
   else pushToast("success", "onefile.finished", { detail: event.output_path ?? undefined });
 }

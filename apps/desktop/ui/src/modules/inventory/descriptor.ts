@@ -11,7 +11,6 @@ const ResultSlide = lazySlide(() => import("./ResultSlide"), "ResultSlide");
 export const inventoryModule: ModuleDescriptor = {
   id: "inventory",
   titleKey: "module.inventory",
-  descriptionKey: "module.inventory.description",
   icon: ClipboardList,
   hue: 248,
   slides: [

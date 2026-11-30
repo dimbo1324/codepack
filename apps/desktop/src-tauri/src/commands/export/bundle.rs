@@ -61,7 +61,7 @@ pub(super) fn extract_validated_bundle(
     if path.is_dir() {
         if path.join("ARCHIVE_SET_MANIFEST.json").is_file() {
             let destination = extraction_dir_for(paths, path)?;
-            homedeck_archive::restore_archive_set(path, &destination).map_err(CommandError::new)?;
+            homedeck_archive::restore_archive_set(path, &destination)?;
             return Ok(destination);
         }
         // Already-extracted content, or a kept staging directory.
@@ -82,13 +82,12 @@ pub(super) fn extract_validated_bundle(
 
     // Before the destination directory is created, so a `.rar` opened on a machine
     // with no RAR tool says how to get one and leaves nothing behind.
-    homedeck_archive::ArchiveFormat::ensure_readable(path).map_err(CommandError::new)?;
+    homedeck_archive::ArchiveFormat::ensure_readable(path)?;
 
     let destination = extraction_dir_for(paths, path)?;
     // Validates every member against path traversal before writing it and bounds what
     // the archive may expand into, whichever container it is.
-    homedeck_archive::extract_bundle(path, &destination, &homedeck_core::CancellationToken::new())
-        .map_err(CommandError::new)?;
+    homedeck_archive::extract_bundle(path, &destination, &homedeck_core::CancellationToken::new())?;
     Ok(destination)
 }
 

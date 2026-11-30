@@ -134,6 +134,7 @@ fn finish_of(
         ok: false,
         cancelled: false,
         error: None,
+        error_code: None,
         report: None,
     };
     // Unwind safety: nothing the closure touched is used again after a panic.
@@ -145,8 +146,15 @@ fn finish_of(
         Ok(Err(error)) if matches!(error, DiskError::Cancelled) || cancel.is_cancelled() => {
             finished.cancelled = true;
         }
-        Ok(Err(error)) => finished.error = Some(CommandError::new(error).message),
-        Err(_) => finished.error = Some(STOPPED_UNEXPECTEDLY.to_string()),
+        Ok(Err(error)) => {
+            let error = CommandError::from(error);
+            finished.error = Some(error.message);
+            finished.error_code = error.code;
+        }
+        Err(_) => {
+            finished.error = Some(STOPPED_UNEXPECTEDLY.to_string());
+            finished.error_code = Some(code::STOPPED_UNEXPECTEDLY);
+        }
     }
     finished
 }

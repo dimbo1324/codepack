@@ -40,5 +40,6 @@ export interface DiskFinishedEvent {
   ok: boolean;
   cancelled: boolean;
   error: string | null;
+  error_code?: string | null;
   report: DiskReport | null;
 }

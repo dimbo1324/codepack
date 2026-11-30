@@ -83,6 +83,10 @@ fn a_scan_reports_progress_and_one_report() {
     for field in ["run_id", "ok", "cancelled", "error", "report"] {
         assert!(json.get(field).is_some(), "{field} is missing");
     }
+    assert!(
+        json.get("error_code").is_none(),
+        "a clean run carries no error_code"
+    );
     assert!(json["report"]["children"].is_array());
     assert_eq!(
         serde_json::to_value(last).unwrap(),
@@ -129,6 +133,7 @@ fn a_folder_that_vanished_ends_in_one_error() {
     assert!(!finished.ok);
     assert!(!finished.cancelled);
     assert!(finished.error.as_deref().unwrap().contains("gone"));
+    assert_eq!(finished.error_code, Some("not_found"));
     assert!(finished.report.is_none());
 }
 
@@ -139,6 +144,7 @@ fn a_panic_in_the_walk_still_produces_the_finished_payload() {
     });
     assert_eq!(finished.run_id, "run-9");
     assert_eq!(finished.error.as_deref(), Some(STOPPED_UNEXPECTEDLY));
+    assert_eq!(finished.error_code, Some("stopped_unexpectedly"));
     assert!(!finished.ok);
 }
 

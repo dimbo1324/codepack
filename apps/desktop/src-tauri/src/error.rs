@@ -66,6 +66,18 @@ pub mod code {
     pub const RUNS_DIFFERENT_PROJECTS: &str = "runs_different_projects";
     pub const RUN_WITHOUT_SNAPSHOT: &str = "run_without_snapshot";
     pub const SINGLE_FILE_TOO_LARGE: &str = "single_file_too_large";
+    pub const STOPPED_UNEXPECTEDLY: &str = "stopped_unexpectedly";
+    pub const ROOT_IS_LINK: &str = "root_is_link";
+    pub const ADMINISTRATOR_DECLINED: &str = "administrator_declined";
+    pub const NO_STORED_KEY: &str = "no_stored_key";
+    pub const UNKNOWN_PROVIDER: &str = "unknown_provider";
+    pub const AI_DISABLED: &str = "ai_disabled";
+    pub const AI_CRITICAL_FINDINGS: &str = "ai_critical_findings";
+    pub const AI_EMPTY_CONTEXT: &str = "ai_empty_context";
+    pub const RAR_TOOL_MISSING: &str = "rar_tool_missing";
+    pub const ARCHIVE_ENCRYPTED: &str = "archive_encrypted";
+    pub const ARCHIVE_TOO_LARGE: &str = "archive_too_large";
+    pub const ZERO_SPLIT_LIMIT: &str = "zero_split_limit";
 
     /// Every code, for the test that pins the list the frontend mirrors.
     pub const ALL: &[&str] = &[
@@ -104,6 +116,18 @@ pub mod code {
         RUNS_DIFFERENT_PROJECTS,
         RUN_WITHOUT_SNAPSHOT,
         SINGLE_FILE_TOO_LARGE,
+        STOPPED_UNEXPECTEDLY,
+        ROOT_IS_LINK,
+        ADMINISTRATOR_DECLINED,
+        NO_STORED_KEY,
+        UNKNOWN_PROVIDER,
+        AI_DISABLED,
+        AI_CRITICAL_FINDINGS,
+        AI_EMPTY_CONTEXT,
+        RAR_TOOL_MISSING,
+        ARCHIVE_ENCRYPTED,
+        ARCHIVE_TOO_LARGE,
+        ZERO_SPLIT_LIMIT,
     ];
 }
 
@@ -270,6 +294,88 @@ impl From<homedeck_engine::EngineError> for CommandError {
                 Some(code::CANCELLED)
             }
             EngineError::Io { source, .. } => io_code(source),
+            EngineError::Archive(archive) => archive_code(archive),
+            EngineError::ZeroSplitLimit => Some(code::ZERO_SPLIT_LIMIT),
+            _ => None,
+        };
+        Self::new(error).with_code(code)
+    }
+}
+
+fn archive_code(error: &homedeck_archive::ArchiveError) -> Option<&'static str> {
+    use homedeck_archive::ArchiveError;
+    match error {
+        ArchiveError::Read { source, .. } | ArchiveError::Write { source, .. } => io_code(source),
+        ArchiveError::RarToolMissing => Some(code::RAR_TOOL_MISSING),
+        ArchiveError::Encrypted { .. } => Some(code::ARCHIVE_ENCRYPTED),
+        ArchiveError::ExtractionTooLarge { .. } => Some(code::ARCHIVE_TOO_LARGE),
+        ArchiveError::Cancelled => Some(code::CANCELLED),
+        _ => None,
+    }
+}
+
+impl From<homedeck_archive::ArchiveError> for CommandError {
+    fn from(error: homedeck_archive::ArchiveError) -> Self {
+        let code = archive_code(&error);
+        Self::new(error).with_code(code)
+    }
+}
+
+impl From<homedeck_sanitize::SanitizeError> for CommandError {
+    fn from(error: homedeck_sanitize::SanitizeError) -> Self {
+        use homedeck_sanitize::SanitizeError;
+        let code = match &error {
+            SanitizeError::DestinationInsideSource { .. }
+            | SanitizeError::ArchiveInsideSource { .. } => Some(code::INSIDE_SOURCE),
+            SanitizeError::SourceNotADirectory { .. } => Some(code::NOT_A_FOLDER),
+            SanitizeError::Read { source, .. } | SanitizeError::Write { source, .. } => {
+                io_code(source)
+            }
+            SanitizeError::Archive { source, .. } => archive_code(source),
+            SanitizeError::Scanner(homedeck_scanner::ScannerError::Cancelled)
+            | SanitizeError::Cancelled => Some(code::CANCELLED),
+            _ => None,
+        };
+        Self::new(error).with_code(code)
+    }
+}
+
+impl From<homedeck_disk::DiskError> for CommandError {
+    fn from(error: homedeck_disk::DiskError) -> Self {
+        use homedeck_disk::DiskError;
+        let code = match &error {
+            DiskError::Cancelled => Some(code::CANCELLED),
+            DiskError::Root { source, .. } => io_code(source),
+            DiskError::NotADirectory { .. } => Some(code::NOT_A_FOLDER),
+            DiskError::RootIsLink { .. } => Some(code::ROOT_IS_LINK),
+        };
+        Self::new(error).with_code(code)
+    }
+}
+
+impl From<homedeck_inventory::InventoryError> for CommandError {
+    fn from(error: homedeck_inventory::InventoryError) -> Self {
+        use homedeck_inventory::InventoryError;
+        let code = match &error {
+            InventoryError::NoDestination => Some(code::NO_DEFAULT_FOLDER),
+            InventoryError::Write { source, .. } => io_code(source),
+            InventoryError::AdministratorDeclined => Some(code::ADMINISTRATOR_DECLINED),
+            _ => None,
+        };
+        Self::new(error).with_code(code)
+    }
+}
+
+impl From<homedeck_ai::AiError> for CommandError {
+    fn from(error: homedeck_ai::AiError) -> Self {
+        use homedeck_ai::{AiError, Refusal};
+        let code = match &error {
+            AiError::NoKey { .. } => Some(code::NO_STORED_KEY),
+            AiError::UnknownProvider { .. } => Some(code::UNKNOWN_PROVIDER),
+            AiError::Refused(Refusal::CriticalFindings { .. }) => Some(code::AI_CRITICAL_FINDINGS),
+            AiError::Refused(Refusal::Disabled) => Some(code::AI_DISABLED),
+            AiError::Refused(Refusal::EmptyContext) => Some(code::AI_EMPTY_CONTEXT),
+            AiError::Bundle { source, .. } => io_code(source),
             _ => None,
         };
         Self::new(error).with_code(code)
@@ -381,6 +487,98 @@ mod tests {
             source: std::io::Error::from(std::io::ErrorKind::PermissionDenied),
         };
         assert_eq!(CommandError::from(read).code, Some("permission_denied"));
+    }
+
+    #[test]
+    fn run_failures_of_the_other_crates_carry_their_codes() {
+        use homedeck_ai::{AiError, Refusal};
+        use homedeck_archive::ArchiveError;
+        use homedeck_disk::DiskError;
+        use homedeck_inventory::InventoryError;
+        use homedeck_sanitize::SanitizeError;
+
+        let codes = [
+            (CommandError::from(DiskError::Cancelled).code, "cancelled"),
+            (
+                CommandError::from(DiskError::NotADirectory { path: "x".into() }).code,
+                "not_a_folder",
+            ),
+            (
+                CommandError::from(DiskError::RootIsLink { path: "x".into() }).code,
+                "root_is_link",
+            ),
+            (
+                CommandError::from(InventoryError::NoDestination).code,
+                "no_default_folder",
+            ),
+            (
+                CommandError::from(InventoryError::AdministratorDeclined).code,
+                "administrator_declined",
+            ),
+            (
+                CommandError::from(AiError::Refused(Refusal::Disabled)).code,
+                "ai_disabled",
+            ),
+            (
+                CommandError::from(AiError::Refused(Refusal::EmptyContext)).code,
+                "ai_empty_context",
+            ),
+            (
+                CommandError::from(AiError::Refused(Refusal::CriticalFindings { count: 2 })).code,
+                "ai_critical_findings",
+            ),
+            (
+                CommandError::from(AiError::UnknownProvider {
+                    provider: "x".into(),
+                })
+                .code,
+                "unknown_provider",
+            ),
+            (
+                CommandError::from(AiError::NoKey {
+                    provider: "x".into(),
+                })
+                .code,
+                "no_stored_key",
+            ),
+            (
+                CommandError::from(ArchiveError::RarToolMissing).code,
+                "rar_tool_missing",
+            ),
+            (
+                CommandError::from(homedeck_engine::EngineError::Archive(
+                    ArchiveError::Encrypted {
+                        archive: "a.zip".into(),
+                    },
+                ))
+                .code,
+                "archive_encrypted",
+            ),
+            (
+                CommandError::from(homedeck_engine::EngineError::ZeroSplitLimit).code,
+                "zero_split_limit",
+            ),
+            (
+                CommandError::from(SanitizeError::SourceNotADirectory { path: "x".into() }).code,
+                "not_a_folder",
+            ),
+            (
+                CommandError::from(SanitizeError::Cancelled).code,
+                "cancelled",
+            ),
+        ];
+        for (actual, expected) in codes {
+            assert_eq!(actual, Some(expected));
+            assert!(code::ALL.contains(&expected), "{expected} is not listed");
+        }
+    }
+
+    #[test]
+    fn an_error_without_a_known_code_stays_uncoded() {
+        let error = CommandError::from(homedeck_inventory::InventoryError::UnknownSection(
+            "x".into(),
+        ));
+        assert_eq!(error.code, None);
     }
 
     #[test]

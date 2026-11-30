@@ -6,7 +6,7 @@ import type { FileExplanation, FileStatus } from "@/api/types";
 import { verdictLabel } from "@/i18n/enums";
 import { useLanguage, useT } from "@/i18n/useT";
 import { reasonLabel } from "@/lib/reasons";
-import { formatCompact, formatCount } from "@/lib/format";
+import { formatBytes, formatCompact, formatCount } from "@/lib/format";
 import { countFiles, directoryPaths, filterTree, flattenTree, isFilterActive } from "@/lib/tree";
 import { navigate } from "@/store/navigation";
 import {
@@ -104,7 +104,7 @@ function PreviewBody() {
             />
             <Stat
               label={t("preview.stat.size")}
-              value={preview.estimated_bytes_human}
+              value={formatBytes(preview.estimated_bytes, language)}
               help="pack.estimates"
             />
             <Stat
@@ -204,6 +204,7 @@ function PreviewBody() {
 
 function ExplainPanel() {
   const t = useT();
+  const language = useLanguage();
   const [path, setPath] = useState("");
   const [asking, setAsking] = useState(false);
   const [answer, setAnswer] = useState<FileExplanation | null>(null);
@@ -250,10 +251,10 @@ function ExplainPanel() {
           <dd className="num">{verdictLabel(t, answer.verdict)}</dd>
           <dt className="text-fg-3">{t("preview.explain.reason")}</dt>
           <dd className="selectable">{reasonLabel(t, answer.reason)}</dd>
-          {answer.size_human && (
+          {answer.size !== null && (
             <>
               <dt className="text-fg-3">{t("preview.stat.size")}</dt>
-              <dd className="num">{answer.size_human}</dd>
+              <dd className="num">{formatBytes(answer.size, language)}</dd>
             </>
           )}
           {answer.skipped_directory && (

@@ -126,5 +126,6 @@ export interface InventoryFinishedEvent {
   ok: boolean;
   cancelled: boolean;
   error: string | null;
+  error_code?: string | null;
   result: InventoryReport | null;
 }

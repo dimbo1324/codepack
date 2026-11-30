@@ -8,6 +8,7 @@ import type { ExportFinishedEvent, ExportProgressEvent, ExportReport } from "@/a
 import { parseStep, PIPELINE_STEP_COUNT } from "@/lib/pipeline";
 import { createRunChannel } from "@/lib/runChannel";
 import { navigate } from "@/store/navigation";
+import { eventFailure } from "@/lib/commandErrors";
 import { pushToast, reportError } from "@/store/toasts";
 
 import { projectSettings, rememberForProject, useSession } from "./session";
@@ -108,8 +109,9 @@ function applyFinished(event: ExportFinishedEvent): void {
     error: event.error,
     stepCurrent: null,
   });
-  if (event.error) {
-    pushToast("danger", "export.failed", { detail: event.error });
+  const failure = eventFailure(event);
+  if (failure) {
+    reportError("export.failed", failure);
   } else if (event.report) {
     pushToast(
       event.report.successful ? "success" : "warning",

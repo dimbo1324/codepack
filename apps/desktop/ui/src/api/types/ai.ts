@@ -46,6 +46,7 @@ export interface AiFinishedEvent {
   run_id: string;
   answer: AiAnswerResult | null;
   error: string | null;
+  error_code?: string | null;
 }
 
 export interface HandoffResult {

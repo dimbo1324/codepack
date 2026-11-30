@@ -126,12 +126,15 @@ fn a_panic_in_the_run_still_produces_the_one_finished_event() {
     let event = finish_of("run-1", &cancel, || panic!("a bug"));
     assert!(!event.ok);
     assert_eq!(event.error.as_deref(), Some(STOPPED_UNEXPECTEDLY));
+    assert_eq!(event.error_code, Some("stopped_unexpectedly"));
 }
 
 #[test]
 fn a_relative_destination_is_refused_by_the_call() {
-    assert!(validate_destination(Some(std::path::Path::new("relative/out"))).is_err());
-    assert!(validate_destination(None).is_err());
+    let relative = validate_destination(Some(std::path::Path::new("relative/out"))).unwrap_err();
+    assert_eq!(relative.code, Some("not_absolute"));
+    let unavailable = validate_destination(None).unwrap_err();
+    assert_eq!(unavailable.code, Some("no_default_folder"));
     let (_guard, destination) = temp_destination();
     assert!(validate_destination(Some(&destination)).is_ok());
 }

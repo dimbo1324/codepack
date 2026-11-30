@@ -8,7 +8,6 @@ const AutostartSlide = lazySlide(() => import("./AutostartSlide"), "AutostartSli
 export const autostartModule: ModuleDescriptor = {
   id: "autostart",
   titleKey: "module.autostart",
-  descriptionKey: "module.autostart.description",
   icon: Power,
   hue: 266,
   slides: [
