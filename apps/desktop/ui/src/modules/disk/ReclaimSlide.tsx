@@ -23,7 +23,7 @@ export function ReclaimSlide() {
               <StatRow>
                 <Stat
                   label={t("disk.reclaim.total")}
-                  value={formatBytes(total)}
+                  value={formatBytes(total, language)}
                   tone="accent"
                   hint={report.root}
                   help="disk.reclaim"
@@ -41,7 +41,7 @@ export function ReclaimSlide() {
                   key={group.category}
                   title={categoryLabel(t, group.category)}
                   subtitle={t("disk.reclaim.groupSummary", {
-                    size: formatBytes(group.bytes),
+                    size: formatBytes(group.bytes, language),
                     files: formatCount(group.files, language),
                   })}
                 >
@@ -59,7 +59,9 @@ export function ReclaimSlide() {
                           >
                             {path}
                           </span>
-                          <span className="num w-24 text-right">{formatBytes(item.bytes)}</span>
+                          <span className="num w-24 text-right">
+                            {formatBytes(item.bytes, language)}
+                          </span>
                           <RevealButton path={path} />
                         </li>
                       );

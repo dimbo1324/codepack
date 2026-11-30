@@ -34,7 +34,7 @@ export function SingleFileResultView({ result }: { result: SingleFileFinishedEve
           label={t("onefile.result.files")}
           value={formatCount(result.files_written, language)}
         />
-        <Stat label={t("onefile.result.size")} value={formatBytes(result.output_bytes)} />
+        <Stat label={t("onefile.result.size")} value={formatBytes(result.output_bytes, language)} />
         <Stat
           label={t("preview.stat.tokens")}
           value={formatCompact(result.estimated_tokens, language)}

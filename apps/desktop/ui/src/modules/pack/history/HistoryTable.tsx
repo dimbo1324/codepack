@@ -90,7 +90,7 @@ export function HistoryTable({ runs, selected, onToggle }: HistoryTableProps) {
               {entry.files_copied === null ? none : formatCount(entry.files_copied, language)}
             </span>
             <span className="cell num text-right">
-              {entry.bytes_total === null ? none : formatBytes(entry.bytes_total)}
+              {entry.bytes_total === null ? none : formatBytes(entry.bytes_total, language)}
             </span>
             <span className="cell">
               {entry.result_path && (

@@ -76,9 +76,9 @@ export function VolumesSlide() {
                   />
                   <p className="num text-[length:var(--text-xs)] text-fg-2">
                     {t("disk.volumes.summary", {
-                      used: formatBytes(used),
-                      total: formatBytes(volume.total_bytes),
-                      free: formatBytes(volume.available_bytes),
+                      used: formatBytes(used, language),
+                      total: formatBytes(volume.total_bytes, language),
+                      free: formatBytes(volume.available_bytes, language),
                       share: formatPercent(share, language),
                     })}
                   </p>

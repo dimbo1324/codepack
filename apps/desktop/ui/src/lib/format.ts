@@ -1,6 +1,10 @@
 import type { Language } from "@/api/types";
 
-const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
+const BYTE_UNITS: Record<Language, readonly string[]> = {
+  en: ["B", "KB", "MB", "GB", "TB"],
+  ru: ["Б", "КБ", "МБ", "ГБ", "ТБ"],
+};
+const RATE_SUFFIX: Record<Language, string> = { en: "/s", ru: "/с" };
 const BYTE_BASE = 1024;
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3600;
@@ -9,18 +13,20 @@ const MS_PER_SECOND = 1000;
 const locale = (language: Language) => (language === "ru" ? "ru-RU" : "en-US");
 
 /** Binary units, mirroring `homedeck_tokens::format_bytes`: same base, two decimals, whole
- * bytes truncated, so the window and the bundle's reports quote one number one way. */
-export function formatBytes(size: number): string {
+ * bytes truncated, so the window and the bundle's reports quote one number one way. Only
+ * the unit follows the interface language; reports keep the Latin units (I4). */
+export function formatBytes(size: number, language: Language = "en"): string {
+  const units = BYTE_UNITS[language];
   let value = size;
-  for (let index = 0; index < BYTE_UNITS.length; index += 1) {
-    if (value < BYTE_BASE || index === BYTE_UNITS.length - 1) {
+  for (let index = 0; index < units.length; index += 1) {
+    if (value < BYTE_BASE || index === units.length - 1) {
       return index === 0
-        ? `${Math.trunc(value)} ${BYTE_UNITS[index]}`
-        : `${value.toFixed(2)} ${BYTE_UNITS[index]}`;
+        ? `${Math.trunc(value)} ${units[index]}`
+        : `${value.toFixed(2)} ${units[index]}`;
     }
     value /= BYTE_BASE;
   }
-  return `${size} B`;
+  return `${size} ${units[0]}`;
 }
 
 export function formatCount(value: number, language: Language): string {
@@ -35,8 +41,8 @@ export function formatPercent(value: number, language: Language): string {
   }).format(value / 100);
 }
 
-export function formatRate(bytesPerSecond: number): string {
-  return `${formatBytes(bytesPerSecond)}/s`;
+export function formatRate(bytesPerSecond: number, language: Language = "en"): string {
+  return `${formatBytes(bytesPerSecond, language)}${RATE_SUFFIX[language]}`;
 }
 
 export function formatCompact(value: number, language: Language): string {

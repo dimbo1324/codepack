@@ -5,6 +5,7 @@ import {
   formatCompact,
   formatCount,
   formatDuration,
+  formatRate,
   formatRelativeTime,
   formatUnixUtc,
   percent,
@@ -21,6 +22,28 @@ describe("formatBytes", () => {
 
   it("stops at the largest unit instead of running off the table", () => {
     expect(formatBytes(1024 ** 5)).toBe("1024.00 TB");
+  });
+});
+
+describe("formatBytes in Russian", () => {
+  it("keeps the number and localizes only the unit", () => {
+    expect(formatBytes(0, "ru")).toBe("0 Б");
+    expect(formatBytes(1536, "ru")).toBe("1.50 КБ");
+    expect(formatBytes(5 * 1024 * 1024, "ru")).toBe("5.00 МБ");
+    expect(formatBytes(3 * 1024 ** 3, "ru")).toBe("3.00 ГБ");
+    expect(formatBytes(1024 ** 5, "ru")).toBe("1024.00 ТБ");
+  });
+
+  it("gives the same digits in both languages", () => {
+    for (const size of [0, 1, 1023, 1024, 123_456_789, 9 * 1024 ** 4]) {
+      const digits = (text: string) => text.split(" ")[0];
+      expect(digits(formatBytes(size, "ru"))).toBe(digits(formatBytes(size, "en")));
+    }
+  });
+
+  it("localizes the rate suffix", () => {
+    expect(formatRate(2048)).toBe("2.00 KB/s");
+    expect(formatRate(2048, "ru")).toBe("2.00 КБ/с");
   });
 });
 

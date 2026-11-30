@@ -47,7 +47,11 @@ function Breakdown({ report }: { report: DiskReport }) {
     <>
       <Trail />
       <StatRow>
-        <Stat label={t("disk.stat.size")} value={formatBytes(report.total_bytes)} tone="accent" />
+        <Stat
+          label={t("disk.stat.size")}
+          value={formatBytes(report.total_bytes, language)}
+          tone="accent"
+        />
         <Stat label={t("disk.stat.files")} value={formatCount(report.total_files, language)} />
         <Stat
           label={t("disk.stat.unreadable")}
@@ -133,7 +137,7 @@ function ChildRow({ entry, path, bar, share }: ChildRowProps) {
           {t("disk.files", { count: formatCount(entry.files, language) })}
         </span>
         <span className="num w-14 text-right text-[length:var(--text-xs)] text-fg-2">{share}</span>
-        <span className="num w-24 text-right">{formatBytes(entry.bytes)}</span>
+        <span className="num w-24 text-right">{formatBytes(entry.bytes, language)}</span>
       </span>
       <span className="progress-track">
         <span className="progress-fill block" style={{ width: `${bar}%` }} />

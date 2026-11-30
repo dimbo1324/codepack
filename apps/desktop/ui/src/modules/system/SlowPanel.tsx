@@ -46,7 +46,7 @@ export function SlowPanel() {
           share={(process) => percent(process.memory_bytes ?? 0, largestMemory)}
           value={(process) => (
             <HeavyValue heavy={isHeavyMemory(process.memory_bytes)}>
-              {formatBytes(process.memory_bytes ?? 0)}
+              {formatBytes(process.memory_bytes ?? 0, language)}
             </HeavyValue>
           )}
         />

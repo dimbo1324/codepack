@@ -1,7 +1,7 @@
 import { ChevronRight, File, Folder, Minus, Plus, RotateCcw } from "lucide-react";
 
 import type { FileStatus } from "@/api/types";
-import { useT } from "@/i18n/useT";
+import { useLanguage, useT } from "@/i18n/useT";
 import { cn } from "@/lib/cn";
 import { reasonLabel } from "@/lib/reasons";
 import { formatBytes } from "@/lib/format";
@@ -40,6 +40,7 @@ export function PreviewTree({
   onOverride,
 }: PreviewTreeProps) {
   const t = useT();
+  const language = useLanguage();
 
   const renderRow = (index: number) => {
     const row = rows[index];
@@ -81,7 +82,7 @@ export function PreviewTree({
         </span>
         {!node.is_dir && node.size !== null && (
           <span className="num shrink-0 text-[length:var(--text-2xs)] text-fg-3">
-            {formatBytes(node.size)}
+            {formatBytes(node.size, language)}
           </span>
         )}
         <Badge tone={STATUS_TONE[node.status]}>{t(`preview.status.${node.status}`)}</Badge>

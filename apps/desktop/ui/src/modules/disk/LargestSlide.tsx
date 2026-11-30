@@ -41,7 +41,9 @@ export function LargestSlide() {
                       >
                         {path}
                       </span>
-                      <span className="num w-24 text-right">{formatBytes(entry.bytes)}</span>
+                      <span className="num w-24 text-right">
+                        {formatBytes(entry.bytes, language)}
+                      </span>
                       <RevealButton path={path} />
                     </li>
                   );

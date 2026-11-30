@@ -16,7 +16,11 @@ export function ProcessRowView({ process, focused }: { process: ProcessRow; focu
   const none = t("common.none");
   const target = targetOf(process);
   const rate = (value: number | null) =>
-    value === null ? none : <HeavyValue heavy={isHeavyDisk(value)}>{formatRate(value)}</HeavyValue>;
+    value === null ? (
+      none
+    ) : (
+      <HeavyValue heavy={isHeavyDisk(value)}>{formatRate(value, language)}</HeavyValue>
+    );
 
   return (
     <div
@@ -48,7 +52,7 @@ export function ProcessRowView({ process, focused }: { process: ProcessRow; focu
           none
         ) : (
           <HeavyValue heavy={isHeavyMemory(process.memory_bytes)}>
-            {formatBytes(process.memory_bytes)}
+            {formatBytes(process.memory_bytes, language)}
           </HeavyValue>
         )}
       </span>

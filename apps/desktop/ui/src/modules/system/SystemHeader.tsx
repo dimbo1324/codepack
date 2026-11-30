@@ -21,7 +21,10 @@ export function SystemHeader() {
   const memoryText =
     used === null || total === null
       ? t("common.none")
-      : t("system.header.memoryOf", { used: formatBytes(used), total: formatBytes(total) });
+      : t("system.header.memoryOf", {
+          used: formatBytes(used, language),
+          total: formatBytes(total, language),
+        });
 
   return (
     <div className="grid grid-cols-2 gap-3">

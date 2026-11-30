@@ -227,7 +227,7 @@ export function SterileSlide() {
               </span>
               <span className="text-fg-3">
                 {t("sterile.archive.files", { count: result.archive.file_count })} ·{" "}
-                {formatBytes(result.archive.bytes)}
+                {formatBytes(result.archive.bytes, language)}
               </span>
               <button
                 type="button"

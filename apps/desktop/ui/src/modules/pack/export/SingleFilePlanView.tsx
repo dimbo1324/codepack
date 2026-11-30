@@ -77,7 +77,7 @@ export function SingleFilePlanView() {
             label={t("preview.stat.tokens")}
             value={formatCompact(plan.estimated_tokens, language)}
           />
-          <Stat label={t("onefile.result.size")} value={formatBytes(plan.total_bytes)} />
+          <Stat label={t("onefile.result.size")} value={formatBytes(plan.total_bytes, language)} />
           <Stat label={t("onefile.plan.parts")} value={formatCount(plan.parts, language)} />
           <Stat
             label={t("onefile.result.skipped")}
@@ -167,7 +167,7 @@ export function SingleFilePlanView() {
                     {row.path}
                   </span>
                   <span className="cell num text-right text-fg-2">
-                    {row.sizeBytes === null ? none : formatBytes(row.sizeBytes)}
+                    {row.sizeBytes === null ? none : formatBytes(row.sizeBytes, language)}
                   </span>
                   <span className="cell num text-right">
                     {row.tokens === null ? none : formatCount(row.tokens, language)}

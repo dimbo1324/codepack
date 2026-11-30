@@ -61,7 +61,10 @@ function AnalyticsBody() {
               label={t("analytics.stat.folders")}
               value={formatCount(summary.folders, language)}
             />
-            <Stat label={t("analytics.stat.size")} value={formatBytes(summary.total_size_bytes)} />
+            <Stat
+              label={t("analytics.stat.size")}
+              value={formatBytes(summary.total_size_bytes, language)}
+            />
           </StatRow>
           <div className="grid gap-4 md:grid-cols-2">
             <Panel
