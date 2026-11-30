@@ -18,7 +18,7 @@ Everything runs **locally**. Nothing is uploaded, ever.
 ## Contents
 
 - [What you get](#what-you-get)
-- [Install](#install) — [verify](#verify-a-download), [unsigned builds](#unsigned-builds), [updating](#updating), [from codepack](#upgrading-from-codepack)
+- [Install](#install) — [download](#download), [verify](#verify-a-download), [unsigned builds](#unsigned-builds), [updating](#updating), [from codepack](#upgrading-from-codepack)
 - [Quick start](#quick-start)
 - [Commands](#commands)
 - [Where output goes](#where-output-goes)
@@ -92,19 +92,35 @@ from a real computer.
 
 ## Install
 
-**Current release: 2.3.0** (2026-11-30). See [CHANGELOG.md](CHANGELOG.md). Releases up to
+**Current release: 2.3.1** (2026-11-30). See [CHANGELOG.md](CHANGELOG.md). Releases up to
 2.2.0 were published as codepack.
 
-**Windows.** Download the installer from the latest
-[GitHub Release](https://github.com/dimbo1324/homedeck/releases), or build it yourself
+### Download
+
+Ready-made installers of the latest release — each link always points at the newest
+version:
+
+| System | Download | Notes |
+|---|---|---|
+| Windows 10/11 (x64) | [homedeck-windows-x64-setup.exe](https://github.com/dimbo1324/homedeck/releases/latest/download/homedeck-windows-x64-setup.exe) | per-user install, no administrator rights |
+| macOS (Apple silicon) | [homedeck-macos-arm64.dmg](https://github.com/dimbo1324/homedeck/releases/latest/download/homedeck-macos-arm64.dmg) | unsigned: right-click → Open the first time |
+| Linux — Debian, Ubuntu | [homedeck-linux-amd64.deb](https://github.com/dimbo1324/homedeck/releases/latest/download/homedeck-linux-amd64.deb) | includes the `homedeck` CLI |
+| Linux — Fedora, RHEL | [homedeck-linux-x86_64.rpm](https://github.com/dimbo1324/homedeck/releases/latest/download/homedeck-linux-x86_64.rpm) | includes the `homedeck` CLI |
+| Linux — any distribution | [homedeck-linux-x86_64.AppImage](https://github.com/dimbo1324/homedeck/releases/latest/download/homedeck-linux-x86_64.AppImage) | `chmod +x`, then run |
+
+Checksums for these files: [SHA256SUMS-latest.txt](https://github.com/dimbo1324/homedeck/releases/latest/download/SHA256SUMS-latest.txt).
+Every release, with the same files under versioned names, is on the
+[Releases page](https://github.com/dimbo1324/homedeck/releases).
+
+**Windows.** Use the installer above, or build it yourself
 with `cargo xtask package` (below). The repository itself holds no binaries. The installer
 sets homedeck up for the current user, with no administrator rights; before anything is
 installed it shows a consent page that the computer's owner must accept. Installing a newer
 version replaces the older one in place, and an earlier codepack installation is removed
 (its program files and shortcuts, never your data).
 
-**macOS.** Download the `.dmg` from the Release, or build one with `cargo xtask package`.
-It has not been built or tried on a real Mac yet.
+**macOS.** Use the `.dmg` above, or build one with `cargo xtask package`. CI builds and
+inspects the disk image on every release; it has not yet been tried by hand on a real Mac.
 
 **Linux**, and **building from source on any platform**:
 
