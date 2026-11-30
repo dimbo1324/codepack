@@ -58,6 +58,15 @@ function waitForPort(port, timeoutMs) {
   });
 }
 
+/** The closing app and its web view can still be writing, and a leftover is not a failure. */
+function removeProfile(home) {
+  try {
+    rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+  } catch (error) {
+    console.warn(`e2e: the temporary profile ${home} was left behind: ${error.message}`);
+  }
+}
+
 async function main() {
   if (process.platform === "darwin") {
     refuse("macOS has no WebDriver for WKWebView, so the real-window suite cannot run there.");
@@ -107,7 +116,7 @@ async function main() {
       spawnSync("taskkill", ["/F", "/T", "/PID", String(driver.pid)], { stdio: "ignore" });
     }
     if (appIsRunning()) stopApp();
-    rmSync(profile.home, { recursive: true, force: true });
+    removeProfile(profile.home);
   }
   process.exit(exitCode);
 }
