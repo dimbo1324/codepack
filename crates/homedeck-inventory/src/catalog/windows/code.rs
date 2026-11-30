@@ -119,45 +119,9 @@ pub(super) fn visual_studio(ctx: &mut Ctx<'_>) -> SectionResult {
         "Installations",
         &CommandSpec::new(&program, &["-all", "-products", "*", "-format", "text"]),
     );
-    let paths = ctx
-        .cmd_data(
-            &program,
-            &["-all", "-products", "*", "-property", "installationPath"],
-        )
-        .unwrap_or_default();
-    let setup = installer.join("setup.exe");
-    for (number, path) in paths
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .enumerate()
-    {
-        ctx.check()?;
-        let Some(config) = ctx.backup_path("visual_studio", &format!("vs_{}.vsconfig", number + 1))
-        else {
-            continue;
-        };
-        let output = ctx.run(&CommandSpec::new(
-            &setup.display().to_string(),
-            &[
-                "export",
-                "--installPath",
-                path,
-                "--config",
-                &config.display().to_string(),
-                "--quiet",
-            ],
-        ));
-        ctx.adopt(&config);
-        ctx.line(&format!(
-            "components of {path}: {}",
-            if output.usable() && config.is_file() {
-                "saved"
-            } else {
-                "could not be exported"
-            }
-        ));
-    }
+    ctx.note(
+        "the components of each installation are not exported: setup.exe may check for updates over the network; to save them run `setup.exe export --installPath <path> --config <file>` from the Visual Studio Installer folder yourself",
+    );
     ctx.note(
         "restore in Visual Studio Installer > More > Import configuration > the .vsconfig file",
     );

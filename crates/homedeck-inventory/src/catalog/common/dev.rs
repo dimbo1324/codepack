@@ -248,14 +248,43 @@ pub(crate) fn docker(ctx: &mut Ctx<'_>) -> SectionResult {
         ctx.note("the Docker command-line client was not found");
         return Ok(());
     }
-    show(ctx, "images", "docker", &["images"]);
-    show(ctx, "containers", "docker", &["ps", "-a"]);
-    show(
-        ctx,
-        "volumes (databases and other data may live here)",
-        "docker",
-        &["volume", "ls"],
-    );
-    show(ctx, "disk use", "docker", &["system", "df", "-v"]);
+    for (label, args) in [
+        ("images", &["images"][..]),
+        ("containers", &["ps", "-a"][..]),
+        (
+            "volumes (databases and other data may live here)",
+            &["volume", "ls"][..],
+        ),
+        ("disk use", &["system", "df", "-v"][..]),
+    ] {
+        ctx.show(label, &local_docker(args));
+    }
     Ok(())
+}
+
+/// A `docker` call pinned to the engine of this computer: a remote `DOCKER_HOST` or a
+/// remote context in the user's configuration would make it talk over the network.
+pub(super) fn local_docker(args: &[&str]) -> CommandSpec {
+    let mut spec = CommandSpec::new("docker", args);
+    spec.env_remove = ["DOCKER_HOST", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"]
+        .map(String::from)
+        .to_vec();
+    spec.env
+        .push(("DOCKER_CONTEXT".to_string(), "default".to_string()));
+    spec
+}
+
+#[cfg(test)]
+mod tests {
+    use super::local_docker;
+
+    #[test]
+    fn docker_is_pinned_to_the_local_engine() {
+        let spec = local_docker(&["ps"]);
+        assert!(spec.env_remove.iter().any(|name| name == "DOCKER_HOST"));
+        assert!(
+            spec.env
+                .contains(&("DOCKER_CONTEXT".to_string(), "default".to_string()))
+        );
+    }
 }

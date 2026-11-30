@@ -39,6 +39,7 @@ pub(super) fn wrap(spec: &CommandSpec, executable: &Path) -> CommandSpec {
     );
     let mut wrapped = encoded(&script);
     wrapped.env.clone_from(&spec.env);
+    wrapped.env_remove.clone_from(&spec.env_remove);
     wrapped.cwd.clone_from(&spec.cwd);
     wrapped.timeout = spec.timeout;
     wrapped

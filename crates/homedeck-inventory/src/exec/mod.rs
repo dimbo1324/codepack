@@ -57,6 +57,8 @@ pub(crate) struct CommandSpec {
     pub program: String,
     pub args: Vec<String>,
     pub env: Vec<(String, String)>,
+    /// Variables removed from what the command inherits.
+    pub env_remove: Vec<String>,
     pub cwd: Option<PathBuf>,
     /// This command's own cap; the section's remaining budget applies too.
     pub timeout: Option<Duration>,
@@ -68,6 +70,7 @@ impl CommandSpec {
             program: program.to_string(),
             args: args.iter().map(|arg| arg.as_ref().to_string()).collect(),
             env: Vec::new(),
+            env_remove: Vec::new(),
             cwd: None,
             timeout: None,
         }
@@ -171,6 +174,9 @@ impl CommandRunner for SystemRunner {
             (spec, executable)
         };
         let mut command = Command::new(&executable);
+        for name in &spec.env_remove {
+            command.env_remove(name);
+        }
         command
             .args(&spec.args)
             .envs(QUIET_ENVIRONMENT.iter().copied())

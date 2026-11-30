@@ -18,9 +18,8 @@ pub(super) fn lookup(id: &str) -> Option<Imp> {
                     "Interface languages and layouts",
                     "Get-WinUserLanguageList | Format-List",
                 ),
-                Ps(
-                    "Installed language packs",
-                    "Get-WindowsCapability -Online | Where-Object { $_.Name -like 'Language*' -and $_.State -eq 'Installed' } | Format-Table Name, State -AutoSize",
+                Note(
+                    "installed language packs are not collected: the Windows capability query may contact Windows Update",
                 ),
                 Ps("System locale", "Get-WinSystemLocale | Format-List"),
                 Ps("Date, time and number format", "Get-Culture | Format-List"),

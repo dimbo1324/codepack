@@ -1,5 +1,5 @@
 use crate::ctx::Ctx;
-use crate::ctx::Step::{Cmd, Ps};
+use crate::ctx::Step::{Cmd, Note, Ps};
 use crate::error::SectionResult;
 use crate::exec::CommandSpec;
 use crate::model::AdminNeed::{No, Partial, Required};
@@ -67,9 +67,8 @@ pub(super) fn lookup(id: &str) -> Option<Imp> {
                     "Optional features (enabled)",
                     "Get-WindowsOptionalFeature -Online | Where-Object { $_.State -eq 'Enabled' } | Format-Table FeatureName, State -AutoSize",
                 ),
-                Ps(
-                    "Capabilities (installed, not language)",
-                    "Get-WindowsCapability -Online | Where-Object { $_.State -eq 'Installed' -and $_.Name -notlike 'Language*' } | Format-Table Name, State -AutoSize",
+                Note(
+                    "Windows capabilities (Get-WindowsCapability, dism /get-capabilities) are not collected: the query may contact Windows Update, and this run never uses the network",
                 ),
             ],
             Required,
