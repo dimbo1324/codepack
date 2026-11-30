@@ -225,9 +225,49 @@ fn stop(child: &mut std::process::Child) {
 /// UTF-8, lossily, with a byte-order mark dropped: PowerShell and several Windows tools
 /// write one.
 pub(crate) fn decode(bytes: &[u8]) -> String {
+    if looks_like_utf16le(bytes) {
+        let body = bytes.strip_prefix(&[0xFF, 0xFE]).unwrap_or(bytes);
+        let units: Vec<u16> = body
+            .chunks_exact(2)
+            .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+            .collect();
+        return String::from_utf16_lossy(&units);
+    }
     let bytes = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);
     String::from_utf8_lossy(bytes).into_owned()
 }
 
+/// `wsl -l -v` and a few other Windows tools write UTF-16LE to a pipe: a byte-order mark,
+/// or text whose every second byte is zero.
+fn looks_like_utf16le(bytes: &[u8]) -> bool {
+    if bytes.starts_with(&[0xFF, 0xFE]) {
+        return true;
+    }
+    let sample = &bytes[..bytes.len().min(512)];
+    sample.len() >= 4
+        && sample.len() % 2 == 0
+        && sample.chunks_exact(2).all(|pair| pair[1] == 0 && pair[0] != 0)
+}
+
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod decode_tests {
+    use super::decode;
+
+    #[test]
+    fn utf16_output_is_decoded_not_shown_as_nul_separated_letters() {
+        let wide: Vec<u8> = "NAME  Ubuntu".encode_utf16().flat_map(u16::to_le_bytes).collect();
+        assert_eq!(decode(&wide), "NAME  Ubuntu");
+        let mut with_mark = vec![0xFF, 0xFE];
+        with_mark.extend(wide);
+        assert_eq!(decode(&with_mark), "NAME  Ubuntu");
+    }
+
+    #[test]
+    fn utf8_text_with_cyrillic_is_unchanged() {
+        assert_eq!(decode("Привет".as_bytes()), "Привет");
+        assert_eq!(decode(b"\xEF\xBB\xBFabc"), "abc");
+    }
+}
