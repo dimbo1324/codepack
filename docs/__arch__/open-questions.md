@@ -529,7 +529,7 @@ full). Decided and done the same day, each reviewed before merging:
   NSIS pre-install hook silently uninstalls an old per-user **codepack**, keeping its data
   (homedeck migrates it). This is what the owner asked for under "automatic update"; Q1
   stands — homedeck never checks the network for updates.
-- **Paths** are shown without Windows' `\?\` prefix (it was the cause, not an encoding fault).
+- **Paths** are shown without Windows' `\\?\` prefix (it was the cause, not an encoding fault).
 - **Autostart is manageable**: per-user entries switch off and on reversibly (the OS's own
   disable mechanism, nothing deleted); machine-wide entries stay read-only; everything is
   refused while homedeck runs elevated.
