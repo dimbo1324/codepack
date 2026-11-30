@@ -554,10 +554,7 @@ Status values: **open**, **partly decided**, **deferred**. "Owner" decides every
 unless stated otherwise. A question stays here only while it is genuinely undecided or
 unfinished; once it lands it moves to *Closed questions* with one line saying how.
 
-### Q33 — Interface screenshots for `README.md`
-**Open** (2026-07-30). Accepted recommendation: capture the screens from the interface
-running on its built-in mocks in a browser, save them under `docs/images/`, link them from
-the README. In progress (2026-11-29).
+**None.** Every question is decided and closed below (2026-11-30).
 
 ---
 
@@ -634,6 +631,10 @@ git history and in the commits named. Crate names are today's (`homedeck-*`; bef
   writers; a partial archive is removed; RAR kills its child process (`600b359`,
   `0fdb63d`).
 - **Q32** — Archive format is a choice, ZIP by default: decided (2026-07-30).
+- **Q33** — Screenshots for the README: **done 2026-11-30** — System, Inventory, Disk and
+  the Guide, captured from the interface running on its built-in sample data in a headless
+  browser (nothing from a real computer, no other window), in `docs/images/` and linked
+  from the README.
 - **Q34** — Labels in scanner artifacts: **closed 2026-11-29, accepted** — labels reach the
   text dump and git reports only; the README says so (`1843f86`).
 - **Q35** — The hook passes when the binary is missing: **closed 2026-11-29, kept** — it

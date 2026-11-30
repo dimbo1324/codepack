@@ -79,9 +79,16 @@ history and optionally a patch, a full text dump, roughly thirty analysis report
 `AI_CONTEXT` folder written for a language model, a security scan (including SARIF), and
 a manifest describing all of it.
 
-> **Screenshots.** Not included yet: capturing a window on Windows grabs whatever is on top
-> of that screen region, which risks putting unrelated private content into a public
-> repository.
+### Screenshots
+
+Taken from the interface running on its built-in sample data, so nothing on them comes
+from a real computer.
+
+| System | Inventory |
+|---|---|
+| ![The System module: processor, memory and what is slowing the computer](docs/images/homedeck-system.png) | ![The Inventory module: where to save and which groups to record](docs/images/homedeck-inventory.png) |
+| **Disk** | **Guide** |
+| ![The Disk module: volumes and how full they are](docs/images/homedeck-disk.png) | ![The Guide: every feature explained in plain words](docs/images/homedeck-guide.png) |
 
 ## Install
 
