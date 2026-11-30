@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
 use crate::dto::ArchiveCapabilities;
-use crate::error::{CommandError, CommandResult};
+use crate::error::{CommandError, CommandResult, code};
 
 /// The user's Desktop, for pre-filling every destination field.
 ///
@@ -24,7 +24,12 @@ pub fn default_save_dir(app: AppHandle) -> CommandResult<String> {
         resolver.home_dir().ok(),
     )
     .map(|path| homedeck_core::display_path(&path))
-    .ok_or_else(|| CommandError::new("cannot determine a default folder to save into"))
+    .ok_or_else(|| {
+        CommandError::coded(
+            code::NO_DEFAULT_FOLDER,
+            "cannot determine a default folder to save into",
+        )
+    })
 }
 
 /// The fallback chain behind [`default_save_dir`], with the platform's answers passed

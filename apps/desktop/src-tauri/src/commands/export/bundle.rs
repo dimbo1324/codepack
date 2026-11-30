@@ -4,7 +4,7 @@
 use std::sync::{Mutex, PoisonError};
 
 use crate::commands::ValidatedResultPath;
-use crate::error::{CommandError, CommandResult};
+use crate::error::{CommandError, CommandResult, code};
 
 /// Where an export's reports actually live, once the run has finished.
 ///
@@ -71,10 +71,13 @@ pub(super) fn extract_validated_bundle(
     if !path.is_file() {
         // Validation canonicalized this path a moment ago; getting here means the file
         // vanished in the window since, not that the path was ever wrong.
-        return Err(CommandError::new(format!(
-            "the export result is no longer where it was recorded: {}",
-            homedeck_core::display_path(path)
-        )));
+        return Err(CommandError::coded(
+            code::RESULT_MISSING,
+            format!(
+                "the export result is no longer where it was recorded: {}",
+                homedeck_core::display_path(path)
+            ),
+        ));
     }
 
     // Before the destination directory is created, so a `.rar` opened on a machine
@@ -124,10 +127,14 @@ pub(super) fn extraction_dir_for(
 
     let destination = extraction_cache_root(paths).join(key);
     std::fs::create_dir_all(&destination).map_err(|source| {
-        CommandError::new(format!(
-            "cannot prepare {}: {source}",
-            homedeck_core::display_path(&destination)
-        ))
+        let code = crate::error::io_code(&source);
+        CommandError {
+            code,
+            ..CommandError::new(format!(
+                "cannot prepare {}: {source}",
+                homedeck_core::display_path(&destination)
+            ))
+        }
     })?;
     Ok(destination)
 }

@@ -1,0 +1,42 @@
+export const commandErrorsEn = {
+  "error.no_project": "Choose a project folder first.",
+  "error.cannot_open_project": "The project folder cannot be opened.",
+  "error.not_a_folder": "That path is not a folder.",
+  "error.no_folder": "Choose a folder first.",
+  "error.not_absolute": "The path must be absolute.",
+  "error.no_destination": "Choose a destination folder first.",
+  "error.no_output_file": "Choose an output file first.",
+  "error.output_not_absolute": "The output file path must be absolute.",
+  "error.output_is_folder": "That path is a folder; choose a file name to save into.",
+  "error.output_not_a_file": "That path does not name a file.",
+  "error.output_parent_not_a_folder": "The folder for the output file cannot be created.",
+  "error.inside_source":
+    "The destination lies inside the project being exported. An export never writes into the source folder.",
+  "error.no_result": "There is no export result to open.",
+  "error.result_missing": "The export result is no longer where it was recorded.",
+  "error.not_our_export": "This is not an export that homedeck produced, so it will not be opened.",
+  "error.profile_missing":
+    "This export has no project passport; the run may have been cancelled before it was written.",
+  "error.report_missing": "This report was not generated for this export.",
+  "error.outside_bundle": "The file lies outside the extracted bundle and will not be opened.",
+  "error.unknown_agent": "That agent is not known.",
+  "error.no_key": "No key was given.",
+  "error.no_models": "This provider lists no models; choose one yourself.",
+  "error.unknown_preset": "That preset does not exist.",
+  "error.unknown_profile": "That profile does not exist.",
+  "error.invalid_port": "That is not a valid port number (1 to 65535).",
+  "error.no_default_folder": "No default folder to save into could be found.",
+  "error.no_window": "The main window is not open.",
+  "error.cancelled": "The operation was cancelled.",
+  "error.not_found": "The file or folder was not found.",
+  "error.permission_denied": "The operating system refused: access denied.",
+  "error.no_app_directories": "No folder for application data could be determined on this system.",
+  "error.invalid_json": "A settings file is not valid JSON.",
+  "error.run_not_found": "That export run is not in the history.",
+  "error.runs_different_projects":
+    "These runs exported different projects; only two exports of one project can be compared.",
+  "error.run_without_snapshot":
+    "One of these runs recorded no snapshot (it failed or was cancelled), so there is nothing to compare.",
+  "error.single_file_too_large":
+    "The single file is too large; save it to a file instead, or narrow what it holds.",
+} as const;

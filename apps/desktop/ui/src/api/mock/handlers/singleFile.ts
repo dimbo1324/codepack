@@ -122,7 +122,10 @@ export function singleFileHandlers({ emit, tickMs }: MockContext): MockHandlers 
     copy_single_file: ({ options }) => {
       const plan = mockSingleFilePlan(options as SingleFileOptions);
       if (plan.total_bytes > MOCK_CLIPBOARD_LIMIT_BYTES) {
-        throw { message: "The result is too large for the clipboard; write it to a file." };
+        throw {
+          code: "single_file_too_large",
+          message: "The result is too large for the clipboard; write it to a file.",
+        };
       }
       const text = plan.files.map((file) => `## ${file.relative_path}\n\n…\n`).join("\n");
       return { text, bytes: text.length, estimated_tokens: plan.estimated_tokens };

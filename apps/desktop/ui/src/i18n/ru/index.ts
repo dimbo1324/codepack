@@ -1,4 +1,5 @@
 import type { TranslationKey } from "../en";
+import { commandErrorsRu } from "./commandErrors";
 import { diskRu } from "./disk";
 import { guideUiRu } from "./guideUi";
 import { helpPackRu } from "./helpPack";
@@ -27,6 +28,7 @@ export const RU_PARTS = [
   packReasonsRu,
   systemRu,
   systemActionsRu,
+  commandErrorsRu,
   diskRu,
   inspectRu,
   guideUiRu,
@@ -48,6 +50,7 @@ export const ru: Record<TranslationKey, string> = {
   ...packReasonsRu,
   ...systemRu,
   ...systemActionsRu,
+  ...commandErrorsRu,
   ...diskRu,
   ...inspectRu,
   ...guideUiRu,

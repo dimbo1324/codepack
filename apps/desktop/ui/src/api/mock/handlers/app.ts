@@ -25,7 +25,8 @@ export function appHandlers({ settings }: MockContext): MockHandlers {
     import_global_settings: () => settings.current,
     apply_preset: ({ config, presetName }) => {
       const preset = APP_INFO.presets.find((candidate) => candidate.name === presetName);
-      if (!preset) throw { message: `Unknown preset: ${String(presetName)}` };
+      if (!preset)
+        throw { code: "unknown_preset", message: `Unknown preset: ${String(presetName)}` };
       return {
         ...(config as Config),
         export_profile: preset.export_profile,

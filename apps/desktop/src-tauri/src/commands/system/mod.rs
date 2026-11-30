@@ -10,7 +10,7 @@ use homedeck_system::{PortInfo, ProcessSample};
 use tauri::State;
 
 use crate::dto::SystemSnapshotReport;
-use crate::error::{CommandError, CommandResult};
+use crate::error::{CommandError, CommandResult, code};
 use crate::state::AppState;
 
 use super::blocking;
@@ -44,10 +44,13 @@ pub fn local_port_url(port: i64) -> CommandResult<String> {
         .ok()
         .filter(|&port| port != 0)
         .ok_or_else(|| {
-            CommandError::new(format!(
-                "{port} is not a port number: it must be between 1 and {}",
-                u16::MAX
-            ))
+            CommandError::coded(
+                code::INVALID_PORT,
+                format!(
+                    "{port} is not a port number: it must be between 1 and {}",
+                    u16::MAX
+                ),
+            )
         })?;
     Ok(format!("http://{LOOPBACK_HOST}:{valid}"))
 }

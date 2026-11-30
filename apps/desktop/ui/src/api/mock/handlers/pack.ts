@@ -82,7 +82,8 @@ export function packHandlers({ emit, tickMs, settings, rarTool }: MockContext): 
       };
     },
     compare_export_runs: ({ baseRunId, targetRunId }) => {
-      if (baseRunId === targetRunId) throw { message: "Choose two different runs." };
+      if (baseRunId === targetRunId)
+        throw { code: "runs_different_projects", message: "Choose two different runs." };
       return COMPARISON;
     },
     read_project_profile: () => PROFILE_SUMMARY,

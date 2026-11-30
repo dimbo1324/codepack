@@ -3,6 +3,8 @@
 import { create } from "zustand";
 
 import type { TranslationKey, TranslationParams } from "@/i18n/translate";
+import { currentTranslate } from "@/i18n/useT";
+import { commandErrorMessage, describeCommandError } from "@/lib/commandErrors";
 
 export type ToastTone = "info" | "success" | "warning" | "danger";
 
@@ -53,16 +55,12 @@ export const useToasts = create<ToastState>()((set, get) => ({
   },
 }));
 
-export function errorMessage(error: unknown): string {
-  return typeof error === "object" && error !== null && "message" in error
-    ? String((error as { message: unknown }).message)
-    : String(error);
-}
+export const errorMessage = commandErrorMessage;
 
 export function pushToast(tone: ToastTone, titleKey: TranslationKey, options?: ToastOptions) {
   return useToasts.getState().push(tone, titleKey, options);
 }
 
 export function reportError(titleKey: TranslationKey, error: unknown): void {
-  pushToast("danger", titleKey, { detail: errorMessage(error) });
+  pushToast("danger", titleKey, { detail: describeCommandError(currentTranslate(), error) });
 }

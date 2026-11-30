@@ -11,7 +11,7 @@ use homedeck_core::AppPaths;
 use homedeck_core::config::{self, Config, ai_presets};
 use homedeck_core::profiles;
 
-use crate::error::{CommandError, CommandResult};
+use crate::error::{CommandError, CommandResult, code};
 
 /// Loads the user's settings file, falling back to defaults when it is absent or
 /// unreadable — the same forgiving behaviour `config::load` gives the CLI.
@@ -45,9 +45,10 @@ pub fn apply_preset(config: Config, preset_name: String) -> CommandResult<Config
                 .map(|preset| preset.name)
                 .collect::<Vec<_>>()
                 .join(", ");
-            CommandError::new(format!(
-                "unknown preset `{preset_name}`; available presets: {known}"
-            ))
+            CommandError::coded(
+                code::UNKNOWN_PRESET,
+                format!("unknown preset `{preset_name}`; available presets: {known}"),
+            )
         })?;
 
     let mut updated = config;
@@ -97,10 +98,13 @@ fn apply_profile_at(
             .map(|name| (*name).to_string())
             .collect();
         names.extend(user_profiles.profiles.keys().cloned());
-        return Err(CommandError::new(format!(
-            "unknown profile `{profile_name}`; available profiles: {}",
-            names.join(", ")
-        )));
+        return Err(CommandError::coded(
+            code::UNKNOWN_PROFILE,
+            format!(
+                "unknown profile `{profile_name}`; available profiles: {}",
+                names.join(", ")
+            ),
+        ));
     }
 
     Ok(profiles::apply_custom_profile(

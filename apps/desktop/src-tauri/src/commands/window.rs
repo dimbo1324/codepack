@@ -2,7 +2,7 @@
 
 use tauri::{Manager, WebviewWindow};
 
-use crate::error::{CommandError, CommandResult};
+use crate::error::{CommandError, CommandResult, code};
 
 /// The range `Config::ui_zoom` is clamped to, restated from
 /// [`homedeck_core::config::UI_ZOOM_MIN`]/[`homedeck_core::config::UI_ZOOM_MAX`] so the
@@ -36,7 +36,7 @@ pub fn quit_app(app: tauri::AppHandle) {
 pub fn set_ui_zoom(app: tauri::AppHandle, factor: f64) -> CommandResult<()> {
     let window: WebviewWindow = app
         .get_webview_window("main")
-        .ok_or_else(|| CommandError::new("the main window is not open"))?;
+        .ok_or_else(|| CommandError::coded(code::NO_WINDOW, "the main window is not open"))?;
     window
         .set_zoom(clamp_zoom(factor))
         .map_err(CommandError::new)

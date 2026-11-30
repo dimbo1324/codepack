@@ -28,7 +28,7 @@ use tauri::{AppHandle, Emitter, Runtime, State};
 use crate::dto::{
     SingleFileClipboard, SingleFileFinishedEvent, SingleFilePlanReport, SingleFileProgressEvent,
 };
-use crate::error::{CommandError, CommandResult};
+use crate::error::{CommandError, CommandResult, code};
 use crate::state::AppState;
 
 use super::{blocking, open_database, resolve_project_root};
@@ -244,25 +244,32 @@ pub fn copy_with(
 pub fn validate_output_path(root: &Path, output_path: &str) -> CommandResult<PathBuf> {
     let trimmed = output_path.trim();
     if trimmed.is_empty() {
-        return Err(CommandError::new("no output file was given"));
+        return Err(CommandError::coded(
+            code::NO_OUTPUT_FILE,
+            "no output file was given",
+        ));
     }
     let path = PathBuf::from(trimmed);
     if !path.is_absolute() {
-        return Err(CommandError::new(format!(
-            "the output file must be an absolute path: {trimmed}"
-        )));
+        return Err(CommandError::coded(
+            code::OUTPUT_NOT_ABSOLUTE,
+            format!("the output file must be an absolute path: {trimmed}"),
+        ));
     }
     if path.is_dir() {
-        return Err(CommandError::new(format!(
-            "{} is a folder; choose a file name to save into",
-            homedeck_core::display_path(&path)
-        )));
+        return Err(CommandError::coded(
+            code::OUTPUT_IS_FOLDER,
+            format!(
+                "{} is a folder; choose a file name to save into",
+                homedeck_core::display_path(&path)
+            ),
+        ));
     }
     let Some(parent) = path.parent().filter(|_| path.file_name().is_some()) else {
-        return Err(CommandError::new(format!(
-            "{} does not name a file",
-            path.display()
-        )));
+        return Err(CommandError::coded(
+            code::OUTPUT_NOT_A_FILE,
+            format!("{} does not name a file", path.display()),
+        ));
     };
     let mut ancestor = parent;
     while !ancestor.exists() {
@@ -272,11 +279,14 @@ pub fn validate_output_path(root: &Path, output_path: &str) -> CommandResult<Pat
         }
     }
     if !ancestor.is_dir() {
-        return Err(CommandError::new(format!(
-            "cannot create the folder for {}: {} is not a folder",
-            path.display(),
-            ancestor.display()
-        )));
+        return Err(CommandError::coded(
+            code::OUTPUT_PARENT_NOT_A_FOLDER,
+            format!(
+                "cannot create the folder for {}: {} is not a folder",
+                path.display(),
+                ancestor.display()
+            ),
+        ));
     }
 
     match homedeck_core::validate_destination_outside(root, &path) {
@@ -284,12 +294,15 @@ pub fn validate_output_path(root: &Path, output_path: &str) -> CommandResult<Pat
         Err(homedeck_core::DestinationError::Inside {
             source_root,
             destination,
-        }) => Err(CommandError::new(format!(
-            "refusing to write {}: it is inside {}, the project being exported, and an \
-             export never writes into the source folder",
-            destination.display(),
-            source_root.display()
-        ))),
+        }) => Err(CommandError::coded(
+            code::INSIDE_SOURCE,
+            format!(
+                "refusing to write {}: it is inside {}, the project being exported, and an \
+                 export never writes into the source folder",
+                destination.display(),
+                source_root.display()
+            ),
+        )),
         Err(error) => Err(CommandError::new(error)),
     }
 }

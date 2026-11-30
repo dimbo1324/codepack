@@ -9,9 +9,12 @@
 //! they should not be, and an error surface is such a place — invariant I3 does not stop
 //! at report files.
 //!
-//! [`CommandError`] therefore has exactly one field, and its constructor routes the
-//! message through the same redaction the reports use. A process command's failure also
-//! carries a stable code ([`ProcessCommandError`]), and its message goes the same way.
+//! [`CommandError`] therefore has a message, and its constructor routes it through the
+//! same redaction the reports use. It may also carry a stable `code` (see [`code`]) naming
+//! a refusal or a well-known failure: the frontend picks its own sentence by the code, in
+//! the interface language, and shows the message only for a code it does not know or for
+//! genuinely dynamic operating-system text. A process command's failure always carries a
+//! code ([`ProcessCommandError`]), and its message goes the same way.
 
 use homedeck_system::{ActionError, AutostartError};
 use serde::Serialize;
@@ -21,6 +24,97 @@ use serde::Serialize;
 #[derive(Debug, Clone, Serialize)]
 pub struct CommandError {
     pub message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<&'static str>,
+}
+
+/// The stable ids of [`CommandError::code`]. The frontend's `lib/commandErrors.ts` has a
+/// sentence for every one, in both languages; a test on each side keeps the two lists equal.
+pub mod code {
+    pub const NO_PROJECT: &str = "no_project";
+    pub const CANNOT_OPEN_PROJECT: &str = "cannot_open_project";
+    pub const NOT_A_FOLDER: &str = "not_a_folder";
+    pub const NO_FOLDER: &str = "no_folder";
+    pub const NOT_ABSOLUTE: &str = "not_absolute";
+    pub const NO_DESTINATION: &str = "no_destination";
+    pub const NO_OUTPUT_FILE: &str = "no_output_file";
+    pub const OUTPUT_NOT_ABSOLUTE: &str = "output_not_absolute";
+    pub const OUTPUT_IS_FOLDER: &str = "output_is_folder";
+    pub const OUTPUT_NOT_A_FILE: &str = "output_not_a_file";
+    pub const OUTPUT_PARENT_NOT_A_FOLDER: &str = "output_parent_not_a_folder";
+    pub const INSIDE_SOURCE: &str = "inside_source";
+    pub const NO_RESULT: &str = "no_result";
+    pub const RESULT_MISSING: &str = "result_missing";
+    pub const NOT_OUR_EXPORT: &str = "not_our_export";
+    pub const PROFILE_MISSING: &str = "profile_missing";
+    pub const REPORT_MISSING: &str = "report_missing";
+    pub const OUTSIDE_BUNDLE: &str = "outside_bundle";
+    pub const UNKNOWN_AGENT: &str = "unknown_agent";
+    pub const NO_KEY: &str = "no_key";
+    pub const NO_MODELS: &str = "no_models";
+    pub const UNKNOWN_PRESET: &str = "unknown_preset";
+    pub const UNKNOWN_PROFILE: &str = "unknown_profile";
+    pub const INVALID_PORT: &str = "invalid_port";
+    pub const NO_DEFAULT_FOLDER: &str = "no_default_folder";
+    pub const NO_WINDOW: &str = "no_window";
+    pub const CANCELLED: &str = "cancelled";
+    pub const NOT_FOUND: &str = "not_found";
+    pub const PERMISSION_DENIED: &str = "permission_denied";
+    pub const NO_APP_DIRECTORIES: &str = "no_app_directories";
+    pub const INVALID_JSON: &str = "invalid_json";
+    pub const RUN_NOT_FOUND: &str = "run_not_found";
+    pub const RUNS_DIFFERENT_PROJECTS: &str = "runs_different_projects";
+    pub const RUN_WITHOUT_SNAPSHOT: &str = "run_without_snapshot";
+    pub const SINGLE_FILE_TOO_LARGE: &str = "single_file_too_large";
+
+    /// Every code, for the test that pins the list the frontend mirrors.
+    pub const ALL: &[&str] = &[
+        NO_PROJECT,
+        CANNOT_OPEN_PROJECT,
+        NOT_A_FOLDER,
+        NO_FOLDER,
+        NOT_ABSOLUTE,
+        NO_DESTINATION,
+        NO_OUTPUT_FILE,
+        OUTPUT_NOT_ABSOLUTE,
+        OUTPUT_IS_FOLDER,
+        OUTPUT_NOT_A_FILE,
+        OUTPUT_PARENT_NOT_A_FOLDER,
+        INSIDE_SOURCE,
+        NO_RESULT,
+        RESULT_MISSING,
+        NOT_OUR_EXPORT,
+        PROFILE_MISSING,
+        REPORT_MISSING,
+        OUTSIDE_BUNDLE,
+        UNKNOWN_AGENT,
+        NO_KEY,
+        NO_MODELS,
+        UNKNOWN_PRESET,
+        UNKNOWN_PROFILE,
+        INVALID_PORT,
+        NO_DEFAULT_FOLDER,
+        NO_WINDOW,
+        CANCELLED,
+        NOT_FOUND,
+        PERMISSION_DENIED,
+        NO_APP_DIRECTORIES,
+        INVALID_JSON,
+        RUN_NOT_FOUND,
+        RUNS_DIFFERENT_PROJECTS,
+        RUN_WITHOUT_SNAPSHOT,
+        SINGLE_FILE_TOO_LARGE,
+    ];
+}
+
+/// The code an I/O failure earns by its kind; any other kind stays uncoded, its message
+/// being the operating system's own text.
+pub fn io_code(error: &std::io::Error) -> Option<&'static str> {
+    match error.kind() {
+        std::io::ErrorKind::NotFound => Some(code::NOT_FOUND),
+        std::io::ErrorKind::PermissionDenied => Some(code::PERMISSION_DENIED),
+        _ => None,
+    }
 }
 
 impl CommandError {
@@ -33,7 +127,21 @@ impl CommandError {
     pub fn new(message: impl std::fmt::Display) -> Self {
         Self {
             message: homedeck_security::patterns::keyword::redacted_line(&message.to_string()),
+            code: None,
         }
+    }
+
+    /// Like [`CommandError::new`], naming the refusal by a stable [`code`].
+    pub fn coded(code: &'static str, message: impl std::fmt::Display) -> Self {
+        Self {
+            code: Some(code),
+            ..Self::new(message)
+        }
+    }
+
+    fn with_code(mut self, code: Option<&'static str>) -> Self {
+        self.code = code;
+        self
     }
 }
 
@@ -111,16 +219,62 @@ macro_rules! from_error {
 }
 
 from_error!(
-    homedeck_core::CoreError,
-    homedeck_engine::EngineError,
-    homedeck_scanner::ScannerError,
     homedeck_security::SecurityError,
     homedeck_storage::StorageError,
     homedeck_system::SystemError,
-    std::io::Error,
     serde_json::Error,
     tauri::Error,
 );
+
+impl From<std::io::Error> for CommandError {
+    fn from(error: std::io::Error) -> Self {
+        let code = io_code(&error);
+        Self::new(error).with_code(code)
+    }
+}
+
+impl From<homedeck_core::CoreError> for CommandError {
+    fn from(error: homedeck_core::CoreError) -> Self {
+        use homedeck_core::CoreError;
+        let code = match &error {
+            CoreError::Read { source, .. } | CoreError::Write { source, .. } => io_code(source),
+            CoreError::NoAppDirectories => Some(code::NO_APP_DIRECTORIES),
+            CoreError::InvalidJson { .. } => Some(code::INVALID_JSON),
+        };
+        Self::new(error).with_code(code)
+    }
+}
+
+impl From<homedeck_scanner::ScannerError> for CommandError {
+    fn from(error: homedeck_scanner::ScannerError) -> Self {
+        let code = match &error {
+            homedeck_scanner::ScannerError::Cancelled => Some(code::CANCELLED),
+            _ => None,
+        };
+        Self::new(error).with_code(code)
+    }
+}
+
+impl From<homedeck_engine::EngineError> for CommandError {
+    fn from(error: homedeck_engine::EngineError) -> Self {
+        use homedeck_engine::EngineError;
+        let code = match &error {
+            EngineError::OutputInsideSource { .. } => Some(code::INSIDE_SOURCE),
+            EngineError::SingleFileTooLarge { .. } => Some(code::SINGLE_FILE_TOO_LARGE),
+            EngineError::RunNotFound { .. } => Some(code::RUN_NOT_FOUND),
+            EngineError::RunsFromDifferentProjects { .. } => Some(code::RUNS_DIFFERENT_PROJECTS),
+            EngineError::RunWithoutSnapshot { .. } => Some(code::RUN_WITHOUT_SNAPSHOT),
+            EngineError::Cancelled
+            | EngineError::Scanner(homedeck_scanner::ScannerError::Cancelled)
+            | EngineError::Security(homedeck_security::SecurityError::Cancelled) => {
+                Some(code::CANCELLED)
+            }
+            EngineError::Io { source, .. } => io_code(source),
+            _ => None,
+        };
+        Self::new(error).with_code(code)
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -151,6 +305,82 @@ mod tests {
         let json = serde_json::to_value(CommandError::new("boom")).unwrap();
         assert_eq!(json["message"], "boom");
         assert_eq!(json.as_object().unwrap().len(), 1);
+
+        let coded = serde_json::to_value(CommandError::coded(code::NO_PROJECT, "boom")).unwrap();
+        assert_eq!(coded["code"], "no_project");
+        assert_eq!(coded["message"], "boom");
+        assert_eq!(coded.as_object().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn every_code_is_snake_case_and_listed_once() {
+        let mut seen = std::collections::HashSet::new();
+        for id in code::ALL {
+            assert!(
+                !id.is_empty() && id.chars().all(|c| c.is_ascii_lowercase() || c == '_'),
+                "{id}"
+            );
+            assert!(seen.insert(*id), "{id} listed twice");
+        }
+    }
+
+    #[test]
+    fn io_errors_earn_a_code_by_kind_and_unknown_kinds_stay_uncoded() {
+        let denied: CommandError =
+            std::io::Error::from(std::io::ErrorKind::PermissionDenied).into();
+        assert_eq!(denied.code, Some("permission_denied"));
+        let missing: CommandError = std::io::Error::from(std::io::ErrorKind::NotFound).into();
+        assert_eq!(missing.code, Some("not_found"));
+        let other: CommandError = std::io::Error::other("disk on fire").into();
+        assert_eq!(other.code, None);
+    }
+
+    #[test]
+    fn engine_refusals_carry_their_codes() {
+        use homedeck_engine::EngineError;
+        let cases: Vec<(EngineError, &str)> = vec![
+            (
+                EngineError::OutputInsideSource {
+                    source_root: "a".into(),
+                    output_root: "a/b".into(),
+                },
+                "inside_source",
+            ),
+            (EngineError::Cancelled, "cancelled"),
+            (EngineError::RunNotFound { run_id: 3 }, "run_not_found"),
+            (
+                EngineError::RunsFromDifferentProjects {
+                    base_run_id: 1,
+                    target_run_id: 2,
+                },
+                "runs_different_projects",
+            ),
+            (
+                EngineError::RunWithoutSnapshot { run_id: 4 },
+                "run_without_snapshot",
+            ),
+            (
+                EngineError::SingleFileTooLarge { limit: 5 },
+                "single_file_too_large",
+            ),
+        ];
+        for (error, expected) in cases {
+            assert_eq!(CommandError::from(error).code, Some(expected));
+        }
+    }
+
+    #[test]
+    fn core_errors_carry_their_codes() {
+        use homedeck_core::CoreError;
+        assert_eq!(
+            CommandError::from(CoreError::NoAppDirectories).code,
+            Some("no_app_directories")
+        );
+        let read = CoreError::Read {
+            path: "x".into(),
+            source: std::io::Error::from(std::io::ErrorKind::PermissionDenied),
+        };
+        assert_eq!(CommandError::from(read).code, Some("permission_denied"));
     }
 
     #[test]

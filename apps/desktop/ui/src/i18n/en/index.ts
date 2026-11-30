@@ -1,5 +1,6 @@
 // English strings, one file per area. Every `ru/` file is typed against its English twin,
 // so a key missing or extra there fails the type check rather than falling back at runtime.
+import { commandErrorsEn } from "./commandErrors";
 import { diskEn } from "./disk";
 import { guideUiEn } from "./guideUi";
 import { helpPackEn } from "./helpPack";
@@ -28,6 +29,7 @@ export const EN_PARTS = [
   packReasonsEn,
   systemEn,
   systemActionsEn,
+  commandErrorsEn,
   diskEn,
   inspectEn,
   guideUiEn,
@@ -49,6 +51,7 @@ export const en = {
   ...packReasonsEn,
   ...systemEn,
   ...systemActionsEn,
+  ...commandErrorsEn,
   ...diskEn,
   ...inspectEn,
   ...guideUiEn,

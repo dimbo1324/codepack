@@ -89,6 +89,8 @@ export interface ResolutionTrace {
 /** Every command that can fail rejects with this shape, already redacted by the backend. */
 export interface CommandError {
   message: string;
+  /** A stable id for a refusal or well-known failure; see `lib/commandErrors.ts`. */
+  code?: string;
 }
 
 export type DragDropPhase = "enter" | "leave" | "drop";

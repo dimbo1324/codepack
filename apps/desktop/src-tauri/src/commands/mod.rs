@@ -31,7 +31,7 @@ pub mod window;
 
 use std::path::{Path, PathBuf};
 
-use crate::error::{CommandError, CommandResult};
+use crate::error::{CommandError, CommandResult, code};
 
 /// Runs slow work on the blocking pool, so neither the window's thread nor the async
 /// workers other commands need are held while it runs.
@@ -53,18 +53,27 @@ where
 pub fn resolve_project_root(path: &str) -> CommandResult<PathBuf> {
     let raw = Path::new(path);
     if raw.as_os_str().is_empty() {
-        return Err(CommandError::new("no project directory was given"));
+        return Err(CommandError::coded(
+            code::NO_PROJECT,
+            "no project directory was given",
+        ));
     }
 
-    let resolved = raw
-        .canonicalize()
-        .map_err(|_| CommandError::new(format!("cannot open project directory: {path}")))?;
+    let resolved = raw.canonicalize().map_err(|_| {
+        CommandError::coded(
+            code::CANNOT_OPEN_PROJECT,
+            format!("cannot open project directory: {path}"),
+        )
+    })?;
 
     if !resolved.is_dir() {
-        return Err(CommandError::new(format!(
-            "not a directory: {}",
-            homedeck_core::display_path(&resolved)
-        )));
+        return Err(CommandError::coded(
+            code::NOT_A_FOLDER,
+            format!(
+                "not a directory: {}",
+                homedeck_core::display_path(&resolved)
+            ),
+        ));
     }
     Ok(resolved)
 }
@@ -128,12 +137,16 @@ impl ValidatedResultPath {
     ) -> CommandResult<ValidatedResultPath> {
         let raw = Path::new(result_path);
         if raw.as_os_str().is_empty() {
-            return Err(CommandError::new("no export result was given"));
+            return Err(CommandError::coded(
+                code::NO_RESULT,
+                "no export result was given",
+            ));
         }
         let resolved = raw.canonicalize().map_err(|_| {
-            CommandError::new(format!(
-                "the export result is no longer where it was recorded: {result_path}"
-            ))
+            CommandError::coded(
+                code::RESULT_MISSING,
+                format!("the export result is no longer where it was recorded: {result_path}"),
+            )
         })?;
 
         let connection = open_database_at(paths)?;
@@ -148,10 +161,13 @@ impl ValidatedResultPath {
             .map_err(CommandError::new)?;
 
         if !known {
-            return Err(CommandError::new(format!(
-                "{} is not an export this installation produced, so it will not be opened",
-                homedeck_core::display_path(&resolved)
-            )));
+            return Err(CommandError::coded(
+                code::NOT_OUR_EXPORT,
+                format!(
+                    "{} is not an export this installation produced, so it will not be opened",
+                    homedeck_core::display_path(&resolved)
+                ),
+            ));
         }
         Ok(ValidatedResultPath(resolved))
     }
@@ -394,6 +410,110 @@ mod export_result_tests {
         assert!(
             format!("{error:?}").contains("not an export this installation produced"),
             "{error:?}"
+        );
+    }
+}
+
+#[cfg(test)]
+mod refusal_code_tests {
+    use super::*;
+    use homedeck_core::AppPaths;
+
+    fn code_of<T: std::fmt::Debug>(result: CommandResult<T>) -> Option<&'static str> {
+        result.unwrap_err().code
+    }
+
+    #[test]
+    fn project_refusals_carry_their_codes() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("main.rs");
+        std::fs::write(&file, "fn main() {}").unwrap();
+
+        assert_eq!(code_of(resolve_project_root("")), Some("no_project"));
+        assert_eq!(
+            code_of(resolve_project_root(
+                &dir.path().join("nope").display().to_string()
+            )),
+            Some("cannot_open_project")
+        );
+        assert_eq!(
+            code_of(resolve_project_root(&file.display().to_string())),
+            Some("not_a_folder")
+        );
+    }
+
+    #[test]
+    fn export_result_refusals_carry_their_codes() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = AppPaths::for_root(dir.path());
+        assert_eq!(
+            code_of(ValidatedResultPath::resolve(&paths, "")),
+            Some("no_result")
+        );
+        assert_eq!(
+            code_of(ValidatedResultPath::resolve(
+                &paths,
+                &dir.path().join("gone").display().to_string()
+            )),
+            Some("result_missing")
+        );
+        assert_eq!(
+            code_of(ValidatedResultPath::resolve(
+                &paths,
+                &dir.path().display().to_string()
+            )),
+            Some("not_our_export")
+        );
+    }
+
+    #[test]
+    fn disk_scan_refusals_carry_their_codes() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, "x").unwrap();
+
+        assert_eq!(code_of(disk::validate_scan_root("  ")), Some("no_folder"));
+        assert_eq!(
+            code_of(disk::validate_scan_root("relative/dir")),
+            Some("not_absolute")
+        );
+        assert_eq!(
+            code_of(disk::validate_scan_root(&file.display().to_string())),
+            Some("not_a_folder")
+        );
+    }
+
+    #[test]
+    fn output_file_refusals_carry_their_codes() {
+        let project = tempfile::tempdir().unwrap();
+        let elsewhere = tempfile::tempdir().unwrap();
+        let blocker = elsewhere.path().join("blocker");
+        std::fs::write(&blocker, "x").unwrap();
+        let root = project.path();
+        let check = |output: &str| code_of(single_file::validate_output_path(root, output));
+
+        assert_eq!(check(""), Some("no_output_file"));
+        assert_eq!(check("relative.txt"), Some("output_not_absolute"));
+        assert_eq!(
+            check(&elsewhere.path().display().to_string()),
+            Some("output_is_folder")
+        );
+        assert_eq!(
+            check(&blocker.join("out.txt").display().to_string()),
+            Some("output_parent_not_a_folder")
+        );
+        assert_eq!(
+            check(&root.join("out.txt").display().to_string()),
+            Some("inside_source")
+        );
+    }
+
+    #[test]
+    fn a_port_out_of_range_is_coded() {
+        assert_eq!(code_of(system::local_port_url(0)), Some("invalid_port"));
+        assert_eq!(
+            code_of(system::local_port_url(70_000)),
+            Some("invalid_port")
         );
     }
 }

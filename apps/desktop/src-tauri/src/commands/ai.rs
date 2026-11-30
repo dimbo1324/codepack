@@ -39,7 +39,7 @@ use crate::dto::{
     AiAnswerResult, AiApiStatus, AiFinishedEvent, AiModelInfo, AiSendPlan, HandoffResult,
     LocalAgentInfo,
 };
-use crate::error::{CommandError, CommandResult};
+use crate::error::{CommandError, CommandResult, code};
 
 /// Event name, matching `ai:finished` in the frontend's `client.ts`.
 pub const FINISHED_EVENT: &str = "ai:finished";
@@ -92,10 +92,13 @@ fn prepare_handoff_at(
 ) -> CommandResult<HandoffResult> {
     let agent = handoff::agent(agent_id).ok_or_else(|| {
         let known: Vec<&str> = handoff::AGENTS.iter().map(|entry| entry.id).collect();
-        CommandError::new(format!(
-            "unknown agent {agent_id:?}. Available: {}",
-            known.join(", ")
-        ))
+        CommandError::coded(
+            code::UNKNOWN_AGENT,
+            format!(
+                "unknown agent {agent_id:?}. Available: {}",
+                known.join(", ")
+            ),
+        )
     })?;
 
     let bundle_dir = crate::commands::export::extracted_bundle_dir_at(paths, result_path)?;
@@ -257,7 +260,7 @@ pub fn ai_api_store_key(key: String) -> CommandResult<AiApiStatus> {
     // it must not depend on a readable settings directory or a reachable key store.
     let trimmed = key.trim();
     if trimmed.is_empty() {
-        return Err(CommandError::new("no key was given"));
+        return Err(CommandError::coded(code::NO_KEY, "no key was given"));
     }
 
     let paths = homedeck_core::AppPaths::resolve()?;
@@ -315,10 +318,13 @@ fn resolve_model(
         .first()
         .map(|model| model.id.to_string())
         .ok_or_else(|| {
-            CommandError::new(format!(
-                "provider {} advertises no models, so one has to be chosen",
-                provider.id()
-            ))
+            CommandError::coded(
+                code::NO_MODELS,
+                format!(
+                    "provider {} advertises no models, so one has to be chosen",
+                    provider.id()
+                ),
+            )
         })
 }
 

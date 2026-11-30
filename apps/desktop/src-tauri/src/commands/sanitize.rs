@@ -22,7 +22,7 @@ use tauri::{AppHandle, Emitter, State};
 use crate::dto::{
     SanitizeArchive, SanitizeFileOutcome, SanitizeFinishedEvent, SanitizeReport, SanitizeSummary,
 };
-use crate::error::{CommandError, CommandResult};
+use crate::error::{CommandError, CommandResult, code};
 use crate::state::AppState;
 
 use super::resolve_project_root;
@@ -52,7 +52,10 @@ pub fn start_sanitize(
 
     let destination = std::path::PathBuf::from(&destination_root);
     if destination.as_os_str().is_empty() {
-        return Err(CommandError::new("no destination folder was given"));
+        return Err(CommandError::coded(
+            code::NO_DESTINATION,
+            "no destination folder was given",
+        ));
     }
 
     // An empty string is what an untouched text field sends; treating it as "no

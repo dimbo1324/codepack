@@ -16,7 +16,7 @@ use homedeck_system::VolumeInfo;
 use tauri::{AppHandle, Emitter, Runtime, State};
 
 use crate::dto::{DiskFinishedEvent, DiskProgressEvent};
-use crate::error::{CommandError, CommandResult};
+use crate::error::{CommandError, CommandResult, code};
 use crate::state::{AppState, RunRegistry};
 
 use super::blocking;
@@ -69,16 +69,23 @@ pub fn cancel_disk_scan(state: State<'_, AppState>, run_id: String) -> CommandRe
 /// refuse, and on Windows rewrite every reported path into the `\\?\` spelling.
 pub fn validate_scan_root(root: &str) -> CommandResult<PathBuf> {
     if root.trim().is_empty() {
-        return Err(CommandError::new("no folder to scan was given"));
+        return Err(CommandError::coded(
+            code::NO_FOLDER,
+            "no folder to scan was given",
+        ));
     }
     let path = PathBuf::from(root);
     if !path.is_absolute() {
-        return Err(CommandError::new(format!(
-            "the folder to scan must be an absolute path: {root}"
-        )));
+        return Err(CommandError::coded(
+            code::NOT_ABSOLUTE,
+            format!("the folder to scan must be an absolute path: {root}"),
+        ));
     }
     if !path.is_dir() {
-        return Err(CommandError::new(format!("not a folder: {root}")));
+        return Err(CommandError::coded(
+            code::NOT_A_FOLDER,
+            format!("not a folder: {root}"),
+        ));
     }
     Ok(path)
 }

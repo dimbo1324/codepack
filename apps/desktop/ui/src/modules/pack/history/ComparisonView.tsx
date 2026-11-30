@@ -6,7 +6,7 @@ import type { ComparisonReport, HistoryEntry } from "@/api/types";
 import { useLanguage, useT } from "@/i18n/useT";
 import { formatBytes, formatCount } from "@/lib/format";
 import { type ChangeKind, changeRows } from "@/lib/history";
-import { errorMessage } from "@/store/toasts";
+import { describeCommandError } from "@/lib/commandErrors";
 import { Segmented } from "@/ui/controls";
 import { Badge, Callout, Panel, Stat, StatRow, type Tone } from "@/ui/layout";
 import { VirtualList } from "@/ui/VirtualList";
@@ -25,7 +25,7 @@ interface ComparisonViewProps {
   onClose(): void;
 }
 
-type Answer = { report: ComparisonReport } | { error: string };
+type Answer = { report: ComparisonReport } | { error: unknown };
 
 /** Mounted per pair (keyed by both run ids), so a late reply for another pair has nowhere
  * to land. */
@@ -37,7 +37,7 @@ export function ComparisonView({ base, target, onClose }: ComparisonViewProps) {
     let live = true;
     compareExportRuns(base.id, target.id)
       .then((report) => live && setAnswer({ report }))
-      .catch((error: unknown) => live && setAnswer({ error: errorMessage(error) }));
+      .catch((error: unknown) => live && setAnswer({ error }));
     return () => {
       live = false;
     };
@@ -65,7 +65,7 @@ export function ComparisonView({ base, target, onClose }: ComparisonViewProps) {
           </p>
         ) : "error" in answer ? (
           <Callout tone="danger">
-            {t("history.compare.failed")} {answer.error}
+            {t("history.compare.failed")} {describeCommandError(t, answer.error)}
           </Callout>
         ) : (
           <Changes report={answer.report} />
@@ -82,7 +82,7 @@ function Changes({ report }: { report: ComparisonReport }) {
   const rows = useMemo(() => changeRows(report), [report]);
   const shown = kind === "all" ? rows : rows.filter((row) => row.kind === kind);
   const none = t("common.none");
-  const size = (bytes: number | null) => (bytes === null ? none : formatBytes(bytes));
+  const size = (bytes: number | null) => (bytes === null ? none : formatBytes(bytes, language));
 
   return (
     <>

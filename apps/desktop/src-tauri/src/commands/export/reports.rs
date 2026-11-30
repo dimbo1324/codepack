@@ -2,7 +2,7 @@
 //! to the operating system.
 
 use crate::commands::ValidatedResultPath;
-use crate::error::{CommandError, CommandResult};
+use crate::error::{CommandError, CommandResult, code};
 
 use super::bundle::extract_validated_bundle;
 
@@ -65,7 +65,8 @@ pub fn read_project_profile_at(
     let validated = ValidatedResultPath::resolve(paths, result_path)?;
     let bundle_dir = extract_validated_bundle(paths, &validated)?;
     let profile_file = find_in_bundle(&bundle_dir, &["PROJECT_PROFILE.json"]).ok_or_else(|| {
-        CommandError::new(
+        CommandError::coded(
+            code::PROFILE_MISSING,
             "this export contains no PROJECT_PROFILE.json; the run may have been cancelled \
              before its analytics step ran",
         )
@@ -125,22 +126,26 @@ pub(super) fn open_bundle_report(
     let validated = ValidatedResultPath::resolve(paths, result_path)?;
     let bundle_dir = extract_validated_bundle(paths, &validated)?;
     let file = find_in_bundle(&bundle_dir, candidates)
-        .ok_or_else(|| CommandError::new(not_found_message.to_string()))?;
+        .ok_or_else(|| CommandError::coded(code::REPORT_MISSING, not_found_message))?;
 
     // Handing a path to the OS handler is the most powerful thing this shell does, so the
     // file is confined to the directory that was just validated and extracted. The lookup
     // walks subdirectories, and a symlink inside an archive would otherwise be a way out
     // of it — the containment is checked on canonicalised paths rather than assumed from
     // how the lookup happens to work today.
-    let resolved = file
-        .canonicalize()
-        .map_err(|source| CommandError::new(format!("cannot open {}: {source}", file.display())))?;
+    let resolved = file.canonicalize().map_err(|source| CommandError {
+        code: crate::error::io_code(&source),
+        ..CommandError::new(format!("cannot open {}: {source}", file.display()))
+    })?;
     let root = bundle_dir.canonicalize().unwrap_or(bundle_dir);
     if !resolved.starts_with(&root) {
-        return Err(CommandError::new(format!(
-            "{} lies outside the extracted bundle and will not be opened",
-            homedeck_core::display_path(&resolved)
-        )));
+        return Err(CommandError::coded(
+            code::OUTSIDE_BUNDLE,
+            format!(
+                "{} lies outside the extracted bundle and will not be opened",
+                homedeck_core::display_path(&resolved)
+            ),
+        ));
     }
 
     tauri_plugin_opener::open_path(resolved.display().to_string(), None::<&str>)
