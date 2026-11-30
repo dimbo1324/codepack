@@ -27,8 +27,6 @@ export const packSetupEn = {
   "pack.sterile.subtitle": "Comments stripped, code formatted",
   "pack.sterile.description": "A cleaned copy of any folder in a separate destination.",
   "project.title": "Choose a project",
-  "project.lede":
-    "Pick the folder you want to hand over. Nothing is copied, changed or sent anywhere until you export.",
   "project.choose": "Choose a folder…",
   "project.change": "Choose another folder…",
   "project.drop": "…or drop a folder anywhere in this window.",
@@ -146,26 +144,15 @@ export const packSetupEn = {
   "settings.saveFailed": "Could not save your defaults",
   "settings.applyFailed": "Could not apply that",
   "settings.continue": "Continue to security",
-  "security.lede":
-    "The safety mode decides what is excluded before anything is copied. The scan tells you what is still in there.",
   "security.safeMode": "Safety mode",
   "security.safeMode.safe": "Safe",
   "security.safeMode.balanced": "Balanced",
   "security.safeMode.full": "Full",
-  "security.safeMode.hint.safe":
-    "Excludes the most: anything that looks sensitive stays out of the bundle.",
-  "security.safeMode.hint.balanced":
-    "The default. Excludes known-sensitive files, keeps ordinary configuration.",
-  "security.safeMode.hint.full":
-    "Excludes nothing on safety grounds. Only for a bundle that never leaves this machine.",
   "security.scan": "Scan for secrets",
   "security.rescan": "Scan again",
   "security.scanning": "Scanning…",
   "security.notScanned": "Not scanned yet",
-  "security.notScannedText":
-    "The scan reads the project locally and reports anything that looks like a credential.",
   "security.noFindings": "Nothing found",
-  "security.noFindingsText": "The scanner found no secrets in the files it read.",
   "security.scanFailed": "The scan failed",
   "security.stat.scanned": "Files scanned",
   "security.stat.total": "Findings",
@@ -196,13 +183,10 @@ export const packSetupEn = {
   "risk.medium": "medium",
   "risk.high": "high",
   "risk.critical": "critical",
-  "preview.lede":
-    "Exactly what would go into the bundle, before anything is written. Override any single file.",
   "preview.run": "Build the preview",
   "preview.refresh": "Rebuild",
   "preview.loading": "Building preview…",
   "preview.none": "No preview yet",
-  "preview.noneText": "Build one to see the file list these settings produce.",
   "preview.stale": "Settings changed since this preview was built — rebuild to see the real list.",
   "preview.failed": "Could not build the preview",
   "preview.stat.included": "Included",
@@ -233,8 +217,6 @@ export const packSetupEn = {
   "preview.overrides.clear": "Clear all",
   "preview.continue": "Continue to export",
   "preview.explain.title": "Why this file?",
-  "preview.explain.hint":
-    "The tree shows a short reason. This gives the full answer: which setting decided it, and what to change.",
   "preview.explain.placeholder": "Path, relative to the project",
   "preview.explain.ask": "Explain",
   "preview.explain.asking": "Asking…",

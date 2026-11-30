@@ -1,0 +1,20 @@
+// The engine's own explanations of why a file is in or out, and the verdict words.
+export const packReasonsEn = {
+  "preview.explain.verdict.included": "Included",
+  "preview.explain.verdict.excluded": "Excluded",
+  "preview.explain.verdict.not_in_diff": "Outside the selected changes",
+  "preview.explain.verdict.not_planned": "Not in the plan",
+  "reason.credentialFilename": "A file name that usually holds credentials",
+  "reason.secretFilename": "A file name that looks like it holds secrets",
+  "reason.sensitiveSuffix": "A sensitive or binary file type (.{suffix})",
+  "reason.keySuffix": "A credential or key file type (.{suffix})",
+  "reason.dirRule": "Folder rule from .exportignore or the settings: {rule}",
+  "reason.fileRule": "File rule from .exportignore or the settings: {rule}",
+  "reason.extensionRule": "Extension rule from the settings: .{suffix}",
+  "reason.included": "Included by the current profile and safety mode",
+  "reason.excluded": "Excluded by the current profile and safety mode",
+  "reason.notInDiff": "The rules include it, but the “{mode}” selection of changes does not",
+  "reason.dirSkipped": "Not visited: the folder {dir} was skipped",
+  "reason.unclassified": "Not in the plan: it is on disk but these settings do not cover it",
+  "reason.noSuchFile": "Not in the plan: there is no such file in this project",
+} as const;

@@ -1,12 +1,11 @@
 import { FolderOpen } from "lucide-react";
 
 import type { HistoryEntry } from "@/api/types";
-import { diffModeLabel, safeModeLabel } from "@/i18n/enums";
+import { diffModeLabel, profileLabel, safeModeLabel } from "@/i18n/enums";
 import { useLanguage, useT } from "@/i18n/useT";
 import { formatBytes, formatCount, formatRelativeTime } from "@/lib/format";
 import { comparisonBlock } from "@/lib/history";
 import { revealPath } from "@/store/reveal";
-import { useShell } from "@/store/shell";
 import { Badge, type Tone } from "@/ui/layout";
 
 const COLUMNS = "grid-cols-[18px_90px_190px_minmax(110px,1fr)_minmax(150px,1.4fr)_60px_84px_32px]";
@@ -27,10 +26,8 @@ interface HistoryTableProps {
 export function HistoryTable({ runs, selected, onToggle }: HistoryTableProps) {
   const t = useT();
   const language = useLanguage();
-  const profiles = useShell((state) => state.appInfo?.profiles ?? []);
   const none = t("common.none");
-  const profileLabel = (key: string | null) =>
-    key ? (profiles.find((profile) => profile.key === key)?.label ?? key) : none;
+  const profileName = (key: string | null) => (key ? profileLabel(t, key) : none);
 
   return (
     <div className="overflow-x-auto" role="table" aria-label={t("pack.history")}>
@@ -85,7 +82,7 @@ export function HistoryTable({ runs, selected, onToggle }: HistoryTableProps) {
               {entry.project_name}
             </span>
             <span className="cell text-fg-2">
-              {profileLabel(entry.profile)} ·{" "}
+              {profileName(entry.profile)} ·{" "}
               {entry.safe_mode ? safeModeLabel(t, entry.safe_mode) : none} ·{" "}
               {entry.diff_mode ? diffModeLabel(t, entry.diff_mode) : none}
             </span>

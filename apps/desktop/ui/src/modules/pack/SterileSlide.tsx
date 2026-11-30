@@ -26,7 +26,6 @@ import { PathField, Segmented, Switch } from "@/ui/controls";
 import { Badge, Callout, Field, Panel, Stat, StatRow, type Tone } from "@/ui/layout";
 
 import { IssueList } from "./export/IssueList";
-import { Lede } from "./Gate";
 
 const OUTCOME_TONE: Record<SanitizeOutcome, Tone> = {
   stripped_and_formatted: "success",
@@ -79,10 +78,10 @@ export function SterileSlide() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Lede>{t("sterile.lede")}</Lede>
       <Panel>
         <PathField
           label={t("sterile.source")}
+          help="sterile.source"
           path={state.source}
           placeholder={t("sterile.source.missing")}
           changeLabel={state.source ? t("common.change") : t("common.choose")}
@@ -99,49 +98,45 @@ export function SterileSlide() {
         />
         <PathField
           label={t("sterile.destination")}
+          help="sterile.destination"
           path={targets.destination}
           placeholder={t("export.destination.loading")}
           changeLabel={t("common.change")}
           onChange={() => void chooseSterileDestination()}
           resetLabel={custom ? t("export.destination.reset") : undefined}
           onReset={custom ? resetSterileDestinations : undefined}
-          note={state.destination ? undefined : t("sterile.destination.hint")}
           disabled={state.running}
         />
-        <Field label={t("sterile.safetyMode")}>
+        <Field label={t("sterile.safetyMode")} help="sterile.safety">
           <Segmented<SafetyMode>
             label={t("sterile.safetyMode")}
             value={state.safetyMode}
-            showHint
             disabled={state.running}
             onChange={setSterileSafety}
             options={(["safe", "balanced", "full"] as const).map((value) => ({
               value,
               label: t(`security.safeMode.${value}`),
-              hint: t(`security.safeMode.hint.${value}`),
             }))}
           />
         </Field>
         <Switch
           label={t("sterile.archive")}
-          hint={t("sterile.archive.hint")}
+          help="sterile.archive"
           checked={state.archiveEnabled}
           disabled={state.running}
           onChange={setSterileArchiveEnabled}
         />
         {state.archiveEnabled && (
           <div className="flex flex-col gap-3 border-l-2 border-line pl-4">
-            <Field label={t("archive.format")}>
+            <Field label={t("archive.format")} help="pack.archiveFormat">
               <Segmented<ArchiveFormat>
                 label={t("archive.format")}
                 value={state.format}
-                showHint
                 disabled={state.running}
                 onChange={setSterileFormat}
                 options={archiveFormatOptions(rarTool).map((option) => ({
                   value: option.value,
                   label: t(option.labelKey),
-                  hint: t(option.hintKey, { tool: rarTool ?? "" }),
                   disabled: option.disabled,
                 }))}
               />

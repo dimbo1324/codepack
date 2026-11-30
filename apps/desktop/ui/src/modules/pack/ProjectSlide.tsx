@@ -1,6 +1,7 @@
 import { ArrowRight, Copy, FolderOpen, FolderPlus, Loader2 } from "lucide-react";
 
 import { pickDirectory } from "@/api/client";
+import { presetLabel, profileLabel } from "@/i18n/enums";
 import { useT } from "@/i18n/useT";
 import { copyText } from "@/lib/clipboard";
 import { baseName } from "@/lib/paths";
@@ -8,9 +9,10 @@ import { navigate } from "@/store/navigation";
 import { openProjectAt, useSession } from "@/store/pack/session";
 import { useShell } from "@/store/shell";
 import { pushToast } from "@/store/toasts";
+import { HelpHint } from "@/ui/HelpHint";
 import { Panel } from "@/ui/layout";
 
-import { Lede } from "./Gate";
+import { SlideActions } from "./Gate";
 
 async function choose(): Promise<void> {
   const path = await pickDirectory();
@@ -34,7 +36,6 @@ export function ProjectSlide() {
   if (!project) {
     return (
       <div className="flex flex-col gap-5">
-        <Lede>{t("project.lede")}</Lede>
         <button
           type="button"
           onClick={() => void choose()}
@@ -59,20 +60,16 @@ export function ProjectSlide() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Lede
-        actions={
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => navigate("pack", "settings")}
-          >
-            {t("project.continue")}
-            <ArrowRight className="size-3.5" aria-hidden />
-          </button>
-        }
-      >
-        {t("project.lede")}
-      </Lede>
+      <SlideActions>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => navigate("pack", "settings")}
+        >
+          {t("project.continue")}
+          <ArrowRight className="size-3.5" aria-hidden />
+        </button>
+      </SlideActions>
       <Panel
         title={baseName(project.root)}
         subtitle={<span className="num selectable">{project.root}</span>}
@@ -94,7 +91,10 @@ export function ProjectSlide() {
           </>
         }
       >
-        <p className="eyebrow">{t("project.resolution")}</p>
+        <p className="eyebrow flex items-center gap-1.5">
+          {t("project.resolution")}
+          <HelpHint topic="pack.resolution" about={t("project.resolution")} />
+        </p>
         <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5 text-[length:var(--text-sm)]">
           <dt className="text-fg-3">{configFile}</dt>
           <dd className="num selectable min-w-0 truncate">
@@ -103,9 +103,17 @@ export function ProjectSlide() {
             )}
           </dd>
           <dt className="text-fg-3">{t("project.resolution.preset")}</dt>
-          <dd>{project.resolution.preset ?? t("common.none")}</dd>
+          <dd>
+            {project.resolution.preset
+              ? presetLabel(t, project.resolution.preset)
+              : t("common.none")}
+          </dd>
           <dt className="text-fg-3">{t("project.resolution.profile")}</dt>
-          <dd>{project.resolution.profile ?? t("common.none")}</dd>
+          <dd>
+            {project.resolution.profile
+              ? profileLabel(t, project.resolution.profile)
+              : t("common.none")}
+          </dd>
         </dl>
       </Panel>
     </div>

@@ -18,6 +18,7 @@ import {
   openResultLocation,
   openReviewChecklist,
 } from "@/api/client";
+import type { HelpTopicId } from "@/i18n/help/topics";
 import type { TranslationKey } from "@/i18n/translate";
 import { useLanguage, useT } from "@/i18n/useT";
 import { copyText } from "@/lib/clipboard";
@@ -27,6 +28,7 @@ import { baseName } from "@/lib/paths";
 import { navigate } from "@/store/navigation";
 import { useArchiveRun } from "@/store/pack/archiveRun";
 import { pushToast, reportError } from "@/store/toasts";
+import { HelpHint } from "@/ui/HelpHint";
 import { Callout, Panel, Stat, StatRow } from "@/ui/layout";
 
 import { RequireExport } from "./Gate";
@@ -35,7 +37,7 @@ import { HandoffPanel } from "./result/HandoffPanel";
 
 interface ReportLink {
   key: TranslationKey;
-  hint: TranslationKey;
+  help: HelpTopicId;
   icon: LucideIcon;
   open(path: string): Promise<void>;
 }
@@ -43,25 +45,25 @@ interface ReportLink {
 const REPORTS: ReportLink[] = [
   {
     key: "result.openDashboard",
-    hint: "result.openDashboard.hint",
+    help: "result.dashboard",
     icon: BarChart3,
     open: openDashboard,
   },
   {
     key: "result.openOverview",
-    hint: "result.openOverview.hint",
+    help: "result.overview",
     icon: Eye,
     open: openProjectOverview,
   },
   {
     key: "result.openOnboarding",
-    hint: "result.openOnboarding.hint",
+    help: "result.onboarding",
     icon: BookOpen,
     open: openOnboardingGuide,
   },
   {
     key: "result.openReviewChecklist",
-    hint: "result.openReviewChecklist.hint",
+    help: "result.checklist",
     icon: ClipboardCheck,
     open: openReviewChecklist,
   },
@@ -118,7 +120,6 @@ function ResultBody() {
           </span>
           <div>
             <h3 className="text-[length:var(--text-lg)] font-semibold">{title}</h3>
-            <p className="lede">{t("result.lede")}</p>
           </div>
         </div>
         <div className="flex gap-2">
@@ -199,25 +200,25 @@ function ResultBody() {
               </div>
             )}
           </Panel>
-          <Panel title={t("result.reports")} subtitle={t("result.reports.lede")}>
+          <Panel title={t("result.reports")} help="result.reports">
             <div className="grid gap-2 sm:grid-cols-2">
               {REPORTS.map((report) => (
-                <button
+                <div
                   key={report.key}
-                  type="button"
-                  onClick={() => run(report.open, path)}
-                  className="flex items-start gap-3 rounded-[var(--radius-sm)] border border-line bg-surface-2 p-3 text-left transition-colors hover:border-accent-line hover:bg-accent-soft"
+                  className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-line bg-surface-2 p-3 transition-colors hover:border-accent-line hover:bg-accent-soft"
                 >
-                  <report.icon className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-                  <span>
-                    <span className="block text-[length:var(--text-sm)] font-medium">
+                  <button
+                    type="button"
+                    onClick={() => run(report.open, path)}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  >
+                    <report.icon className="size-4 shrink-0 text-accent" aria-hidden />
+                    <span className="text-[length:var(--text-sm)] font-medium">
                       {t(report.key)}
                     </span>
-                    <span className="block text-[length:var(--text-xs)] text-fg-3">
-                      {t(report.hint)}
-                    </span>
-                  </span>
-                </button>
+                  </button>
+                  <HelpHint topic={report.help} about={t(report.key)} />
+                </div>
               ))}
             </div>
           </Panel>

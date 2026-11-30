@@ -9,9 +9,10 @@ import { useSlideActive } from "@/modules/slideContext";
 import { useSession } from "@/store/pack/session";
 import { reportError } from "@/store/toasts";
 import { Segmented } from "@/ui/controls";
+import { HelpHint } from "@/ui/HelpHint";
 import { EmptyState, Panel } from "@/ui/layout";
 
-import { Lede } from "./Gate";
+import { SlideActions } from "./Gate";
 import { ComparisonView } from "./history/ComparisonView";
 import { HistoryTable } from "./history/HistoryTable";
 
@@ -68,37 +69,32 @@ export function HistorySlide() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Lede
-        actions={
-          <>
-            <Segmented<Scope>
-              label={t("pack.history")}
-              size="sm"
-              value={scope}
-              onChange={(value) => {
-                setScope(value);
-                setSelectedIds([]);
-                setCompared(null);
-              }}
-              options={[
-                { value: "project", label: t("history.thisProjectOnly"), disabled: !projectRoot },
-                { value: "all", label: t("history.allProjects") },
-              ]}
-            />
-            <button
-              type="button"
-              className="btn btn-sm"
-              disabled={loading}
-              onClick={() => setNonce((value) => value + 1)}
-            >
-              <RefreshCw className="size-3" aria-hidden />
-              {t("common.refresh")}
-            </button>
-          </>
-        }
-      >
-        {t("history.lede")}
-      </Lede>
+      <SlideActions>
+        <Segmented<Scope>
+          label={t("pack.history")}
+          size="sm"
+          value={scope}
+          onChange={(value) => {
+            setScope(value);
+            setSelectedIds([]);
+            setCompared(null);
+          }}
+          options={[
+            { value: "project", label: t("history.thisProjectOnly"), disabled: !projectRoot },
+            { value: "all", label: t("history.allProjects") },
+          ]}
+        />
+        <HelpHint topic="history.scope" about={t("pack.history")} />
+        <button
+          type="button"
+          className="btn btn-sm"
+          disabled={loading}
+          onClick={() => setNonce((value) => value + 1)}
+        >
+          <RefreshCw className="size-3" aria-hidden />
+          {t("common.refresh")}
+        </button>
+      </SlideActions>
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
@@ -112,6 +108,7 @@ export function HistorySlide() {
         <span className="text-[length:var(--text-xs)] text-fg-3">
           {t("history.compare.hint", { count: selected.length })}
         </span>
+        <HelpHint topic="history.compare" about={t("history.compare.button")} />
       </div>
       {shownPair && (
         <ComparisonView
@@ -123,7 +120,7 @@ export function HistorySlide() {
       )}
       <Panel bodyClassName="p-0">
         {!report || report.runs.length === 0 ? (
-          <EmptyState icon={Clock} title={t("history.empty")} text={t("history.emptyText")} />
+          <EmptyState icon={Clock} title={t("history.empty")} />
         ) : (
           <HistoryTable runs={report.runs} selected={selected} onToggle={toggle} />
         )}

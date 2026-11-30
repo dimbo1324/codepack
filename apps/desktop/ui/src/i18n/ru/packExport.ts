@@ -1,18 +1,14 @@
 import type { packExportEn } from "../en/packExport";
 
 export const packExportRu: Record<keyof typeof packExportEn, string> = {
-  "export.lede": "Выберите, что получить. Отменить можно в любой момент.",
   "export.mode": "Результат",
   "export.mode.archive": "Архив",
-  "export.mode.archive.hint": "Полный бандл: файлы, отчёты и манифест, упакованные в архив.",
   "export.mode.single": "Один файл",
-  "export.mode.single.hint": "Весь исходный код проекта в одном Markdown- или текстовом файле.",
   "export.destination": "Куда записать",
   "export.destination.folder": "Папка",
   "export.destination.file": "Файл",
   "export.destination.change": "Изменить…",
   "export.destination.reset": "Вернуть Рабочий стол",
-  "export.destination.default": "По умолчанию — ваш Рабочий стол.",
   "export.destination.loading": "Ищем Рабочий стол…",
   "export.issue.project": "Сначала выберите проект.",
   "export.issue.destination": "Укажите, куда записать результат.",

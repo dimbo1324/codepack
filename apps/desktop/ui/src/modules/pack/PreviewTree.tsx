@@ -3,6 +3,7 @@ import { ChevronRight, File, Folder, Minus, Plus, RotateCcw } from "lucide-react
 import type { FileStatus } from "@/api/types";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/cn";
+import { reasonLabel } from "@/lib/reasons";
 import { formatBytes } from "@/lib/format";
 import type { TreeRow } from "@/lib/tree";
 import { Badge, type Tone } from "@/ui/layout";
@@ -92,9 +93,9 @@ export function PreviewTree({
         {node.reason && (
           <span
             className="min-w-0 flex-1 truncate text-[length:var(--text-xs)] text-fg-3"
-            title={node.reason}
+            title={reasonLabel(t, node.reason)}
           >
-            {node.reason}
+            {reasonLabel(t, node.reason)}
           </span>
         )}
         {!node.is_dir && (

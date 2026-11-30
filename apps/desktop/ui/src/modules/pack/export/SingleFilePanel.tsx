@@ -22,6 +22,7 @@ import {
   useSingleFile,
 } from "@/store/pack/singleFileRun";
 import { PathField } from "@/ui/controls";
+import { HelpHint } from "@/ui/HelpHint";
 import { Panel, ProgressBar } from "@/ui/layout";
 
 import { IssueList } from "./IssueList";
@@ -54,17 +55,17 @@ export function SingleFilePanel() {
   const retryable = uncopied !== null && uncopied.stamp === currentPlanStamp(state);
 
   return (
-    <Panel title={t("export.mode.single")} subtitle={t("export.mode.single.hint")}>
+    <Panel title={t("export.mode.single")}>
       <SingleFileOptionsFields />
       <PathField
         label={t("export.destination.file")}
+        help="pack.destination"
         path={state.target?.path ?? null}
         placeholder={t("export.destination.loading")}
         changeLabel={t("export.destination.change")}
         onChange={() => void chooseSingleFileTarget()}
         resetLabel={chosen ? t("export.destination.reset") : undefined}
         onReset={chosen ? () => void resetSingleFileTarget() : undefined}
-        note={chosen ? undefined : t("export.destination.default")}
         disabled={state.running}
       />
       <IssueList issues={issues.filter((issue) => issue !== "export.issue.running")} />
@@ -103,11 +104,11 @@ export function SingleFilePanel() {
           )}
           {planning ? t("onefile.plan.building") : t("onefile.plan.build")}
         </button>
+        <HelpHint topic="single.plan" about={t("onefile.plan.build")} />
         <button
           type="button"
           className="btn"
           disabled={projectRoot === null || copying || state.running}
-          title={t("onefile.copy.hint")}
           onClick={() => void copySingleFileToClipboard()}
         >
           {copying ? (
@@ -117,6 +118,7 @@ export function SingleFilePanel() {
           )}
           {copying ? t("onefile.copy.working") : t("onefile.copy")}
         </button>
+        <HelpHint topic="single.clipboard" about={t("onefile.copy")} />
         {retryable && (
           <button type="button" className="btn" onClick={() => void retryClipboard()}>
             {t("onefile.copy.retry")}

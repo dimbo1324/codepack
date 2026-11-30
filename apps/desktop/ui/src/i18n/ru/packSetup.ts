@@ -29,8 +29,6 @@ export const packSetupRu: Record<keyof typeof packSetupEn, string> = {
   "pack.sterile.subtitle": "Без комментариев, с форматированием",
   "pack.sterile.description": "Очищенная копия любой папки в отдельном месте.",
   "project.title": "Выберите проект",
-  "project.lede":
-    "Укажите папку, которую хотите передать. Ничего не копируется, не меняется и никуда не отправляется до экспорта.",
   "project.choose": "Выбрать папку…",
   "project.change": "Выбрать другую папку…",
   "project.drop": "…или перетащите папку в это окно.",
@@ -149,26 +147,15 @@ export const packSetupRu: Record<keyof typeof packSetupEn, string> = {
   "settings.saveFailed": "Не удалось сохранить настройки по умолчанию",
   "settings.applyFailed": "Не удалось применить",
   "settings.continue": "Перейти к безопасности",
-  "security.lede":
-    "Режим безопасности решает, что исключить ещё до копирования. Сканирование показывает, что осталось внутри.",
   "security.safeMode": "Режим безопасности",
   "security.safeMode.safe": "Безопасный",
   "security.safeMode.balanced": "Сбалансированный",
   "security.safeMode.full": "Полный",
-  "security.safeMode.hint.safe":
-    "Исключает больше всего: всё, что выглядит чувствительным, остаётся за пределами бандла.",
-  "security.safeMode.hint.balanced":
-    "По умолчанию. Исключает заведомо чувствительные файлы, оставляет обычную конфигурацию.",
-  "security.safeMode.hint.full":
-    "Ничего не исключает по соображениям безопасности. Только для бандла, который не покинет этот компьютер.",
   "security.scan": "Сканировать на секреты",
   "security.rescan": "Сканировать снова",
   "security.scanning": "Сканирование…",
   "security.notScanned": "Ещё не сканировалось",
-  "security.notScannedText":
-    "Сканирование читает проект локально и сообщает обо всём, что похоже на учётные данные.",
   "security.noFindings": "Ничего не найдено",
-  "security.noFindingsText": "Сканер не нашёл секретов в прочитанных файлах.",
   "security.scanFailed": "Сканирование не удалось",
   "security.stat.scanned": "Просмотрено файлов",
   "security.stat.total": "Находок",
@@ -199,13 +186,10 @@ export const packSetupRu: Record<keyof typeof packSetupEn, string> = {
   "risk.medium": "средний",
   "risk.high": "высокий",
   "risk.critical": "критический",
-  "preview.lede":
-    "Точный состав будущего бандла — до того, как что-либо записано. Любой файл можно переопределить вручную.",
   "preview.run": "Построить предпросмотр",
   "preview.refresh": "Пересобрать",
   "preview.loading": "Строим предпросмотр…",
   "preview.none": "Предпросмотра ещё нет",
-  "preview.noneText": "Постройте его, чтобы увидеть список файлов для этих настроек.",
   "preview.stale":
     "Настройки изменились после сборки предпросмотра — пересоберите, чтобы увидеть реальный список.",
   "preview.failed": "Не удалось построить предпросмотр",
@@ -237,8 +221,6 @@ export const packSetupRu: Record<keyof typeof packSetupEn, string> = {
   "preview.overrides.clear": "Снять все",
   "preview.continue": "Перейти к экспорту",
   "preview.explain.title": "Почему этот файл?",
-  "preview.explain.hint":
-    "В дереве видна короткая причина. Здесь — полный ответ: какая настройка это решила и что менять.",
   "preview.explain.placeholder": "Путь относительно проекта",
   "preview.explain.ask": "Объяснить",
   "preview.explain.asking": "Спрашиваем…",

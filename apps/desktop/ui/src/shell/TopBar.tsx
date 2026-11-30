@@ -51,14 +51,13 @@ export function TopBar({ modules, activeIndex, onModule }: TopBarProps) {
         {modules.map((module, index) => {
           const active = index === activeIndex;
           const Icon = module.icon;
-          const hint = t("shell.moduleHint", { name: t(module.titleKey), n: index + 1 });
           return (
             <button
               key={module.id}
               type="button"
               aria-current={active ? "page" : undefined}
-              title={hint}
-              aria-label={hint}
+              title={t(module.titleKey)}
+              aria-label={t(module.titleKey)}
               data-testid={`module-${module.id}`}
               onClick={() => onModule(index)}
               className={cn(
@@ -67,10 +66,9 @@ export function TopBar({ modules, activeIndex, onModule }: TopBarProps) {
               )}
             >
               <Icon className={cn("size-4", active && "text-accent")} aria-hidden />
-              {/* Five modules do not fit beside the controls at the minimum window width,
+              {/* Six modules do not fit beside the controls at the minimum window width,
                   so there only the active one keeps its name; the rest keep their icon. */}
               <span className={cn(!active && "sr-only lg:not-sr-only")}>{t(module.titleKey)}</span>
-              <span className="kbd ml-0.5 hidden 2xl:inline-flex">Alt {index + 1}</span>
               <span
                 aria-hidden
                 className={cn(
@@ -141,7 +139,6 @@ export function TopBar({ modules, activeIndex, onModule }: TopBarProps) {
         >
           <LayoutGrid className="size-3.5" aria-hidden />
           <span className="sr-only xl:not-sr-only">{t("shell.map")}</span>
-          <span className="kbd">M</span>
         </button>
       </div>
     </header>

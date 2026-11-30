@@ -6,14 +6,16 @@ import { MODULES } from "./registry";
 import { assertUniqueIds, ordinal, resolveActive, slideIdAt, slideIndexOf } from "./resolve";
 
 describe("module registry", () => {
-  it("has the five modules in switcher order, each with its slides", () => {
+  it("has the modules in switcher order, each with its slides, and the Guide last", () => {
     expect(MODULES.map((module) => module.id)).toEqual([
       "pack",
       "system",
       "disk",
       "environment",
       "autostart",
+      "guide",
     ]);
+    expect(MODULES.at(-1)?.id).toBe("guide");
     expect(MODULES[0]?.slides.map((slide) => slide.id)).toEqual([
       "project",
       "settings",
@@ -30,6 +32,7 @@ describe("module registry", () => {
       ["volumes", "scan", "largest", "reclaim"],
       ["tools", "variables", "path"],
       ["entries"],
+      ["guide"],
     ]);
   });
 

@@ -1,9 +1,13 @@
 // English strings, one file per area. Every `ru/` file is typed against its English twin,
 // so a key missing or extra there fails the type check rather than falling back at runtime.
 import { diskEn } from "./disk";
+import { guideUiEn } from "./guideUi";
+import { helpPackEn } from "./helpPack";
+import { helpSlidesEn } from "./helpSlides";
 import { inspectEn } from "./inspect";
 import { systemActionsEn } from "./systemActions";
 import { packExportEn } from "./packExport";
+import { packReasonsEn } from "./packReasons";
 import { packResultEn } from "./packResult";
 import { packSetupEn } from "./packSetup";
 import { shellEn } from "./shell";
@@ -16,10 +20,14 @@ export const EN_PARTS = [
   packExportEn,
   singleFileEn,
   packResultEn,
+  packReasonsEn,
   systemEn,
   systemActionsEn,
   diskEn,
   inspectEn,
+  guideUiEn,
+  helpPackEn,
+  helpSlidesEn,
 ] as const;
 
 export const en = {
@@ -28,10 +36,14 @@ export const en = {
   ...packExportEn,
   ...singleFileEn,
   ...packResultEn,
+  ...packReasonsEn,
   ...systemEn,
   ...systemActionsEn,
   ...diskEn,
   ...inspectEn,
+  ...guideUiEn,
+  ...helpPackEn,
+  ...helpSlidesEn,
 } as const;
 
 export type TranslationKey = keyof typeof en;

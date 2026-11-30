@@ -60,7 +60,6 @@ export function ArchivePanel() {
   const options = archiveFormatOptions(rarTool).map((option) => ({
     value: option.value,
     label: t(option.labelKey),
-    hint: t(option.hintKey, { tool: rarTool ?? "" }),
     disabled: option.disabled,
   }));
 
@@ -72,13 +71,12 @@ export function ArchivePanel() {
   const progress = run.stepTotal > 0 ? percent(run.stepsDone, run.stepTotal) : 0;
 
   return (
-    <Panel title={t("export.mode.archive")} subtitle={t("export.mode.archive.hint")}>
-      <Field label={t("archive.format")}>
+    <Panel title={t("export.mode.archive")}>
+      <Field label={t("archive.format")} help="pack.archiveFormat">
         <Segmented<ArchiveFormat>
           label={t("archive.format")}
           value={format}
           options={options}
-          showHint
           disabled={run.running}
           onChange={chooseArchiveFormat}
         />
@@ -90,13 +88,13 @@ export function ArchivePanel() {
       </Field>
       <PathField
         label={t("export.destination.folder")}
+        help="pack.destination"
         path={destination}
         placeholder={t("export.destination.loading")}
         changeLabel={t("export.destination.change")}
         onChange={() => void chooseOutDir()}
         resetLabel={run.outDir ? t("export.destination.reset") : undefined}
         onReset={run.outDir ? () => setArchiveOutDir(null) : undefined}
-        note={run.outDir ? undefined : t("export.destination.default")}
         disabled={run.running}
       />
       <IssueList issues={issues.filter((issue) => issue !== "export.issue.running")} />

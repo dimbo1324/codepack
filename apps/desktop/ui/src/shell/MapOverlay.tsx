@@ -1,7 +1,6 @@
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 
-import type { TranslationKey } from "@/i18n/translate";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/cn";
 import { ordinal } from "@/modules/resolve";
@@ -15,16 +14,6 @@ interface MapOverlayProps {
   onSlide(index: number): void;
   onClose(): void;
 }
-
-const SHORTCUTS: { keys: string; labelKey: TranslationKey }[] = [
-  { keys: "← →", labelKey: "shell.key.slides" },
-  { keys: "1 … 9", labelKey: "shell.key.slideN" },
-  { keys: "Alt 1 … 9", labelKey: "shell.key.moduleN" },
-  { keys: "M", labelKey: "shell.key.map" },
-  { keys: "F", labelKey: "shell.key.focus" },
-  { keys: "Ctrl + − 0", labelKey: "shell.key.zoom" },
-  { keys: "Esc", labelKey: "shell.key.escape" },
-];
 
 export function MapOverlay({
   modules,
@@ -59,10 +48,7 @@ export function MapOverlay({
       />
       <div className="pop-in relative flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface-1 shadow-[var(--shadow)]">
         <header className="flex items-center justify-between border-b border-line px-5 py-3">
-          <div>
-            <h2 className="text-[length:var(--text-lg)] font-semibold">{t("shell.map.title")}</h2>
-            <p className="text-[length:var(--text-xs)] text-fg-3">{t("shell.map.subtitle")}</p>
-          </div>
+          <h2 className="text-[length:var(--text-lg)] font-semibold">{t("shell.map.title")}</h2>
           <button
             ref={closeRef}
             type="button"
@@ -98,12 +84,8 @@ export function MapOverlay({
                     aria-hidden
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-2 text-[length:var(--text-sm)] font-medium">
+                    <span className="block text-[length:var(--text-sm)] font-medium">
                       {t(entry.titleKey)}
-                      <span className="kbd">Alt {index + 1}</span>
-                    </span>
-                    <span className="block text-[length:var(--text-xs)] text-fg-3">
-                      {t(entry.descriptionKey)}
                     </span>
                   </span>
                 </button>
@@ -134,33 +116,15 @@ export function MapOverlay({
                       <span className="num text-[length:var(--text-lg)] font-light text-accent">
                         {ordinal(index)}
                       </span>
-                      {current ? (
-                        <span className="badge badge-accent">{t("shell.active")}</span>
-                      ) : (
-                        index < 9 && <span className="kbd">{index + 1}</span>
-                      )}
+                      {current && <span className="badge badge-accent">{t("shell.active")}</span>}
                     </span>
                     <span className="text-[length:var(--text-sm)] font-semibold">
                       {t(slide.titleKey)}
-                    </span>
-                    <span className="text-[length:var(--text-xs)] text-fg-3">
-                      {t(slide.descriptionKey)}
                     </span>
                   </button>
                 );
               })}
             </div>
-            <p className="eyebrow pt-5 pb-2">{t("shell.map.shortcuts")}</p>
-            <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5 text-[length:var(--text-xs)]">
-              {SHORTCUTS.map((shortcut) => (
-                <div key={shortcut.labelKey} className="contents">
-                  <dt>
-                    <span className="kbd">{shortcut.keys}</span>
-                  </dt>
-                  <dd className="text-fg-2">{t(shortcut.labelKey)}</dd>
-                </div>
-              ))}
-            </dl>
           </section>
         </div>
       </div>

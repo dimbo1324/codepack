@@ -39,7 +39,7 @@ function run(
     successful,
     cancelled,
     produced_snapshot: successful && !cancelled,
-    profile: "ai_full",
+    profile: "full",
     safe_mode: "balanced",
     diff_mode: "all",
     files_copied: 14 - index,

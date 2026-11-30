@@ -61,3 +61,9 @@ export function Lede({ children, actions }: { children: ReactNode; actions?: Rea
     </div>
   );
 }
+
+/** The row of buttons at the top of a slide that has them; a slide's explanation is the
+ * question mark in its header, not a paragraph here. */
+export function SlideActions({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap items-center justify-end gap-2">{children}</div>;
+}

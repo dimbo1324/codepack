@@ -41,7 +41,7 @@ export function AskPanel({ resultPath }: { resultPath: string }) {
   );
 
   return (
-    <Panel title={t("result.ask")} subtitle={t("result.ask.lede")}>
+    <Panel title={t("result.ask")} help="result.ask">
       {!ai.status.enabled ? (
         <>
           <Callout>{t("result.ask.disabled")}</Callout>

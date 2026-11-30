@@ -49,3 +49,34 @@ export const confidenceLabel = (t: Translate, value: string) => lookup(CONFIDENC
 export const safeModeLabel = (t: Translate, value: string) => lookup(SAFE_MODE, t, value);
 export const diffModeLabel = (t: Translate, value: string) => lookup(DIFF_MODE, t, value);
 export const riskLabel = (t: Translate, value: string) => lookup(RISK, t, value);
+
+const VERDICT: Table = {
+  included: "preview.explain.verdict.included",
+  excluded: "preview.explain.verdict.excluded",
+  not_in_diff: "preview.explain.verdict.not_in_diff",
+  not_planned: "preview.explain.verdict.not_planned",
+};
+
+export const verdictLabel = (t: Translate, value: string) => lookup(VERDICT, t, value);
+
+const PRESET_NAMES: Table = {
+  "Claude Code": "enum.preset.claude-code",
+  ChatGPT: "enum.preset.chatgpt",
+  "Code Review": "enum.preset.code-review",
+  "Security Audit": "enum.preset.security-audit",
+  Онбординг: "enum.preset.onboarding",
+  "PR Review": "enum.preset.pr-review",
+};
+
+const PROFILE_NAMES: Table = {
+  quick: "enum.profile.quick",
+  full: "enum.profile.full",
+  ai_review: "enum.profile.ai_review",
+  security: "enum.profile.security",
+  minimal: "enum.profile.minimal",
+};
+
+/** The backend sends a profile's stable key and an English label that is never shown. */
+export const profileLabel = (t: Translate, key: string) => lookup(PROFILE_NAMES, t, key);
+/** The backend names a preset by a fixed string; this is the name the user sees. */
+export const presetLabel = (t: Translate, name: string) => lookup(PRESET_NAMES, t, name);

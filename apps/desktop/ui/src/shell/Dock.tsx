@@ -56,7 +56,7 @@ export function Dock({ module, activeIndex, onSlide }: DockProps) {
                 onClick={() => onSlide(index)}
                 aria-current={current ? "step" : undefined}
                 aria-label={`${ordinal(index)} · ${t(slide.titleKey)}`}
-                title={`${t(slide.titleKey)} (${index + 1})`}
+                title={t(slide.titleKey)}
                 className="group flex h-7 items-center px-0.5"
               >
                 <span

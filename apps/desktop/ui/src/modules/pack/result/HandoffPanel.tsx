@@ -52,7 +52,7 @@ export function HandoffPanel({ resultPath }: { resultPath: string }) {
   };
 
   return (
-    <Panel title={t("result.handoff")} subtitle={t("result.handoff.lede")}>
+    <Panel title={t("result.handoff")} help="result.handoff">
       <div className="flex flex-wrap items-end gap-3">
         <Field label={t("result.handoff.agent")} htmlFor="handoff-agent" className="w-48">
           <select

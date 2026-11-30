@@ -12,7 +12,7 @@ import { runScan, updateConfig, useSession } from "@/store/pack/session";
 import { SearchInput, Segmented } from "@/ui/controls";
 import { Badge, EmptyState, Field, Panel, Stat, StatRow } from "@/ui/layout";
 
-import { Lede, RequireProject } from "./Gate";
+import { RequireProject, SlideActions } from "./Gate";
 
 export function SecuritySlide() {
   return (
@@ -41,37 +41,32 @@ function SecurityBody() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Lede
-        actions={
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => navigate("pack", "preview")}
-          >
-            {t("security.continue")}
-            <ArrowRight className="size-3.5" aria-hidden />
-          </button>
-        }
-      >
-        {t("security.lede")}
-      </Lede>
+      <SlideActions>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => navigate("pack", "preview")}
+        >
+          {t("security.continue")}
+          <ArrowRight className="size-3.5" aria-hidden />
+        </button>
+      </SlideActions>
       <Panel>
-        <Field label={t("security.safeMode")}>
+        <Field label={t("security.safeMode")} help="pack.safeMode">
           <Segmented<SafetyMode>
             label={t("security.safeMode")}
             value={mode}
-            showHint
             onChange={(value) => updateConfig({ safe_export_mode: value })}
             options={(["safe", "balanced", "full"] as const).map((value) => ({
               value,
               label: t(`security.safeMode.${value}`),
-              hint: t(`security.safeMode.hint.${value}`),
             }))}
           />
         </Field>
       </Panel>
       <Panel
         title={t("security.scan")}
+        help="pack.scan"
         actions={
           <button type="button" className="btn" disabled={loading} onClick={() => void runScan()}>
             {loading ? (
@@ -84,11 +79,7 @@ function SecurityBody() {
         }
       >
         {!scan ? (
-          <EmptyState
-            icon={ShieldQuestion}
-            title={t("security.notScanned")}
-            text={t("security.notScannedText")}
-          />
+          <EmptyState icon={ShieldQuestion} title={t("security.notScanned")} />
         ) : (
           <>
             <StatRow>
@@ -113,11 +104,7 @@ function SecurityBody() {
               <Stat label={t("security.stat.riskyCode")} value={scan.summary.risky_code} />
             </StatRow>
             {scan.findings.length === 0 ? (
-              <EmptyState
-                icon={ShieldCheck}
-                title={t("security.noFindings")}
-                text={t("security.noFindingsText")}
-              />
+              <EmptyState icon={ShieldCheck} title={t("security.noFindings")} />
             ) : (
               <>
                 <div className="flex flex-wrap items-center gap-2">

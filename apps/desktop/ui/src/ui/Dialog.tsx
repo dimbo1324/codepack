@@ -1,52 +1,50 @@
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 
 import { useDocumentKeys } from "./useDocumentKeys";
 
-interface ConfirmDialogProps {
+interface DialogProps {
   title: ReactNode;
   children: ReactNode;
-  confirmLabel: string;
-  cancelLabel: string;
-  danger?: boolean;
-  onConfirm(): void;
-  onCancel(): void;
+  footer: ReactNode;
+  role?: "dialog" | "alertdialog";
+  /** The element that takes focus when the dialog opens. */
+  initialFocus: RefObject<HTMLElement | null>;
+  onClose(): void;
 }
 
 const FOCUSABLE =
   "button:not([disabled]),[href],input,select,textarea,[tabindex]:not([tabindex='-1'])";
 
 /**
- * A modal question. Focus starts on Cancel and cannot leave the dialog; Escape cancels;
- * closing returns focus to wherever it was.
+ * A modal surface. Focus starts on `initialFocus` and cannot leave the dialog; Escape
+ * closes it; closing returns focus to wherever it was.
  */
-export function ConfirmDialog({
+export function Dialog({
   title,
   children,
-  confirmLabel,
-  cancelLabel,
-  danger = false,
-  onConfirm,
-  onCancel,
-}: ConfirmDialogProps) {
+  footer,
+  role = "dialog",
+  initialFocus,
+  onClose,
+}: DialogProps) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const cancelRef = useRef<HTMLButtonElement | null>(null);
   const titleId = useId();
   const bodyId = useId();
 
   useEffect(() => {
     const previous = document.activeElement;
-    cancelRef.current?.focus();
+    initialFocus.current?.focus();
     return () => {
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
     };
-  }, []);
+  }, [initialFocus]);
 
   useDocumentKeys((event) => {
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      onCancel();
+      onClose();
       return;
     }
     if (event.key !== "Tab") return;
@@ -74,7 +72,7 @@ export function ConfirmDialog({
       />
       <div
         ref={ref}
-        role="alertdialog"
+        role={role}
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={bodyId}
@@ -91,6 +89,43 @@ export function ConfirmDialog({
           {children}
         </div>
         <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">
+          {footer}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+interface ConfirmDialogProps {
+  title: ReactNode;
+  children: ReactNode;
+  confirmLabel: string;
+  cancelLabel: string;
+  danger?: boolean;
+  onConfirm(): void;
+  onCancel(): void;
+}
+
+/** A modal question. Focus starts on Cancel; Escape cancels. */
+export function ConfirmDialog({
+  title,
+  children,
+  confirmLabel,
+  cancelLabel,
+  danger = false,
+  onConfirm,
+  onCancel,
+}: ConfirmDialogProps) {
+  const cancelRef = useRef<HTMLButtonElement | null>(null);
+  return (
+    <Dialog
+      title={title}
+      role="alertdialog"
+      initialFocus={cancelRef}
+      onClose={onCancel}
+      footer={
+        <>
           <button ref={cancelRef} type="button" className="btn" onClick={onCancel}>
             {cancelLabel}
           </button>
@@ -101,9 +136,10 @@ export function ConfirmDialog({
           >
             {confirmLabel}
           </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
+        </>
+      }
+    >
+      {children}
+    </Dialog>
   );
 }

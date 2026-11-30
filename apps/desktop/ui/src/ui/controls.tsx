@@ -2,17 +2,21 @@ import type { LucideIcon } from "lucide-react";
 import { FolderOpen, Search, X } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useId, useRef } from "react";
 
+import type { HelpTopicId } from "@/i18n/help/topics";
 import { cn } from "@/lib/cn";
+
+import { HelpHint } from "./HelpHint";
 
 interface SwitchProps {
   label: ReactNode;
   hint?: ReactNode;
+  help?: HelpTopicId;
   checked: boolean;
   disabled?: boolean;
   onChange(checked: boolean): void;
 }
 
-export function Switch({ label, hint, checked, disabled, onChange }: SwitchProps) {
+export function Switch({ label, hint, help, checked, disabled, onChange }: SwitchProps) {
   const id = useId();
   return (
     <div className={cn("flex items-start gap-3", disabled && "opacity-55")}>
@@ -39,6 +43,13 @@ export function Switch({ label, hint, checked, disabled, onChange }: SwitchProps
         <span className="block text-[length:var(--text-sm)] font-medium">{label}</span>
         {hint && <span className="block text-[length:var(--text-xs)] text-fg-3">{hint}</span>}
       </label>
+      {help && (
+        <HelpHint
+          topic={help}
+          about={typeof label === "string" ? label : undefined}
+          className="mt-0.5"
+        />
+      )}
     </div>
   );
 }
@@ -174,6 +185,7 @@ export function SearchInput({ value, placeholder, onChange, clearLabel }: Search
 
 interface PathFieldProps {
   label: string;
+  help?: HelpTopicId;
   path: string | null;
   placeholder: string;
   changeLabel: string;
@@ -186,6 +198,7 @@ interface PathFieldProps {
 
 export function PathField({
   label,
+  help,
   path,
   placeholder,
   changeLabel,
@@ -197,7 +210,10 @@ export function PathField({
 }: PathFieldProps) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <span className="eyebrow">{label}</span>
+      <span className="eyebrow flex items-center gap-1.5">
+        {label}
+        {help && <HelpHint topic={help} about={label} />}
+      </span>
       <div className="flex min-w-0 items-center gap-2 rounded-[var(--radius-sm)] border border-line bg-surface-2 py-1 pr-1 pl-2.5">
         <FolderOpen className="size-3.5 shrink-0 text-fg-3" aria-hidden />
         <span

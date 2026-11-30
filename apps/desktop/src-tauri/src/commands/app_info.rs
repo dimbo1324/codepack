@@ -10,11 +10,12 @@ use crate::dto::{AppInfo, PresetInfo, ProfileInfo};
 const NETWORK_ACCESS_STATEMENT: &str =
     "This application never accesses the network. All analysis is local.";
 
-/// Human labels for the five built-in export profiles.
+/// English fallback labels for the five built-in export profiles.
 ///
-/// The `key` is what `Config::export_profile` stores; the `label` is what a combo box
-/// shows. Kept beside the key list rather than in the frontend so a profile added to the
-/// core cannot silently appear in the UI without a name.
+/// The `key` is what `Config::export_profile` stores and is the stable id the UI works
+/// from; it renders a localized name and its explanation from its own dictionaries, so
+/// this `label` is never displayed. It stays so a profile added to the core cannot reach
+/// the UI without a name (the test below), and so an older UI still has text to show.
 fn label_for(profile: &str) -> &'static str {
     match profile {
         "quick" => "Quick — overview, entry points, key files",

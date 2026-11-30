@@ -33,7 +33,7 @@ export function createRunSimulator(emit: Emit, tickMs: number) {
       const report: ExportReport = {
         run_id: sequence,
         project: MOCK_PROJECT,
-        profile: "ai_full",
+        profile: "full",
         safe_mode: "balanced",
         diff_mode: "all",
         successful: !wasCancelled,

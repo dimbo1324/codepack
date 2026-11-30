@@ -2,13 +2,18 @@ import type { LucideIcon } from "lucide-react";
 import { AlertTriangle, CheckCircle2, Info, OctagonAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
+import type { HelpTopicId } from "@/i18n/help/topics";
 import { cn } from "@/lib/cn";
+
+import { HelpHint } from "./HelpHint";
 
 export type Tone = "neutral" | "accent" | "success" | "warning" | "danger";
 
 interface PanelProps {
   title?: ReactNode;
   subtitle?: ReactNode;
+  /** A help topic explaining the whole panel, shown beside its title. */
+  help?: HelpTopicId;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -18,6 +23,7 @@ interface PanelProps {
 export function Panel({
   title,
   subtitle,
+  help,
   actions,
   children,
   className,
@@ -28,7 +34,14 @@ export function Panel({
       {(title || actions) && (
         <header className="panel-head">
           <div className="min-w-0">
-            {title && <h3 className="text-[length:var(--text-md)] font-semibold">{title}</h3>}
+            {title && (
+              <h3 className="flex items-center gap-1.5 text-[length:var(--text-md)] font-semibold">
+                {title}
+                {help && (
+                  <HelpHint topic={help} about={typeof title === "string" ? title : undefined} />
+                )}
+              </h3>
+            )}
             {subtitle && (
               <p className="mt-0.5 text-[length:var(--text-xs)] text-fg-3">{subtitle}</p>
             )}
@@ -44,17 +57,22 @@ export function Panel({
 interface FieldProps {
   label: ReactNode;
   hint?: ReactNode;
+  /** A help topic explaining this field, shown beside its label. */
+  help?: HelpTopicId;
   htmlFor?: string;
   children: ReactNode;
   className?: string;
 }
 
-export function Field({ label, hint, htmlFor, children, className }: FieldProps) {
+export function Field({ label, hint, help, htmlFor, children, className }: FieldProps) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-1", className)}>
-      <label htmlFor={htmlFor} className="eyebrow">
-        {label}
-      </label>
+      <div className="flex items-center gap-1.5">
+        <label htmlFor={htmlFor} className="eyebrow">
+          {label}
+        </label>
+        {help && <HelpHint topic={help} about={typeof label === "string" ? label : undefined} />}
+      </div>
       {children}
       {hint && <p className="text-[length:var(--text-xs)] text-fg-3">{hint}</p>}
     </div>
@@ -124,16 +142,20 @@ interface StatProps {
   value: ReactNode;
   tone?: Tone;
   hint?: string;
+  help?: HelpTopicId;
 }
 
-export function Stat({ label, value, tone = "neutral", hint }: StatProps) {
+export function Stat({ label, value, tone = "neutral", hint, help }: StatProps) {
   return (
     <div
       title={hint}
       className="flex min-w-0 flex-col gap-0.5 border-l-2 border-line py-0.5 pl-3"
       data-tone={tone}
     >
-      <span className="eyebrow truncate">{label}</span>
+      <span className="eyebrow flex items-center gap-1.5">
+        <span className="truncate">{label}</span>
+        {help && <HelpHint topic={help} about={typeof label === "string" ? label : undefined} />}
+      </span>
       <span
         className={cn(
           "num truncate text-[length:var(--text-lg)] font-medium",

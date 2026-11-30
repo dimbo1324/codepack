@@ -1,8 +1,12 @@
 import type { TranslationKey } from "../en";
 import { diskRu } from "./disk";
+import { guideUiRu } from "./guideUi";
+import { helpPackRu } from "./helpPack";
+import { helpSlidesRu } from "./helpSlides";
 import { inspectRu } from "./inspect";
 import { systemActionsRu } from "./systemActions";
 import { packExportRu } from "./packExport";
+import { packReasonsRu } from "./packReasons";
 import { packResultRu } from "./packResult";
 import { packSetupRu } from "./packSetup";
 import { shellRu } from "./shell";
@@ -15,10 +19,14 @@ export const RU_PARTS = [
   packExportRu,
   singleFileRu,
   packResultRu,
+  packReasonsRu,
   systemRu,
   systemActionsRu,
   diskRu,
   inspectRu,
+  guideUiRu,
+  helpPackRu,
+  helpSlidesRu,
 ] as const;
 
 export const ru: Record<TranslationKey, string> = {
@@ -27,8 +35,12 @@ export const ru: Record<TranslationKey, string> = {
   ...packExportRu,
   ...singleFileRu,
   ...packResultRu,
+  ...packReasonsRu,
   ...systemRu,
   ...systemActionsRu,
   ...diskRu,
   ...inspectRu,
+  ...guideUiRu,
+  ...helpPackRu,
+  ...helpSlidesRu,
 };

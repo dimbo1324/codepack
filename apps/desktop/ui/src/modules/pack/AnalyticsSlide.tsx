@@ -9,7 +9,7 @@ import { useArchiveRun } from "@/store/pack/archiveRun";
 import { reportError } from "@/store/toasts";
 import { Badge, Panel, ProgressBar, Stat, StatRow, type Tone } from "@/ui/layout";
 
-import { Lede, RequireExport } from "./Gate";
+import { RequireExport } from "./Gate";
 
 const RISK_WIDTH: Record<string, number> = { low: 25, medium: 55, high: 80, critical: 100 };
 
@@ -53,7 +53,6 @@ function AnalyticsBody() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Lede>{t("analytics.lede")}</Lede>
       {summary && (
         <>
           <StatRow>
@@ -67,6 +66,7 @@ function AnalyticsBody() {
           <div className="grid gap-4 md:grid-cols-2">
             <Panel
               title={t("analytics.riskLevel")}
+              help="analytics.risk"
               actions={
                 <Badge tone={riskTone(summary.risk_level)}>
                   {summary.risk_level ? riskLabel(t, summary.risk_level) : t("common.none")}
@@ -88,7 +88,7 @@ function AnalyticsBody() {
                 </>
               )}
             </Panel>
-            <Panel title={t("analytics.stack")}>
+            <Panel title={t("analytics.stack")} help="analytics.stack">
               <dl className="grid grid-cols-[max-content_1fr] gap-x-6 text-[length:var(--text-sm)]">
                 <dt className="text-fg-3">{t("analytics.projectType")}</dt>
                 <dd>{summary.project_type || t("common.none")}</dd>

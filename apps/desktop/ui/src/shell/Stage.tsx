@@ -1,11 +1,13 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Suspense, useState } from "react";
 
+import { slideTopicId } from "@/i18n/help/topics";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/cn";
 import { ordinal } from "@/modules/resolve";
 import { SlideActiveContext } from "@/modules/slideContext";
 import type { ModuleDescriptor } from "@/modules/types";
+import { HelpHint } from "@/ui/HelpHint";
 
 import {
   advance,
@@ -75,6 +77,7 @@ export function Stage({ module, activeIndex, lastStep, onStep }: StageProps) {
           const isLeaving = index === position.previous;
           if (!visited.has(index) && !isActive) return null;
           const Icon = slide.icon;
+          const topic = slideTopicId(module.id, slide.id);
           return (
             <section
               key={slide.id}
@@ -103,8 +106,8 @@ export function Stage({ module, activeIndex, lastStep, onStep }: StageProps) {
                   <h2 className="flex items-center gap-2 text-[length:var(--text-xl)] leading-tight font-semibold tracking-tight">
                     <Icon className="size-4 text-fg-3" aria-hidden />
                     {t(slide.titleKey)}
+                    {topic && <HelpHint topic={topic} about={t(slide.titleKey)} />}
                   </h2>
-                  <p className="text-[length:var(--text-xs)] text-fg-3">{t(slide.subtitleKey)}</p>
                 </div>
               </header>
               <div className="min-h-0 flex-1 overflow-auto overscroll-contain [scrollbar-gutter:stable]">
