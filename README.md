@@ -28,6 +28,7 @@ Everything runs **locally**. Nothing is uploaded, ever.
 - [Sterile copy](#sterile-copy)
 - [The desktop modules](#the-desktop-modules)
 - [The System module and process control](#the-system-module-and-process-control)
+- [System inventory](#system-inventory)
 - [Hand a bundle to a local agent](#hand-a-bundle-to-a-local-agent)
 - [Ask a model directly](#ask-a-model-directly)
 - [Let an agent ask for itself (MCP)](#let-an-agent-ask-for-itself-mcp)
@@ -47,14 +48,18 @@ Everything runs **locally**. Nothing is uploaded, ever.
 
 Two ways to use it, both over the same engine — neither is a wrapper around the other.
 
-**Desktop app.** A set of modules you switch between from the top bar (`Alt` `1` to
-`Alt` `5`), each laid out as a horizontal row of cards. **Pack** is the export product: pick
+**Desktop app.** A set of modules you switch between from the top bar (`Alt` `1`
+onward, in the order of the bar), each laid out as a horizontal row of cards. **Pack** is the export product: pick
 a project, adjust settings and safety, review a preview tree where you can override what
 goes in and what stays out, watch the run, and open the result, history and analytics.
 **System** shows the processes running on this computer and the ports they occupy, and can
 act on a process. **Disk** and **Environment** look at the machine and change nothing, and **Autostart**
-switches your own startup entries off and on, never deleting one — see [The desktop modules](#the-desktop-modules). Dark and light monochrome themes,
-each module with its own slight tint, folder watching, and a tray icon.
+switches your own startup entries off and on, never deleting one. **Inventory** records the
+whole computer before a reinstall, and the **Guide** explains every part in plain words — see
+[The desktop modules](#the-desktop-modules). A small question-mark icon beside anything that
+needs explaining gives a hint on hover and a fuller explanation on click. Dark and light
+monochrome themes, each module with its own slight tint, folder watching, and a tray icon:
+closing the window keeps homedeck running there, and the tray's Quit exits.
 
 It opens at a size your monitor can actually show, and picks its interface scale to suit
 it — on a small or heavily scaled display that means starting zoomed out rather than
@@ -63,7 +68,7 @@ in the status bar; `Ctrl` `0` hands it back to the monitor. Whatever you choose 
 remembered, and a different monitor is measured afresh rather than inheriting a scale that
 suited the old one.
 
-**Command line** — the `homedeck` binary. Fifteen commands plus the MCP server, a stable
+**Command line** — the `homedeck` binary. Sixteen commands plus the MCP server, a stable
 exit-code contract, and `--json` on everything.
 
 **MCP server** — `homedeck mcp`, for a coding agent rather than a person. Same engine,
@@ -80,9 +85,10 @@ a manifest describing all of it.
 
 ## Install
 
-> The main branch is ahead of the latest release. Process control, the Disk, Environment
-> and Autostart modules, the newer `onefile` options and the rename to homedeck exist only
-> in a build from source until the next release. Releases up to 2.2.0 were published as
+> The main branch is ahead of the latest release. Process control, the Disk, Environment,
+> Autostart, Inventory and Guide modules, the system inventory, the newer `onefile`
+> options and the rename to homedeck exist only in a build from source until the next
+> release. Releases up to 2.2.0 were published as
 > codepack.
 
 **Current release: 2.2.0** (2026-11-29). See [CHANGELOG.md](CHANGELOG.md).
@@ -91,7 +97,9 @@ a manifest describing all of it.
 [GitHub Release](https://github.com/dimbo1324/homedeck/releases), or build it yourself
 with `cargo xtask package` (below). The repository itself holds no binaries. The installer
 sets homedeck up for the current user, with no administrator rights; before anything is
-installed it shows a consent page that the computer's owner must accept.
+installed it shows a consent page that the computer's owner must accept. Installing a newer
+version replaces the older one in place, and an earlier codepack installation is removed
+(its program files and shortcuts, never your data).
 
 **macOS.** Download the `.dmg` from the Release, or build one with `cargo xtask package`.
 It has not been built or tried on a real Mac yet.
@@ -128,8 +136,10 @@ sha256sum -c SHA256SUMS.txt        # macOS: shasum -a 256 -c SHA256SUMS.txt
 ```
 
 If the release carries `SHA256SUMS.txt.asc`: `gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt`
-(a Release names each pair `SHA256SUMS-<format>.txt` and `SHA256SUMS-<format>.txt.asc`); the
-public key will be published as `docs/release-signing-key.asc` once the owner creates it.
+(a Release names each pair `SHA256SUMS-<format>.txt` and `SHA256SUMS-<format>.txt.asc`; the
+release workflow makes the signature, and only once the owner has put a signing key into
+the repository). The public key will be published as `docs/release-signing-key.asc` once
+the owner creates it.
 
 A checksum proves the file arrived intact, not who made it. Every file in a Release is
 also built by [`release.yml`](.github/workflows/release.yml) rather than on anyone's own
@@ -164,9 +174,10 @@ and install it over the old one; settings and history stay.
 
 ### Upgrading from codepack
 
-The installer's identifier is now `dev.homedeck.desktop`, so it installs **beside** an old
-codepack rather than over it. Uninstall codepack afterwards. Your settings and history
-migrate automatically on the first start, and the old file names are still read:
+The installer's identifier is now `dev.homedeck.desktop`. On Windows, installing homedeck
+removes an earlier per-user codepack installation for you (its program files and
+shortcuts, never your data); elsewhere, remove the old package yourself. Your settings and
+history migrate automatically on the first start, and the old file names are still read:
 `.codepack.toml` and `.codepack-allow` in a project, and the `CODEPACK_RAR` environment
 variable. The command is now
 `homedeck`, the desktop binary `homedeck-desktop`, and the MCP tools `homedeck_preview`,
@@ -246,6 +257,7 @@ success, because "it was excluded, here is why" is the explanation working.
 | `settings export\|import` | Move one configuration between machines, so a team exports alike |
 | `mcp` | Serve the Model Context Protocol on stdin/stdout, for a coding agent |
 | `history` | Previous runs. `history --compare BASE TARGET` lists the files added, removed and modified between two successful exports of the same project, by the `#` numbers the list shows |
+| `inventory` | A read-only record of this computer before a reinstall: hardware, software, settings and the data that is easy to lose. See [System inventory](#system-inventory) |
 | `doctor` | Environment diagnostics |
 | `completions <shell>` | A shell completion script |
 
@@ -264,6 +276,9 @@ In the desktop app, and for `homedeck onefile` without `--out`, results are save
 **your Desktop** unless you choose another folder: the XDG desktop directory on Linux, `~/Desktop`, or the OneDrive
 Desktop on Windows when that is where your Desktop lives, falling back to your home
 directory. The desktop app asks the operating system for its Desktop folder first.
+`homedeck inventory` without `--out` saves there too. After saving a file the desktop app
+opens the folder in your file manager with the file selected; that is the **Open the
+folder after saving** setting in Pack, on by default, and the command line never does it.
 `homedeck export` without `--out` keeps writing beside the project (its parent folder), which
 suits scripts and CI where there is no Desktop. Output is never written inside the project
 being exported — that is refused.
@@ -380,7 +395,8 @@ stripped, skipped and redacted alongside the code it describes.
 
 ## The desktop modules
 
-Switch between them in the top bar or with `Alt` `1` to `Alt` `5`.
+Switch between them in the top bar or with `Alt` `1`, `Alt` `2` and so on, in the order of
+the bar; the Guide is always last. Paths are shown plainly, without Windows' `\\?\` prefix.
 
 | Module | What it does |
 |---|---|
@@ -388,7 +404,18 @@ Switch between them in the top bar or with `Alt` `1` to `Alt` `5`.
 | **System** | Processes and ports, with CPU, memory and disk columns, and actions on a process. See [below](#the-system-module-and-process-control). |
 | **Disk** | Where space went: folder sizes, the largest files, and folders that are build output you could reclaim (`node_modules`, a Rust or Maven `target`, Python virtual environments and caches, Gradle caches, .NET build output and similar). Read-only: it never deletes. A link chosen as the starting folder is refused. |
 | **Environment** | Developer tools found on this machine with their versions (each is run with its version option), environment variables with secret values masked, and the `PATH` entries. Read-only. |
-| **Autostart** | The programs that start with the system or at login, by the mechanism each operating system uses. Command lines are redacted. Your own entries can be switched off and on (undoable, nothing is deleted); system-wide entries are listed but left alone. |
+| **Autostart** | The programs that start with the system or at login, by the mechanism each operating system uses. Command lines are redacted. Your own entries can be switched off and on (undoable, nothing is deleted, only for your own user); system-wide entries are listed but left alone, and nothing can be changed while homedeck runs as administrator. |
+| **Inventory** | Runs the [system inventory](#system-inventory): the questions wait a minute and default to yes, and the result folder opens when it is done. |
+| **Guide** | Every part of homedeck explained in plain words, in English and Russian. The help hints link into it. |
+
+**Help hints.** A question-mark icon beside a setting, a column or a result shows a short
+hint on hover or focus; clicking it opens a fuller explanation with a link to the matching
+part of the Guide.
+
+**The tray.** Closing the window hides it and homedeck keeps running in the tray, so a
+watched project or a running export is not interrupted; "Show homedeck" in the tray (or
+starting the app again) brings the window back, and "Quit" exits. Where no tray icon can be
+created, closing the window exits.
 
 **The clipboard copy is always redacted, whatever the safe mode.** Pack's "copy to
 clipboard" puts a file's text on the clipboard with secrets replaced, even when the
@@ -426,6 +453,44 @@ the wrong process can hurt:
 - **Restoring a lowered priority may be refused on Linux and macOS**, which do not let an
   unprivileged process raise a priority it lowered. The interface says so instead of
   failing silently; on Windows it works.
+
+## System inventory
+
+`homedeck inventory` records this computer before a reinstall or a move to a new one:
+hardware, disks and their health, encryption, network, devices and drivers, accounts,
+installed programs and package lists, developer tools, browsers, settings, certificates,
+logs, and the data that is easy to lose, with backups of what can be restored.
+
+```bash
+homedeck inventory                    # asks two questions, writes to your Desktop
+homedeck inventory --out ~/backup --yes
+homedeck inventory --no-secrets --json
+```
+
+| Option | What it does |
+|---|---|
+| `--out DIR` | The folder the result folder is created in. Default: the Desktop |
+| `--no-secrets` | Do not read or write Wi-Fi passwords, recovery keys or product keys |
+| `--yes` | Take the default answer (yes) to every question instead of asking |
+| `--sections ID,...` | Run only these sections. Default: all of them |
+
+The result is one folder: `README.txt` (what is where, and how to restore), `Summary.txt`
+(one line per section), `Full_Report.txt` and `Combined_Report.txt`, `report.json` for a
+program to read, `sections/` (one file per section), `backup/` (what can be restored:
+drivers, Wi-Fi profiles, bookmarks, configuration, package lists), `diagnostics/`, and
+`SECRETS/` only when you agreed to secrets.
+
+- **Read-only, local, no network.** It runs listing commands and reads files on this
+  machine; it never refreshes a package index or checks for updates.
+- **It never asks for administrator rights.** A section that needs them is skipped and
+  the summary says why; start it from an elevated shell yourself if you want those
+  sections.
+- **Secrets stay in `SECRETS/`.** Without your consent nothing secret is even read, and
+  with it the secrets are written nowhere else. Keep that folder on encrypted storage,
+  not on the disk you are about to wipe.
+- **Two questions** (continue without administrator rights; include secrets) wait 60
+  seconds on a terminal and then take yes. `--yes`, or input that is not a terminal, takes
+  yes at once.
 
 ## Hand a bundle to a local agent
 
@@ -690,6 +755,13 @@ These are held by tests, not by promises in this file:
   bounded in size, depth and member count.
 - **Process control is gated.** The System module acts only on a process it has verified
   by identity, never on a protected one, and not at all when homedeck runs elevated.
+- **Autostart changes stay yours and undoable.** Only your own user's entries can be
+  switched, nothing is deleted, and nothing can be switched while homedeck runs elevated.
+- **The inventory never elevates, never uses the network, and keeps secrets apart.**
+  Anything secret goes only into `SECRETS/`, and only when you agreed.
+- **Redacting twice never reveals.** Text that already holds homedeck's own placeholders
+  is redacted again without turning a placeholder into a key, and without shielding a real
+  secret next to one.
 
 The full registry, with the reasoning behind each one, is in
 [docs/architecture/invariants.md](docs/architecture/invariants.md).
@@ -720,6 +792,8 @@ in `apps/desktop/e2e`). The desktop frontend is React 19 + TypeScript + Vite + T
 
 Targets **Windows 10/11, macOS and Linux** — the gate runs on all three. `cargo xtask
 package` produces an NSIS `.exe` on Windows, `.deb`/`.rpm`/`.AppImage` on Linux and a
+`.dmg` on macOS. The Linux packages are built on Ubuntu 22.04, and the build checks that
+the desktop binary starts on Debian 12; a separate workflow builds and inspects an unsigned
 `.dmg` on macOS.
 
 ## License
