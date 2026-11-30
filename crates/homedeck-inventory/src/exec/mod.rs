@@ -245,7 +245,7 @@ fn looks_like_utf16le(bytes: &[u8]) -> bool {
     }
     let sample = &bytes[..bytes.len().min(512)];
     sample.len() >= 4
-        && sample.len() % 2 == 0
+        && sample.len().is_multiple_of(2)
         && sample
             .chunks_exact(2)
             .all(|pair| pair[1] == 0 && pair[0] != 0)
