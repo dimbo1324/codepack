@@ -1,4 +1,4 @@
-# ROADMAP — codepack on Rust + Tauri
+# ROADMAP — homedeck on Rust + Tauri
 
 > **Purpose.** The plan: **what** is built, **in what order**, and **what is done**. The
 > product specification is [BLUEPRINT.md](BLUEPRINT.md); owner decisions are
@@ -11,11 +11,11 @@
 > day-by-day narrative that used to live here is in the git history and in each
 > question's entry in `open-questions.md`; this file keeps what a future engineer needs.
 
-- **Project:** codepack (formerly Project Exporter Desktop 1.0.1, Python/PySide6, Windows only)
+- **Project:** homedeck (renamed from codepack on 2026-11-29; before that Project Exporter Desktop 1.0.1, Python/PySide6, Windows only)
 - **Stack:** Rust core · Tauri desktop · TypeScript UI (React since 2026-11) · SQLite
 - **Platforms:** Windows 10/11, macOS, Linux (owner decision 2026-09-06, reversing the
   2026-07-26 narrowing). The gate runs on all three CI legs. Packages: NSIS on Windows,
-  `.deb`/`.rpm`/`.AppImage` on Linux; no macOS bundle yet.
+  `.deb`/`.rpm`/`.AppImage` on Linux, `.dmg` on macOS (unsigned).
 - **Legacy reference:** `docs/__arch__/codepack-main.zip` (§5)
 - **Development mode:** about 90% of tasks are done by AI agents
 
@@ -52,20 +52,20 @@ Every acceptance item met, the quality gate green, state documents updated
 | # | Stage | Tranche | Depends on | Status |
 |---|---|---|---|---|
 | S0 | Repository foundation and quality gate | Core | — | done |
-| S1 | Domain types and configuration (`codepack-core`) | Core | S0 | done |
-| S2 | Scanner: walk, ignore, stack detection (`codepack-scanner`) | Core | S1 | done |
-| S3 | **Security** (`codepack-security`) | Core | S1 | done |
-| S4 | Diff and snapshots (`codepack-diff`) | Core | S1 | done |
-| S5 | SQLite storage (`codepack-storage`) | Core | S1 | done |
-| S6 | Bytes, tokens, budget (`codepack-tokens`) | Core | S1 | done |
-| S7 | Reports and analytics (`codepack-reports`) | Core | S2, S3, S4, S6 | done |
-| S8 | Archiving (`codepack-archive`) | Core | S1 | done |
-| S9 | Pipeline orchestrator (`codepack-engine`) | Core | S2–S8 | done |
+| S1 | Domain types and configuration (`homedeck-core`) | Core | S0 | done |
+| S2 | Scanner: walk, ignore, stack detection (`homedeck-scanner`) | Core | S1 | done |
+| S3 | **Security** (`homedeck-security`) | Core | S1 | done |
+| S4 | Diff and snapshots (`homedeck-diff`) | Core | S1 | done |
+| S5 | SQLite storage (`homedeck-storage`) | Core | S1 | done |
+| S6 | Bytes, tokens, budget (`homedeck-tokens`) | Core | S1 | done |
+| S7 | Reports and analytics (`homedeck-reports`) | Core | S2, S3, S4, S6 | done |
+| S8 | Archiving (`homedeck-archive`) | Core | S1 | done |
+| S9 | Pipeline orchestrator (`homedeck-engine`) | Core | S2–S8 | done |
 | S10 | CLI / headless | Interface | S9 | done |
 | S11 | Tauri shell and UI | Interface | S9 | done (frontend rewritten in React with a module system, 2026-11-28) |
-| S12 | Human-oriented results | Value | S7, S11 | done (partially — Q19, Q20 open) |
+| S12 | Human-oriented results | Value | S7, S11 | done — Q20 `path:line` anchors shipped 2026-11-29; Q19 closed as won't do |
 | S13 | Direct AI integration | Value | S10 or S11 | done — both forms reachable from both front ends; no complete live exchange with a provider yet (needs the owner's key) |
-| S14 | Packaging, signing, distribution | Release | S11 | **partial** — NSIS (per-user, consent page), `.deb`/`.rpm`/`.AppImage`, `SHA256SUMS.txt`, CLI + man page + completions in `.deb`/`.rpm`, GitHub Releases with SLSA provenance on `v*` tags; not done: code signing, notarisation, auto-update, macOS bundle |
+| S14 | Packaging, signing, distribution | Release | S11 | **partial** — NSIS (per-user, consent page), `.deb`/`.rpm`/`.AppImage`, `SHA256SUMS.txt`, CLI + man page + completions in `.deb`/`.rpm`, GitHub Releases with SLSA provenance on `v*` tags, macOS `.dmg` (2026-11-29), secret-gated Windows/macOS signing and GPG-signed checksums; not done: a certificate or signing key (owner), notarisation; no auto-update by decision (Q1) |
 
 **Tranches.** *Core* — a working engine without an interface. *Interface* — ways to use
 it. *Value* — capabilities beyond parity. *Release* — delivery to users.
@@ -97,7 +97,7 @@ matrix confirmed green on all three OSes (run #36, `d76d702`). Two rule modules 
 
 ---
 
-### S1 — Domain types and configuration (`codepack-core`)
+### S1 — Domain types and configuration (`homedeck-core`)
 
 **Goal.** A shared vocabulary for every other crate.
 
@@ -119,7 +119,7 @@ dependency avoided, decision 2026-07-22). Not included then: the legacy profiles
 
 ---
 
-### S2 — Scanner: walk, ignore, stack detection (`codepack-scanner`)
+### S2 — Scanner: walk, ignore, stack detection (`homedeck-scanner`)
 
 **Goal.** Decide **which files take part** in an export.
 
@@ -144,7 +144,7 @@ C/CMake, C/Meson, C/Autotools, C/Make, 2026-07-26) and root-relative ignore entr
 
 ---
 
-### S3 — Security (`codepack-security`) — the product's core value
+### S3 — Security (`homedeck-security`) — the product's core value
 
 **Goal.** Keep secrets from leaking.
 
@@ -173,7 +173,7 @@ six-encoding chain belongs to S9's text dump). "AWS secret by context" was added
 
 ---
 
-### S4 — Diff and snapshots (`codepack-diff`)
+### S4 — Diff and snapshots (`homedeck-diff`)
 
 **Goal.** Export only what changed.
 
@@ -196,7 +196,7 @@ The full I6 guarantee belongs to S9 — 2026-07-23.
 
 ---
 
-### S5 — SQLite storage (`codepack-storage`)
+### S5 — SQLite storage (`homedeck-storage`)
 
 **Goal.** Replace flat JSON with a real database (BLUEPRINT §D).
 
@@ -212,14 +212,14 @@ connection, embedded numbered migrations with an idempotent runner, `rusqlite` `
 `snapshot`/`snapshot_file` anywhere**, which structurally guarantees I6.
 `project.last_export_at` advances only for a successful run. Legacy import is opt-in;
 broken individual records are skipped with a warning, an unreadable file is an error.
-The crate depends on no other `codepack-*` crate. 22 tests including real-file WAL
+The crate depends on no other `homedeck-*` crate. 22 tests including real-file WAL
 concurrency (run #46, `f01721e`). Later fixes: two first-open races (IMMEDIATE migration
 transaction; WAL switch retried because it bypasses the busy handler), 2026-09-06 —
 2026-07-24.
 
 ---
 
-### S6 — Bytes, tokens, budget (`codepack-tokens`)
+### S6 — Bytes, tokens, budget (`homedeck-tokens`)
 
 **Goal.** Accurate size, in bytes and in tokens.
 
@@ -236,12 +236,12 @@ is the **real** legacy formula `max(1, round(B/3.5))` (the archive wins over BLU
 ceiling); `estimate_tokens_refined` beside it (I4); `ModelContextLimits` with the four
 legacy entries; `fit_to_budget` greedy by importance/tokens with a deterministic
 tie-break and an explicit exclusion reason. No `tiktoken-rs`. No dependency on any other
-`codepack-*` crate. 18 tests (run #48, `cab79df`). Done in one task with S7 by owner
+`homedeck-*` crate. 18 tests (run #48, `cab79df`). Done in one task with S7 by owner
 instruction — 2026-07-24.
 
 ---
 
-### S7 — Reports and analytics (`codepack-reports`)
+### S7 — Reports and analytics (`homedeck-reports`)
 
 **Goal.** Reproduce the ~30 insight reports and the AI packs.
 
@@ -264,7 +264,7 @@ Cancellation is checked between reports only (Q13, accepted). 139 tests (run #48
 
 ---
 
-### S8 — Archiving (`codepack-archive`)
+### S8 — Archiving (`homedeck-archive`)
 
 **Goal.** Build the final ZIP or set of parts.
 
@@ -285,7 +285,7 @@ modes preserved in ZIP (2026-09-06), RAR through RARLAB's tool (Q54) — 2026-07
 
 ---
 
-### S9 — Pipeline orchestrator (`codepack-engine`)
+### S9 — Pipeline orchestrator (`homedeck-engine`)
 
 **Goal.** Assemble the eight-step pipeline.
 
@@ -315,7 +315,7 @@ instruction — 2026-07-24.
 
 **Goal.** Use the core without a GUI — CI/CD and automation.
 
-**Scope.** Binary `codepack` (`clap`): `export`, `preview`, `scan`, `history`, `doctor`;
+**Scope.** Binary `homedeck` (`clap`): `export`, `preview`, `scan`, `history`, `doctor`;
 flags `--preset`, `--profile`, `--safe-mode`, `--diff`, `--budget`, `--out`, `--json`;
 exit codes 0 success, 1 error, 2 bad arguments, 3 critical secrets found.
 
@@ -328,10 +328,10 @@ export|import`, `ask`, `key` (2026-08-06 to 2026-09-12) and `onefile` (2026-11-2
 Published contracts with their own modules and tests: exit codes (a real failure always
 outranks "secrets found"; code 2 is explicit); `--json` with `schema_version` and a
 `command` discriminator, flattened payload, machine output on stdout only. Four
-configuration layers, narrowest wins: defaults → global settings → `.codepack.toml` (Q6) →
+configuration layers, narrowest wins: defaults → global settings → `.codepack.toml` (now `.homedeck.toml`, the old name still read; Q6) →
 flags, with a preset applied just before the flags.
 `scan` forces safe mode to `full` (it answers "are there secrets in my project", not "is
-my bundle clean"). `preview` writes nothing (`codepack_engine::plan_export`). `--budget`
+my bundle clean"). `preview` writes nothing (`homedeck_engine::plan_export`). `--budget`
 accepts `200k`/`1M` or a model name. Unknown presets and profiles are errors. `--out`
 inside the project is refused (I2). Since 2026-11-28 the default save location is the
 user's Desktop (Q56); before that the CLI defaulted to the project's parent directory. 26 end-to-end tests run
@@ -352,13 +352,13 @@ zoom; RU/EN without restart; no direct filesystem access from the UI.
 **Acceptance.** E2E smoke on three OSes (pick project → preview → export → open result);
 cancelling a long export from the UI works and leaves nothing behind.
 
-**Status.** `apps/desktop/src-tauri` (crate and binary `codepack-desktop`), a second
+**Status.** `apps/desktop/src-tauri` (crate and binary `homedeck-desktop`), a second
 entry point over the engine, beside the CLI. Commands and events typed by the frontend's
 `ui/src/api/types.ts`. Isolation is by **capabilities**: `capabilities/default.json`
 grants the webview no filesystem, shell or HTTP permission; the CSP admits no remote
 source. Exports run on a background thread with a run id registered before start, so
 cancellation works before the first step. `.codepack.toml` moved into
-`codepack-core::config::project` so both front ends read the same file. Bundle reports
+`homedeck-core::config::project` so both front ends read the same file. Bundle reports
 (dashboard, overview, …) are opened by extracting the bundle (path-traversal safe) next
 to the archive. 6 E2E tests cover both acceptance items (full wizard pass with real
 archive and history; cancellation leaves no staging and keeps the previous baseline).
@@ -376,7 +376,7 @@ Tray is deliberately minimal (no legacy "quick export" without preview) — 2026
   zustand** (replacing Svelte 5), with a **module system**: a module switcher in the top
   bar, each module a horizontal workspace of cards; module 1 "Pack" is the existing
   export product, module 2 "System" shows read-only lists of running processes and
-  occupied ports from the new crate `codepack-system` (Q57). Dark and light monochrome
+  occupied ports from the new crate `homedeck-system` (Q57). Dark and light monochrome
   themes whose palette shifts slightly per module; a vitest suite run by `cargo xtask
   gate`. The backend commands, events and the single typed client module are unchanged
   in role.
@@ -396,7 +396,7 @@ onboarding track; an interactive dashboard (filters, search, Mermaid); SVG/PNG d
 **Acceptance.** A person without code access understands from the report what the
 project is, how healthy it is and where the risks are.
 
-**Status.** Partial. `codepack-reports::humanize` synthesizes only from counters and
+**Status.** Partial. `homedeck-reports::humanize` synthesizes only from counters and
 already-computed structures — never raw finding text (I3) — and feeds both
 `PROJECT_OVERVIEW.html` (self-contained, `@media print` instead of a PDF library) and the
 dashboard's "Explain in plain words" section. `ONBOARDING_GUIDE.md` and
@@ -418,22 +418,22 @@ action**; API keys only in the OS store (`keyring`); fully switchable; private b
 reaches logs, history or the export.
 
 **Status.** Done 2026-09-12, in two forms (owner decision 2026-07-27):
-1. **Offline handoff** (`codepack-ai`, no network, no key): `codepack handoff <bundle>`
+1. **Offline handoff** (`homedeck-ai`, no network, no key): `homedeck handoff <bundle>`
    and a Result-page card write `AI_HANDOFF.md` and print the command for a local agent
    (Claude Code, Codex).
-2. **API path** (`codepack-ai-api`, the one crate allowed to reach the network):
-   Anthropic Messages API behind a vendor-neutral `AiProvider` trait; `codepack ask
+2. **API path** (`homedeck-ai-api`, the one crate allowed to reach the network):
+   Anthropic Messages API behind a vendor-neutral `AiProvider` trait; `homedeck ask
    <bundle>` (`--dry-run` shows the plan; the answer is appended to `AI_ANSWER.md`) and
-   `codepack key set|status|clear` (key from stdin only, never a flag; no `key show`);
+   `homedeck key set|status|clear` (key from stdin only, never a flag; no `key show`);
    a settings section and an ask card in the app. Three gates before a send:
    `ai_api_enabled` (off by default), a stored key, and no critical findings unless
    explicitly overridden (refusal exit code 3); `None` ("not scanned") is never shown as
    `Some(0)`. The check runs before the key is read.
 
-The `network isolation` gate step enforces I1: only `codepack-ai-api` may declare an HTTP
-client, and only `codepack-cli` and `codepack-desktop` may depend on it. A third surface,
-the **MCP server** (`codepack mcp`, stdio JSON-RPC, tools `codepack_preview`/`_scan`/
-`_explain`/`_export`), lives inside `codepack-cli` and uses no network (2026-08-06).
+The `network isolation` gate step enforces I1: only `homedeck-ai-api` may declare an HTTP
+client, and only `homedeck-cli` and `homedeck-desktop` may depend on it. A third surface,
+the **MCP server** (`homedeck mcp`, stdio JSON-RPC, tools `homedeck_preview`/`_scan`/
+`_explain`/`_export`), lives inside `homedeck-cli` and uses no network (2026-08-06).
 TLS: `rustls` with roots from the OS store via `rustls-native-certs` (2026-09-13; the
 earlier `native-tls-no-default` choice selected no provider, so every HTTPS request would
 have panicked). Not done: a complete live exchange with a provider (needs a real key);
@@ -455,8 +455,8 @@ warnings; checksums published.
 - **Windows NSIS** (2026-07-26): `cargo xtask package`, `installMode = currentUser` (no
   elevation), Programs-list metadata (publisher, category, homepage, descriptions).
   Since 2026-11-28 the installer shows a **consent page** the computer's owner must accept
-  before installation proceeds. `setup.exe` + `SETUP.txt` duplicated at the repository
-  root (Q44), guarded by the gate's `installer artifact` section.
+  before installation proceeds. Since 2026-11-29 no installer is kept in the repository
+  (Q44 reversed): `setup.exe`/`SETUP.txt` are untracked local output.
 - **Linux** (2026-09-06): `.deb`, `.rpm`, `.AppImage` with per-distribution dependencies;
   Unix modes preserved (setuid/setgid/sticky and group/world-write masked on extraction);
   database under `$XDG_DATA_HOME`. Since 2026-09-07 the `.deb`/`.rpm` carry the CLI, its
@@ -469,17 +469,22 @@ warnings; checksums published.
   binaries and installer, checksums published, code signing recommended.
 - **Icons** (2026-11-28): new light and dark brand variants under `assets/brand/`.
 
-Not done: code signing (needs the owner's certificate; SmartScreen warns about an unknown
-publisher), GPG-signed Linux packages (Q48), macOS bundle and notarisation, auto-update (Q1).
+- **macOS and signing** (2026-11-29): a `.dmg` leg in `release.yml` and a manual
+  `package-macos.yml` check; Windows Authenticode and macOS signing/notarisation steps run
+  only when their secrets exist; `SHA256SUMS.txt.asc` when the GPG secrets exist (Q48).
+
+Not done: a certificate and a signing key (the owner's to obtain; SmartScreen warns about
+an unknown publisher, an unsigned `.dmg` needs right-click → Open); no auto-update, by
+decision (Q1).
 
 **Out-of-stage additions recorded here** (owner decisions):
-- 2026-08-06: `codepack scan --history` (every distinct blob once, 500-commit and 8 MiB
+- 2026-08-06: `homedeck scan --history` (every distinct blob once, 500-commit and 8 MiB
   limits reported), stable redaction labels (`Config::redaction_labels`, `<REDACTED:s1>`,
-  numbered not hashed), `codepack init --hook` and a composite `action.yml`; `scan
+  numbered not hashed), `homedeck init --hook` and a composite `action.yml`; `scan
   --sarif` and `--fail-on <severity>` (Q25).
 - 2026-07-30: archive format is the user's choice (ZIP default, Q32); documents split into
   internal and external.
-- 2026-11-28: single-file export `codepack onefile` (Q55); RAR output through RARLAB's
+- 2026-11-28: single-file export `homedeck onefile` (Q55); RAR output through RARLAB's
   tool (Q54).
 
 ---
@@ -548,7 +553,7 @@ The Core tranche is complete only at full parity. Reference: `docs/__arch__/code
 A cross-cutting review of S0–S9 before S10. **Golden parity is now proven by execution**:
 the legacy runs headless in seconds and produces 58 artifacts; references are committed
 under `tests/golden/`, regenerated by `cargo xtask golden` (Python on the developer
-machine only), compared by `crates/codepack-engine/tests/golden.rs` on three fixtures.
+machine only), compared by `crates/homedeck-engine/tests/golden.rs` on three fixtures.
 The first run found seven real divergences (the export plan ignored safe mode; two
 `PlanSummary` fields missing; walk order differed from `os.walk`; `00_project_profile.json`
 missing; `detected_stack` lacked `package_managers`; two findings per line; redaction ate
@@ -560,7 +565,7 @@ real `base..target` diff, retention, model-limits file).
 
 - **Q16:** a key-name prefix is rejected when it contains a ≥16-character mixed-case
   alphanumeric run, so a secret containing `=`/`:` no longer leaks as a "key name".
-- **Q7:** text/binary classification moved into `codepack-core::classify` (sets unchanged,
+- **Q7:** text/binary classification moved into `homedeck-core::classify` (sets unchanged,
   133/84/15).
 - **Q15:** `aws-secret-access-key` signature bound to AWS's own field names, reporting only
   the value span; corpus precision stayed 1.000.
@@ -569,7 +574,7 @@ real `base..target` diff, retention, model-limits file).
 ## 10. Audit 2026-09-05
 
 **Status.** Closed: all 40 findings resolved on `fix/audit-2026-09-05`. I2 moved into
-`codepack_engine::run_export`; I7 closed in three more places (foreign git trees, archive
+`homedeck_engine::run_export`; I7 closed in three more places (foreign git trees, archive
 volume names, `copy_project` no longer follows symlinks); exact placeholder recognition;
 one extraction budget per archive set; the scan cache key includes the detector tables'
 fingerprint. Three rules became mechanisms: the `report redaction` gate step, the
@@ -582,7 +587,7 @@ Escalated to the owner: Q39–Q42. The audit text was deleted on 2026-09-08 as s
 logging and installer-duplicate requirements) resolved on
 `fix/audit-2026-09-07-remediation` in 55 commits. Highlights: progress narration redacted
 before sending (S-8); the activity log `LogSink`/`LogLine` with daily rotation and a
-separate `codepack-panics.log` (G-1); bundle-opening commands go through a
+separate `homedeck-panics.log` (G-1); bundle-opening commands go through a
 `ValidatedResultPath` type and a query that actually returns rows (S-1/S-2/T-1); the
 extracted-bundle cache moved to `data_dir()` with age/size sweeping (S-9); `init --hook`
 refuses a `core.hooksPath` outside the repository (S-11); the gate runs every section and
@@ -601,19 +606,40 @@ audit text was deleted on 2026-11-28 (Q52); the open items live in those questio
 Owner instruction 2026-11-28. Contents, each recorded in its stage above:
 
 - CI fix: the weekly `perf_smoke` test dropped its own output `TempDir` before checking it.
-- `codepack onefile` — single-file export (Q55, S10).
+- `homedeck onefile` — single-file export (Q55, S10).
 - Default save location is the user's Desktop (Q56).
 - RAR output through RARLAB's own `rar`/`Rar.exe` (Q54, S8).
 - The desktop module system and the React frontend; module 2 "System" over the new crate
-  `codepack-system` — the one owner-approved `unsafe` exception (Q53, Q57, S11).
+  `homedeck-system` — the one owner-approved `unsafe` exception (Q53, Q57, S11).
 - Installer consent page and antivirus hygiene; new light/dark icons (S14).
 - All documentation in English; the closed audit text removed (Q52).
 
 **Status.** Shipped 2026-11-29 as v2.2.0. Also in the release: an audit pass (no source
-file over 750 lines; shared `codepack_core::display`; one bundle classifier in the CLI),
+file over 750 lines; shared `homedeck_core::display`; one bundle classifier in the CLI),
 zip 9.9 and rusqlite 0.43 for the open RUSTSEC advisories, `cargo deny` fully green.
 Built by a lead plus five parallel agents in separate worktrees, each branch reviewed
 before merging. Full gate green; 1829 Rust tests and 123 frontend tests.
+
+---
+
+## 13. After 2.2.0: modules, process control, the rename (unreleased, 2026-11-29)
+
+Owner instructions 2026-11-29: implement the improvements proposed after 2.2.0, then
+resolve every open question as recommended, rename the product `homedeck`, widen test
+coverage, and hand the Windows build to the owner for a manual test before any release.
+
+**Status.** On `main` without a release (version still 2.2.0): process control in
+`homedeck-system` through `VerifiedTarget`, protected session processes, refusal when
+elevated, the suspended-process journal and Unix signal handling (Q62, Q63); the Disk,
+Environment and Autostart modules (`homedeck-disk`, `homedeck-environment`); single-file
+plan/tree/split/scope/clipboard and run comparison; readable `.7z`/`.rar` bundles;
+mid-file cancellation for packing and export (Q31); no link window in the copy (Q43);
+one history key for both front ends (Q65); `REVIEW_CHECKLIST.md` anchors (Q20); the
+licence `MIT OR Apache-2.0` (Q61); the rule budget (Q22); a real-window E2E suite over
+`tauri-driver` (`apps/desktop/e2e`, `e2e-linux.yml`); the product renamed `homedeck` with
+settings, history, logs, the journal and the stored API key migrated from `codepack`.
+Built by a lead (Claude Opus 5.5) and two senior subagents (Claude Sonnet 5.5), every
+branch reviewed before merging. Every open question closed (`open-questions.md`).
 
 ---
 
