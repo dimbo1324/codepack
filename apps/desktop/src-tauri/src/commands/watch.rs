@@ -95,6 +95,15 @@ impl Coalescer {
     fn start(
         emit: impl Fn(Vec<String>, bool) + Send + 'static,
     ) -> (Self, std::thread::JoinHandle<()>) {
+        Self::start_with_quiet(DEBOUNCE, emit)
+    }
+
+    /// [`Self::start`] with the quiet period given, so a test can use one wide enough
+    /// that a loaded machine cannot split a burst across it.
+    fn start_with_quiet(
+        quiet: Duration,
+        emit: impl Fn(Vec<String>, bool) + Send + 'static,
+    ) -> (Self, std::thread::JoinHandle<()>) {
         let state = Arc::new((Mutex::new(Pending::default()), Condvar::new()));
         let thread_state = Arc::clone(&state);
 
@@ -117,7 +126,7 @@ impl Coalescer {
                 loop {
                     let before = pending.paths.len();
                     let (next, timeout) = condvar
-                        .wait_timeout(pending, DEBOUNCE)
+                        .wait_timeout(pending, quiet)
                         .unwrap_or_else(|e| e.into_inner());
                     pending = next;
                     if pending.stopped {

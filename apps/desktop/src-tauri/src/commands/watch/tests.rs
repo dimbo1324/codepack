@@ -6,37 +6,54 @@ use super::*;
 // left the rest in a buffer nothing drained. There was no test, which is why the
 // defect survived — so these describe the behaviour rather than the implementation.
 
+/// Upper bound on waiting for a notification. Generous on purpose: it is only ever
+/// reached when something is genuinely broken, never as a stand-in for "long enough".
+const PATIENCE: Duration = Duration::from_secs(60);
+
+/// Quiet period for the tests that push several times and need them to be one burst. Far
+/// wider than `DEBOUNCE`: a test thread descheduled for longer than the quiet period
+/// between two pushes splits the burst, which is how this test failed under load.
+const WIDE_QUIET: Duration = Duration::from_secs(3);
+
+type Notification = (Vec<String>, bool);
+
+fn collecting(
+    quiet: Duration,
+) -> (
+    Coalescer,
+    std::thread::JoinHandle<()>,
+    std::sync::mpsc::Receiver<Notification>,
+) {
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let (coalescer, aggregator) = Coalescer::start_with_quiet(quiet, move |paths, truncated| {
+        let _ = sender.send((paths, truncated));
+    });
+    (coalescer, aggregator, receiver)
+}
+
 /// One burst of N changes must produce exactly one notification carrying all N.
 #[test]
 fn a_burst_produces_one_notification_carrying_every_path() {
-    let seen = Arc::new(Mutex::new(Vec::new()));
-    let recorder = Arc::clone(&seen);
-    let (coalescer, aggregator) = Coalescer::start(move |paths, truncated| {
-        recorder
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .push((paths, truncated));
-    });
+    let (coalescer, aggregator, received) = collecting(WIDE_QUIET);
 
-    // What an editor save looks like: several events in immediate succession. Pushed
-    // without sleeping between them on purpose — a sleep here would make the test
-    // assert that the machine scheduled two threads within the debounce window, which
-    // a loaded CI box does not promise. The gap between bursts is what
-    // `two_separated_bursts_are_two_notifications` covers, and it uses a margin
-    // several times the window.
+    // What an editor save looks like: several events in immediate succession, with no
+    // sleep between them. The quiet period is wide enough that the pushes cannot be
+    // separated by it; the gap between bursts is what
+    // `two_separated_bursts_are_two_notifications` covers.
     for index in 0..4 {
         coalescer.push([format!("/project/src/file{index}.rs")]);
     }
 
-    // Past the quiet period, with room for the thread to be scheduled.
-    std::thread::sleep(DEBOUNCE * 3);
+    let first = received
+        .recv_timeout(PATIENCE)
+        .expect("the burst was never notified");
     coalescer.stop();
     let _ = aggregator.join();
+    let extra: Vec<_> = received.try_iter().collect();
 
-    let seen = seen.lock().unwrap_or_else(|e| e.into_inner());
-    assert_eq!(seen.len(), 1, "one burst is one notification: {seen:?}");
-    assert_eq!(seen[0].0.len(), 4, "every path in the burst: {seen:?}");
-    assert!(!seen[0].1, "nothing was dropped");
+    assert_eq!(first.0.len(), 4, "every path in the burst: {first:?}");
+    assert!(!first.1, "nothing was dropped");
+    assert!(extra.is_empty(), "one burst is one notification: {extra:?}");
 }
 
 /// The defect itself: the *last* change of a burst must arrive even when nothing
@@ -44,26 +61,20 @@ fn a_burst_produces_one_notification_carrying_every_path() {
 /// might never come.
 #[test]
 fn the_final_change_of_a_burst_is_not_left_behind() {
-    let seen = Arc::new(Mutex::new(Vec::new()));
-    let recorder = Arc::clone(&seen);
-    let (coalescer, aggregator) = Coalescer::start(move |paths, _| {
-        recorder
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .extend(paths);
-    });
+    let (coalescer, aggregator, received) = collecting(WIDE_QUIET);
 
     coalescer.push(["/project/first.rs".to_string()]);
     coalescer.push(["/project/last.rs".to_string()]);
 
-    std::thread::sleep(DEBOUNCE * 3);
+    let (paths, _) = received
+        .recv_timeout(PATIENCE)
+        .expect("the burst was never notified");
     coalescer.stop();
     let _ = aggregator.join();
 
-    let seen = seen.lock().unwrap_or_else(|e| e.into_inner());
     assert!(
-        seen.iter().any(|path| path.ends_with("last.rs")),
-        "the last change of a burst never reached the UI: {seen:?}"
+        paths.iter().any(|path| path.ends_with("last.rs")),
+        "the last change of a burst never reached the UI: {paths:?}"
     );
 }
 
@@ -71,50 +82,42 @@ fn the_final_change_of_a_burst_is_not_left_behind() {
 /// — otherwise the debounce would swallow a genuinely separate edit.
 #[test]
 fn two_separated_bursts_are_two_notifications() {
-    let seen = Arc::new(Mutex::new(Vec::new()));
-    let recorder = Arc::clone(&seen);
-    let (coalescer, aggregator) = Coalescer::start(move |paths, _| {
-        recorder
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .push(paths);
-    });
+    let (coalescer, aggregator, received) = collecting(DEBOUNCE);
 
     coalescer.push(["/project/a.rs".to_string()]);
-    std::thread::sleep(DEBOUNCE * 3);
+    // Waited for, not slept past: the second push then cannot land inside the first
+    // one's quiet period however the machine is scheduled.
+    let first = received
+        .recv_timeout(PATIENCE)
+        .expect("the first burst was never notified");
     coalescer.push(["/project/b.rs".to_string()]);
-    std::thread::sleep(DEBOUNCE * 3);
+    let second = received
+        .recv_timeout(PATIENCE)
+        .expect("the second burst was never notified");
 
     coalescer.stop();
     let _ = aggregator.join();
 
-    let seen = seen.lock().unwrap_or_else(|e| e.into_inner());
-    assert_eq!(seen.len(), 2, "{seen:?}");
+    assert_eq!(first.0, ["/project/a.rs"]);
+    assert_eq!(second.0, ["/project/b.rs"]);
 }
 
 /// A checkout of a large branch must not grow the buffer without limit; past the cap
 /// the notification says so rather than showing a partial list as if it were whole.
 #[test]
 fn an_enormous_burst_is_capped_and_says_that_it_was() {
-    let seen = Arc::new(Mutex::new(Vec::new()));
-    let recorder = Arc::clone(&seen);
-    let (coalescer, aggregator) = Coalescer::start(move |paths, truncated| {
-        recorder
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .push((paths.len(), truncated));
-    });
+    let (coalescer, aggregator, received) = collecting(DEBOUNCE);
 
     coalescer.push((0..MAX_PENDING_PATHS + 500).map(|index| format!("/project/f{index}")));
 
-    std::thread::sleep(DEBOUNCE * 3);
+    let (paths, truncated) = received
+        .recv_timeout(PATIENCE)
+        .expect("the burst was never notified");
     coalescer.stop();
     let _ = aggregator.join();
 
-    let seen = seen.lock().unwrap_or_else(|e| e.into_inner());
-    assert_eq!(seen.len(), 1);
-    assert_eq!(seen[0].0, MAX_PENDING_PATHS);
-    assert!(seen[0].1, "the truncation must be reported, not hidden");
+    assert_eq!(paths.len(), MAX_PENDING_PATHS);
+    assert!(truncated, "the truncation must be reported, not hidden");
 }
 
 /// Stopping ends the aggregator thread. `ActiveWatch::drop` relies on this: a thread
