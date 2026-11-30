@@ -5,7 +5,10 @@ import { helpPackRu } from "./helpPack";
 import { helpModulesRu } from "./helpModules";
 import { helpSettingsRu } from "./helpSettings";
 import { helpSlidesRu } from "./helpSlides";
+import { helpInventoryRu } from "./helpInventory";
 import { inspectRu } from "./inspect";
+import { inventoryRu } from "./inventory";
+import { inventorySectionsRu } from "./inventorySections";
 import { systemActionsRu } from "./systemActions";
 import { packExportRu } from "./packExport";
 import { packReasonsRu } from "./packReasons";
@@ -31,6 +34,9 @@ export const RU_PARTS = [
   helpSlidesRu,
   helpSettingsRu,
   helpModulesRu,
+  inventoryRu,
+  inventorySectionsRu,
+  helpInventoryRu,
 ] as const;
 
 export const ru: Record<TranslationKey, string> = {
@@ -49,4 +55,7 @@ export const ru: Record<TranslationKey, string> = {
   ...helpSlidesRu,
   ...helpSettingsRu,
   ...helpModulesRu,
+  ...inventoryRu,
+  ...inventorySectionsRu,
+  ...helpInventoryRu,
 };

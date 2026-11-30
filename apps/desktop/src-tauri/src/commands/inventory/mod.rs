@@ -59,9 +59,29 @@ pub fn start_inventory<R: Runtime>(
             let _ = progress_app.emit(PROGRESS_EVENT, event);
         },
         move |event| {
+            let folder = folder_to_reveal(&event);
             let _ = app.emit(FINISHED_EVENT, event);
+            if let Some(folder) = folder {
+                let config = homedeck_core::AppPaths::resolve()
+                    .map(|paths| homedeck_core::config::load(&paths))
+                    .unwrap_or_default();
+                super::reveal::after_save(&folder, &config);
+            }
         },
     ))
+}
+
+/// The folder a finished run wrote and the user should be shown: only a run that ended
+/// successfully and was not cancelled. A failed run produced no report, and a cancelled
+/// one is a partial folder the user did not ask to see.
+pub fn folder_to_reveal(event: &InventoryFinishedEvent) -> Option<std::path::PathBuf> {
+    if !event.ok || event.cancelled {
+        return None;
+    }
+    event
+        .result
+        .as_ref()
+        .map(|report| std::path::PathBuf::from(&report.folder))
 }
 
 /// Asks a running inventory to stop. An unknown id is not an error: the run may have

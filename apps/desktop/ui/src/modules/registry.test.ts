@@ -13,6 +13,7 @@ describe("module registry", () => {
       "disk",
       "environment",
       "autostart",
+      "inventory",
       "guide",
     ]);
     expect(MODULES.at(-1)?.id).toBe("guide");
@@ -32,6 +33,7 @@ describe("module registry", () => {
       ["volumes", "scan", "largest", "reclaim"],
       ["tools", "variables", "path"],
       ["entries"],
+      ["start", "questions", "progress", "result"],
       ["guide"],
     ]);
   });

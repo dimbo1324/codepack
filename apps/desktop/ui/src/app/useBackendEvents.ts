@@ -6,6 +6,8 @@ import {
   onDiskProgress,
   onExportFinished,
   onExportProgress,
+  onInventoryFinished,
+  onInventoryProgress,
   onSanitizeFinished,
   onSingleFileFinished,
   onSingleFileProgress,
@@ -19,6 +21,7 @@ import { formatWatchSummary } from "@/lib/watchSummary";
 import { MODULES } from "@/modules/registry";
 import { resolveActive } from "@/modules/resolve";
 import { receiveDiskFinished, receiveDiskProgress } from "@/store/disk";
+import { receiveInventoryFinished, receiveInventoryProgress } from "@/store/inventory";
 import { receiveAiFinished } from "@/store/pack/aiRun";
 import { receiveArchiveFinished, receiveArchiveProgress } from "@/store/pack/archiveRun";
 import { openProjectAt, useSession } from "@/store/pack/session";
@@ -66,6 +69,8 @@ export function subscribeBackendEvents(): () => void {
   keep(onAiFinished(receiveAiFinished));
   keep(onDiskProgress(receiveDiskProgress));
   keep(onDiskFinished(receiveDiskFinished));
+  keep(onInventoryProgress(receiveInventoryProgress));
+  keep(onInventoryFinished(receiveInventoryFinished));
   keep(onWatchChanged((event) => onWatch(event.changed_paths, event.truncated)));
   keep(
     onWatchDegraded((event) =>

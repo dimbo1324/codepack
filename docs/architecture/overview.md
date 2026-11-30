@@ -115,7 +115,14 @@ module is a horizontal workspace of cards:
   re-reads the entry, matches its fingerprint and refuses when homedeck is elevated —
   Windows through `StartupApproved`, Linux through a `Hidden=true` override in the user's
   `autostart` directory, macOS through `launchctl disable`/`enable`). The modules other
-  than Pack load their slides on first use. `Alt`+`1`…`5` switch modules.
+  than Pack load their slides on first use. `Alt`+`1`…`7` switch modules.
+- **Module 6 "Inventory"** — the screen over `homedeck-inventory`, before the Guide: Start
+  (destination, section groups, a notice when not elevated), Questions, Progress and
+  Result. The plan's questions are asked one at a time; each waits its own timeout (one
+  minute) in `store/inventory.ts` and then takes its default answer, which is yes; a no
+  to the administrator question ends the flow before anything runs. A run that finishes
+  without being cancelled opens its folder through `commands::reveal::after_save`
+  (decided by `folder_to_reveal`). Section titles are localized in the UI by section id.
 
 Dark and light monochrome themes, the palette shifting slightly per module. The window
 fits the monitor it opens on and derives an interface scale from the work area until the

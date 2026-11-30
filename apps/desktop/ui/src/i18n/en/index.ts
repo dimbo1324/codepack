@@ -6,7 +6,10 @@ import { helpPackEn } from "./helpPack";
 import { helpModulesEn } from "./helpModules";
 import { helpSettingsEn } from "./helpSettings";
 import { helpSlidesEn } from "./helpSlides";
+import { helpInventoryEn } from "./helpInventory";
 import { inspectEn } from "./inspect";
+import { inventoryEn } from "./inventory";
+import { inventorySectionsEn } from "./inventorySections";
 import { systemActionsEn } from "./systemActions";
 import { packExportEn } from "./packExport";
 import { packReasonsEn } from "./packReasons";
@@ -32,6 +35,9 @@ export const EN_PARTS = [
   helpSlidesEn,
   helpSettingsEn,
   helpModulesEn,
+  inventoryEn,
+  inventorySectionsEn,
+  helpInventoryEn,
 ] as const;
 
 export const en = {
@@ -50,6 +56,9 @@ export const en = {
   ...helpSlidesEn,
   ...helpSettingsEn,
   ...helpModulesEn,
+  ...inventoryEn,
+  ...inventorySectionsEn,
+  ...helpInventoryEn,
 } as const;
 
 export type TranslationKey = keyof typeof en;

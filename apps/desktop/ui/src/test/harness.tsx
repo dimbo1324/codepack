@@ -7,6 +7,7 @@ import { CONSENT_VERSION } from "@/lib/consent";
 import { resetAutostart } from "@/store/autostart";
 import { resetDisk } from "@/store/disk";
 import { resetEnvironment } from "@/store/environment";
+import { resetInventory } from "@/store/inventory";
 import { resetAiRun } from "@/store/pack/aiRun";
 import { resetArchiveRun } from "@/store/pack/archiveRun";
 import { resetSession } from "@/store/pack/session";
@@ -32,6 +33,7 @@ export function resetStores(preferences: Partial<Preferences> = {}): void {
   resetDisk();
   resetEnvironment();
   resetAutostart();
+  resetInventory();
   usePreferences.setState({
     ...DEFAULT_PREFERENCES,
     slideByModule: {},

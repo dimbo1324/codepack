@@ -142,3 +142,25 @@ fn the_plan_command_lists_sections_and_the_secrets_question() {
     assert!(!plan.sections.is_empty());
     assert!(plan.questions.iter().any(|q| q.id == "include_secrets"));
 }
+
+#[test]
+fn only_a_successful_uncancelled_run_has_a_folder_to_show() {
+    let (_guard, destination) = temp_destination();
+    let cancel = CancellationToken::new();
+    let finished = finish_of("run-1", &cancel, || {
+        homedeck_inventory::run(
+            &options_for(destination, &["path_entries"]),
+            &CancellationToken::new(),
+            &|_| {},
+        )
+    });
+    let folder = folder_to_reveal(&finished).expect("a folder");
+    assert!(folder.join("report.json").is_file());
+
+    let mut cancelled = finished.clone();
+    cancelled.cancelled = true;
+    assert_eq!(folder_to_reveal(&cancelled), None);
+
+    let failed = finish_of("run-2", &cancel, || panic!("a bug"));
+    assert_eq!(folder_to_reveal(&failed), None);
+}
