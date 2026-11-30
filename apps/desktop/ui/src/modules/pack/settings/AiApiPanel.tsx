@@ -7,7 +7,7 @@ import { setAiStatus } from "@/store/pack/aiRun";
 import { updateConfig } from "@/store/pack/session";
 import { pushToast, reportError } from "@/store/toasts";
 import { Switch } from "@/ui/controls";
-import { Field, Panel } from "@/ui/layout";
+import { Callout, Field, Panel } from "@/ui/layout";
 
 /** The key is the one value on this slide that is not part of `Config`: settings are a
  * file people share, so the key goes to the OS credential store and never comes back. */
@@ -66,6 +66,7 @@ export function AiApiPanel({ config }: { config: Config }) {
         checked={config.ai_api_enabled}
         onChange={(checked) => updateConfig({ ai_api_enabled: checked })}
       />
+      <Callout tone="warning">{t("settings.ai.warning")}</Callout>
       {status && (
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("settings.ai.model")} help="settings.aiModel" htmlFor="ai-model">

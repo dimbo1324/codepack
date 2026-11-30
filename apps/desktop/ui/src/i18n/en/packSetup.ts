@@ -35,6 +35,7 @@ export const packSetupEn = {
   "settings.ai.key.placeholder": "Paste the key",
   "settings.ai.key.save": "Save the key",
   "settings.ai.key.clear": "Remove it",
+  "settings.ai.warning": "Sending a bundle leaves this computer.",
   "settings.ai.question": "Default question",
   "settings.ai.statusFailed": "Could not read the integration's status",
   "settings.ai.keyStored": "The key is in the credential store",

@@ -38,6 +38,7 @@ export const packSetupRu: Record<keyof typeof packSetupEn, string> = {
   "settings.ai.key.placeholder": "Вставьте ключ",
   "settings.ai.key.save": "Сохранить ключ",
   "settings.ai.key.clear": "Удалить",
+  "settings.ai.warning": "Отправка бандла покидает этот компьютер.",
   "settings.ai.question": "Вопрос по умолчанию",
   "settings.ai.statusFailed": "Не удалось получить состояние интеграции",
   "settings.ai.keyStored": "Ключ в хранилище учётных данных",

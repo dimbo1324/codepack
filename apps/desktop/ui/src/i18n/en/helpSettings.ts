@@ -72,7 +72,7 @@ export const helpSettingsEn = {
 
   "help.settings.aiPanel.short": "Off by default. The only part of homedeck that uses the network.",
   "help.settings.aiPanel.body":
-    "Here you can let homedeck send a finished bundle to an AI provider and show you the answer. Nothing is sent unless you turn this on, store a key and press Send.\n\nA bundle sent to a provider leaves this computer and falls under the provider's terms. homedeck refuses to send one that carries critical security findings.",
+    "Here you can let homedeck send a finished bundle to an AI provider and show you the answer. Nothing is sent unless you turn this on, store a key and press Send.\n\nA bundle sent to a provider leaves this computer and falls under the provider's terms. homedeck refuses to send one that carries critical security findings unless you explicitly override that after checking each one.",
 
   "help.settings.aiEnabled.short": "While this is off, the application cannot reach the network.",
   "help.settings.aiEnabled.body":
