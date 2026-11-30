@@ -120,9 +120,56 @@ pub(super) fn shell_environment(ctx: &mut Ctx<'_>) -> SectionResult {
     Ok(())
 }
 
-/// Copies `path` into `backup/<category>` when it exists.
+/// Copies `path` into `backup/<category>` when it exists, through the credential check:
+/// a file that holds credentials goes to `SECRETS/` or nowhere.
 pub(super) fn copy_if_present(ctx: &mut Ctx<'_>, category: &str, path: &Path) {
-    if path.is_file() {
-        ctx.copy_file_to(category, path, None);
+    if let Some(name) = path.file_name().map(|n| n.to_string_lossy().into_owned())
+        && path.is_file()
+    {
+        ctx.copy_config(category, path, &name);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::*;
+    use crate::ctx::Env;
+    use crate::ctx::tests::Fixture;
+    use crate::os::Os;
+
+    #[test]
+    fn a_system_file_with_a_credential_is_not_copied_into_the_readable_backup() {
+        let fixture = Fixture::new(false);
+        let env = Env {
+            os: Os::current(),
+            elevated: false,
+            runner: &crate::exec::SystemRunner,
+            layout: &fixture.layout,
+            options: &fixture.options,
+        };
+        let mut ctx = Ctx::new(&env, &fixture.cancel, Duration::from_secs(20));
+        let leaky = fixture.dir.path().join("sources.list");
+        fs::write(
+            &leaky,
+            "deb https://bob:pw-0007-secret@repo.example/ stable main\n",
+        )
+        .unwrap();
+        let plain = fixture.dir.path().join("exports");
+        fs::write(&plain, "/srv 10.0.0.0/24(ro)\n").unwrap();
+
+        copy_if_present(&mut ctx, "packages", &leaky);
+        copy_if_present(&mut ctx, "packages", &plain);
+
+        assert!(
+            !fixture
+                .layout
+                .backup("packages")
+                .join("sources.list")
+                .exists()
+        );
+        assert!(fixture.layout.backup("packages").join("exports").is_file());
+        assert!(!ctx.harvest().text.contains("pw-0007-secret"));
     }
 }

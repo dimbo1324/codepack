@@ -103,7 +103,7 @@ fn vpn(ctx: &mut Ctx<'_>) -> SectionResult {
             .join("Connections")
             .join("Pbk")
             .join("rasphone.pbk");
-        ctx.copy_file_to("vpn", &file, Some("rasphone_user.pbk"));
+        ctx.copy_config("vpn", &file, "rasphone_user.pbk");
     }
     if let Some(data) = env_path("ProgramData") {
         let file = data
@@ -112,7 +112,7 @@ fn vpn(ctx: &mut Ctx<'_>) -> SectionResult {
             .join("Connections")
             .join("Pbk")
             .join("rasphone.pbk");
-        ctx.copy_file_to("vpn", &file, Some("rasphone_allusers.pbk"));
+        ctx.copy_config("vpn", &file, "rasphone_allusers.pbk");
     }
     ctx.note("restore by putting the file back in the same folder");
     Ok(())
