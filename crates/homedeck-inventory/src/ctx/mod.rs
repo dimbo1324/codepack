@@ -337,6 +337,19 @@ impl<'a> Ctx<'a> {
         wrote
     }
 
+    /// Takes in the file a command was asked to write. A command that exited cleanly
+    /// without writing it did not do its job: the section records that as a problem, so it
+    /// cannot end as plain `ok`.
+    pub(crate) fn expect_file(&mut self, file: &Path, what: &str) -> bool {
+        if file.is_file() {
+            self.adopt(file);
+            true
+        } else {
+            self.fail_step(&format!("{what}: the expected file was not created"));
+            false
+        }
+    }
+
     /// Takes in a file or folder an external tool wrote, so the report lists it.
     pub(crate) fn adopt(&mut self, path: &Path) {
         let Ok(metadata) = fs::symlink_metadata(path) else {

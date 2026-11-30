@@ -167,9 +167,9 @@ fn firewall(ctx: &mut Ctx<'_>) -> SectionResult {
             "netsh",
             &["advfirewall", "export", &file.display().to_string()],
         ));
-        ctx.adopt(&file);
+        let made = ctx.expect_file(&file, "firewall export");
         ctx.heading("Full export");
-        ctx.line(if output.usable() && file.is_file() {
+        ctx.line(if output.usable() && made {
             "saved: firewall.wfw (restore with: netsh advfirewall import <file>)"
         } else {
             "could not be created (administrator rights are needed)"

@@ -226,6 +226,23 @@ fn a_data_file_loses_url_credentials_before_it_reaches_disk_or_the_combined_repo
     assert!(written.contains("@git.example/x.git") && written.contains("plain==1.0"));
 }
 
+#[test]
+fn a_missing_expected_file_is_a_problem_and_a_present_one_is_adopted() {
+    let fixture = Fixture::new(false);
+    let env = fixture.env();
+    let mut ctx = ctx_of(&fixture, &env);
+    let present = fixture.dir.path().join("report.html");
+    fs::write(&present, "x").unwrap();
+
+    assert!(ctx.expect_file(&present, "report"));
+    assert!(!ctx.expect_file(&fixture.dir.path().join("absent.html"), "energy report"));
+
+    let harvest = ctx.harvest();
+    assert_eq!(harvest.artifacts, vec![present]);
+    assert_eq!(harvest.problems.len(), 1);
+    assert!(harvest.problems[0].starts_with("energy report"));
+}
+
 /// Remembers where each command was asked to run.
 pub(crate) struct RecordingRunner {
     pub seen: std::sync::Mutex<Vec<Option<std::path::PathBuf>>>,

@@ -143,7 +143,7 @@ fn desktop_settings(ctx: &mut Ctx<'_>) -> SectionResult {
                 "/y",
             ],
         ));
-        ctx.adopt(&file);
+        ctx.expect_file(&file, "taskbar registry export");
     }
     if let Some(local) = &local {
         let state = local
@@ -262,6 +262,7 @@ fn export_key(ctx: &mut Ctx<'_>, key: &str, file: &std::path::Path) {
         ctx.line(&format!("{key}: {} KB", size / 1024));
     } else {
         ctx.line(&format!("{key}: not exported"));
+        ctx.fail_step(&format!("registry export of {key}: no file was created"));
     }
 }
 

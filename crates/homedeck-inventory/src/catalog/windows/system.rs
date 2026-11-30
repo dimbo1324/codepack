@@ -179,8 +179,7 @@ fn power_plans(ctx: &mut Ctx<'_>) -> SectionResult {
                 "powercfg",
                 &["/export", &file.display().to_string(), guid],
             ));
-            if file.is_file() {
-                ctx.adopt(&file);
+            if ctx.expect_file(&file, &format!("power plan {guid}")) {
                 exported += 1;
             }
         }
@@ -212,8 +211,8 @@ fn battery(ctx: &mut Ctx<'_>) -> SectionResult {
             "powercfg",
             &["/batteryreport", "/output", &file.display().to_string()],
         ));
-        ctx.adopt(&file);
-        ctx.line(if file.is_file() {
+        let made = ctx.expect_file(&file, "battery report");
+        ctx.line(if made {
             "battery report saved: diagnostics/battery-report.html"
         } else {
             "the battery report could not be created"
@@ -228,8 +227,8 @@ fn energy_reports(ctx: &mut Ctx<'_>) -> SectionResult {
             "powercfg",
             &["/sleepstudy", "/output", &file.display().to_string()],
         ));
-        ctx.adopt(&file);
-        ctx.line(if file.is_file() {
+        let made = ctx.expect_file(&file, "sleep study");
+        ctx.line(if made {
             "sleep study saved (only meaningful with Modern Standby)"
         } else {
             "the sleep study could not be created"
@@ -248,8 +247,8 @@ fn energy_reports(ctx: &mut Ctx<'_>) -> SectionResult {
                 "30",
             ],
         ));
-        ctx.adopt(&file);
-        ctx.line(if file.is_file() {
+        let made = ctx.expect_file(&file, "energy report");
+        ctx.line(if made {
             "energy report saved: diagnostics/energy-report.html"
         } else {
             "the energy report could not be created (administrator rights are needed)"
@@ -327,8 +326,8 @@ fn group_policy(ctx: &mut Ctx<'_>) -> SectionResult {
             "gpresult",
             &["/h", &file.display().to_string(), "/f"],
         ));
-        ctx.adopt(&file);
-        ctx.line(if file.is_file() {
+        let made = ctx.expect_file(&file, "group policy report");
+        ctx.line(if made {
             "group policy report saved: diagnostics/gpresult.html"
         } else {
             "the group policy report could not be created"
