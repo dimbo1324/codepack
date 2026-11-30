@@ -535,6 +535,99 @@ mod tests {
             stats.files_copied
         );
     }
+
+    #[test]
+    fn a_file_that_vanished_after_planning_is_one_error_and_the_rest_still_copy() {
+        let source = tempfile::tempdir().unwrap();
+        fs::write(source.path().join("a.py"), "a").unwrap();
+        fs::write(source.path().join("b.py"), "b").unwrap();
+        let plan = plan_for(source.path());
+        fs::remove_file(source.path().join("a.py")).unwrap();
+        let dest = tempfile::tempdir().unwrap();
+        let messages = Mutex::new(Vec::new());
+        let log = |level: LogLevel, message: &str| {
+            messages.lock().unwrap().push((level, message.to_string()));
+        };
+
+        let stats = copy_project(
+            &plan,
+            None,
+            "full",
+            source.path(),
+            &dest.path().join("project"),
+            &CancellationToken::new(),
+            &log,
+        )
+        .unwrap();
+
+        assert_eq!(stats.errors, 1);
+        assert_eq!(stats.files_copied, 1);
+        assert!(dest.path().join("project/b.py").is_file());
+        assert!(!dest.path().join("project/a.py").exists());
+        let messages = messages.lock().unwrap();
+        assert!(
+            messages
+                .iter()
+                .any(|(level, text)| *level == LogLevel::Error && text.contains("a.py")),
+            "{messages:?}"
+        );
+    }
+
+    #[test]
+    fn a_destination_directory_that_cannot_be_created_costs_only_its_own_files() {
+        let source = tempfile::tempdir().unwrap();
+        fs::create_dir_all(source.path().join("blocked")).unwrap();
+        fs::write(source.path().join("blocked/x.py"), "x").unwrap();
+        fs::write(source.path().join("ok.py"), "ok").unwrap();
+        let plan = plan_for(source.path());
+        let dest = tempfile::tempdir().unwrap();
+        let project_dir = dest.path().join("project");
+        fs::create_dir_all(&project_dir).unwrap();
+        fs::write(
+            project_dir.join("blocked"),
+            "a file where a folder is needed",
+        )
+        .unwrap();
+
+        let stats = copy_project(
+            &plan,
+            None,
+            "full",
+            source.path(),
+            &project_dir,
+            &CancellationToken::new(),
+            &no_log,
+        )
+        .unwrap();
+
+        assert_eq!(stats.errors, 1);
+        assert_eq!(stats.files_copied, 1);
+        assert!(project_dir.join("ok.py").is_file());
+    }
+
+    #[test]
+    fn a_token_cancelled_before_the_loop_copies_nothing() {
+        let source = tempfile::tempdir().unwrap();
+        fs::write(source.path().join("a.py"), "a").unwrap();
+        let plan = plan_for(source.path());
+        let dest = tempfile::tempdir().unwrap();
+        let cancel = CancellationToken::new();
+        cancel.cancel();
+
+        let stats = copy_project(
+            &plan,
+            None,
+            "full",
+            source.path(),
+            &dest.path().join("project"),
+            &cancel,
+            &no_log,
+        )
+        .unwrap();
+
+        assert_eq!(stats.files_copied, 0);
+        assert_eq!(stats.errors, 0);
+    }
 }
 
 #[cfg(test)]

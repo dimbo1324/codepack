@@ -84,6 +84,15 @@ mod tests {
     }
 
     #[test]
+    fn a_short_file_yields_a_short_sample_and_a_missing_one_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("small.txt");
+        fs::write(&path, b"abc").unwrap();
+        assert_eq!(peek_sample(&path).unwrap(), b"abc");
+        assert!(peek_sample(&dir.path().join("absent.txt")).is_err());
+    }
+
+    #[test]
     fn the_sample_is_bounded() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("big.bin");
