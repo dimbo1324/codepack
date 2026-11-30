@@ -35,12 +35,12 @@ export function Panel({
         <header className="panel-head">
           <div className="min-w-0">
             {title && (
-              <h3 className="flex items-center gap-1.5 text-[length:var(--text-md)] font-semibold">
-                {title}
+              <div className="flex items-center gap-1.5">
+                <h3 className="text-[length:var(--text-md)] font-semibold">{title}</h3>
                 {help && (
                   <HelpHint topic={help} about={typeof title === "string" ? title : undefined} />
                 )}
-              </h3>
+              </div>
             )}
             {subtitle && (
               <p className="mt-0.5 text-[length:var(--text-xs)] text-fg-3">{subtitle}</p>
