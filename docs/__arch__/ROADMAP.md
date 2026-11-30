@@ -641,6 +641,18 @@ settings, history, logs, the journal and the stored API key migrated from `codep
 Built by a lead (Claude Opus 5.5) and two senior subagents (Claude Sonnet 5.5), every
 branch reviewed before merging. Every open question closed (`open-questions.md`).
 
+After the owner's manual test of the Windows build (2026-11-29/30), on the same branch: the
+window closes to the tray; a new install replaces the old one and removes an old codepack;
+paths without `\\?\`; reversible per-user autostart switching; the system inventory
+(`homedeck-inventory`, `homedeck inventory`, the Inventory module) with secrets only in
+`SECRETS/`; "open the folder after saving"; help hints and a bilingual Guide module with
+the main screens decluttered; no English in the Russian interface (coded errors, units);
+consent version 3; one dark logo; the legacy archive moved to git history; up to five
+senior subagents. Test coverage widened in every crate (domain crates 92–99% regions);
+two rounds of code review fixed a link lost in migration, a redaction leak introduced by
+an idempotence fix, credential-bearing configs reaching the readable inventory backup,
+git trusting foreign repositories, and garbled Cyrillic from Windows console tools.
+
 ---
 
 *Update §1 and the `**Status.**` lines as work completes. When the plan and the code
