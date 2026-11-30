@@ -4,15 +4,17 @@
 > system changes: a new crate, a new layer, a new operational job. The engineering history
 > is in the git log.
 
-**Last revised:** 2026-11-29 · **Version:** 2.2.0, with unreleased changes
+**Last revised:** 2026-11-30 · **Version:** 2.2.0, with unreleased changes
 (the product was named codepack until 2026-11-29; see the changelog)
 **Platforms:** Windows 10/11, macOS and Linux — the quality gate runs on all three.
 `cargo xtask package` produces an NSIS installer on Windows, `.deb`/`.rpm`/`.AppImage` on
-Linux and a `.dmg` on macOS, each with a `SHA256SUMS.txt`. Linux packages are installed
-and run in clean `ubuntu:24.04`, `debian:12` and `fedora:41` containers before they ship.
-The macOS leg of the release workflow has never run, so the `.dmg` is untried on a real
-Mac. Nothing is code-signed yet; the release workflow signs the Windows and macOS files
-only when the signing secrets exist. The repository holds no installer binary.
+Linux and a `.dmg` on macOS, each with a `SHA256SUMS.txt`. Linux packages are built on
+`ubuntu-22.04`, checked for a glibc no newer than Debian 12's, and installed and run in
+clean `ubuntu:24.04`, `debian:12` and `fedora:41` containers before they ship. A macOS
+packaging workflow builds and inspects an unsigned `.dmg`, which is still untried on a
+real Mac. Nothing is code-signed yet; the release workflow signs the Windows and macOS
+files only when the signing secrets exist, and signs each checksum file with GPG when
+its key and passphrase exist. The repository holds no installer binary.
 
 ## The shape of the system
 
@@ -64,7 +66,7 @@ about Tauri or the frontend (invariant I8), so the core builds and tests headles
 
 **`homedeck-cli`** — the `homedeck` binary: `export`, `preview`, `scan`, `verify`,
 `explain`, `onefile` (`--tree`, `--split-tokens`, `--changed`, `--include`, `--exclude`, `--dry-run`), `sanitize`, `handoff`, `ask`, `key set|status|clear`, `init --hook`,
-`settings export|import`, `history` (`--compare BASE TARGET`), `doctor`, `completions`, and `mcp`. Published
+`settings export|import`, `history` (`--compare BASE TARGET`), `inventory` (`--out`, `--no-secrets`, `--yes`, `--sections`; two questions that wait 60 s and default to yes, progress on stderr, no file manager opened), `doctor`, `completions`, and `mcp`. Published
 contracts, each in its own module with its own tests:
 
 - **Exit codes** `0` success, `1` error, `2` bad arguments, `3` critical secrets found. A
@@ -115,7 +117,7 @@ module is a horizontal workspace of cards:
   re-reads the entry, matches its fingerprint and refuses when homedeck is elevated —
   Windows through `StartupApproved`, Linux through a `Hidden=true` override in the user's
   `autostart` directory, macOS through `launchctl disable`/`enable`). The modules other
-  than Pack load their slides on first use. `Alt`+`1`…`7` switch modules.
+  than Pack load their slides on first use.
 - **Module 6 "Inventory"** — the screen over `homedeck-inventory`, before the Guide: Start
   (destination, section groups, a notice when not elevated), Questions, Progress and
   Result. The plan's questions are asked one at a time; each waits its own timeout (one
@@ -123,6 +125,19 @@ module is a horizontal workspace of cards:
   to the administrator question ends the flow before anything runs. A run that finishes
   without being cancelled opens its folder through `commands::reveal::after_save`
   (decided by `folder_to_reveal`). Section titles are localized in the UI by section id.
+- **The last module, "Guide"** — the product explained in plain words, in English and
+  Russian (`i18n/guide/`). Every explanation elsewhere sits behind a help hint (a
+  question-mark icon: tooltip on hover or focus, dialog on click, a link to the matching
+  Guide section); the hint topics are in `i18n/help/topics.ts`.
+
+`Alt`+`1`…`7` switch modules in the order of the top bar; the Guide stays last.
+
+**The tray** (`tray.rs`) holds "Show homedeck" and "Quit", with labels in the interface
+language chosen at startup. Closing the window hides it only while the tray icon exists
+(`close_action`); with no icon the close exits. Quit goes through `tray::quit`, which
+resumes what the app suspended before exiting. Paths reaching the interface have Windows'
+verbatim `\\?\` prefix removed. The one logo is the dark variant
+(`assets/brand/homedeck-dark.png` and the generated icons).
 
 Dark and light monochrome themes, the palette shifting slightly per module. The window
 fits the monitor it opens on and derives an interface scale from the work area until the
@@ -141,14 +156,14 @@ the API key crosses the IPC boundary inbound only.
 | Quality gate (`cargo xtask gate`) | Format, clippy with warnings denied, tests, `cargo deny`, ignored-advisory review, frontend format/typecheck/lint/tests, the `scripts/` suite, agent-rule sync, report redaction, network isolation, installer artifact. Runs every section and reports all of them; writes `target/gate-logs/<timestamp>/` (summary, per-command logs, JUnit XML) and a `latest/` copy, keeping 20 runs. |
 | Network isolation | A gate step enforcing I1: only `homedeck-ai-api` may declare an HTTP client, and only `homedeck-cli` and `homedeck-desktop` may depend on it. |
 | Report redaction | A gate step: raw file content is reachable only through `text::read_text_unredacted`, and every caller is declared with a reason in `crates/xtask/src/report_redaction.rs`. |
-| Golden parity (`tests/golden/`) | References produced by running the archived previous implementation on three fixtures; regenerated by `cargo xtask golden`, never edited to pass. |
+| Golden parity (`tests/golden/`) | References produced by running the previous implementation on three fixtures; regenerated by `cargo xtask golden`, never edited to pass. |
 | Machine paths in artifacts | `Config::disclose_absolute_paths`, off by default: artifacts carry the project's name instead of absolute paths. |
 | Activity log | A daily-rotating, redacted log (`LogLine` can only be built through the redactor) plus a separate `homedeck-panics.log`; `homedeck doctor --collect-logs DIR` copies it out with the home directory replaced by `<home>`. |
 | Extracted-bundle cache (desktop) | Under `AppPaths::data_dir()`, swept at startup by age (14 days) and total size (1024 MB). |
-| Packaging | `cargo xtask package`. Windows: NSIS, per-user install without elevation, a consent page the computer's owner must accept before installing, version metadata; the identifier is `dev.homedeck.desktop`, so it installs beside an old codepack. macOS: a `.dmg`. Linux: `.deb`/`.rpm` (also carrying `/usr/bin/homedeck`, its man page and bash/zsh/fish completions, the CLI cross-built in `debian:12`) and `.AppImage`. No executable packers; checksums beside every bundle. Brand icons in light and dark variants under `assets/brand/`. |
-| Releases | `release.yml` publishes a GitHub Release on a `v*` tag (Windows, Linux and a macOS `.dmg` leg) and attests every file with `actions/attest-build-provenance`; signing steps run only when their secrets exist. No auto-update, by decision. |
+| Packaging | `cargo xtask package`. Windows: NSIS, per-user install without elevation, a consent page the computer's owner must accept before installing, version metadata; the identifier is `dev.homedeck.desktop`, so it installs beside an old codepack. macOS: a `.dmg`. Linux: `.deb`/`.rpm` (also carrying `/usr/bin/homedeck`, its man page and bash/zsh/fish completions, the CLI cross-built in `debian:12`) and `.AppImage`. No executable packers; checksums beside every bundle. The Windows installer replaces an older homedeck in place (one product name) and, from a pre-install hook (`installer/hooks.nsh`), silently runs the uninstaller of an earlier per-user codepack installation, which removes its program and shortcuts and leaves its data to the first-start migration; a missing entry or uninstaller is skipped. The one brand icon is the dark variant under `assets/brand/`. |
+| Releases | `release.yml` publishes a GitHub Release on a `v*` tag (Windows, Linux and a macOS `.dmg` leg) and attests every file with `actions/attest-build-provenance`; signing steps run only when their secrets exist, and a release then carries `SHA256SUMS-<format>.txt` with a detached `.asc` for each. No auto-update, by decision. |
 | End-to-end tests | `apps/desktop/e2e`: a smoke suite that starts the real release binary and drives its window through `tauri-driver`. Outside the gate: locally on Windows through the `e2e-real-window` dev script, on Linux through `e2e-linux.yml` (written, not yet run on GitHub). No project can be opened from a test, so the export flow is not covered. |
-| CI | `ci.yml`: the gate on `ubuntu-latest`, `macos-latest` and `windows-latest` independently, with annotations naming each failing section and test; every action pinned by commit SHA, `persist-credentials: false`, `contents: read`. `package-linux.yml` (path-filtered) builds and installs the Linux packages. `perf-smoke-weekly.yml` runs the ignored 5k-vs-50k-file scaling test with a per-step breakdown, a 300 MiB scan test and the archive mid-file cancellation test. |
+| CI | `ci.yml`: the gate on `ubuntu-latest`, `macos-latest` and `windows-latest` independently, with annotations naming each failing section and test; every action pinned by commit SHA, `persist-credentials: false`, `contents: read`. `package-linux.yml` (path-filtered, on `ubuntu-22.04`) builds the Linux packages, gates the desktop binary's glibc requirement against Debian 12 and installs the packages in clean containers; `package-macos.yml` (path-filtered) builds the `.dmg` unsigned and inspects it. `perf-smoke-weekly.yml` runs the ignored 5k-vs-50k-file scaling test with a per-step breakdown, a 300 MiB scan test and the archive mid-file cancellation test. |
 | Project config (`.homedeck.toml`) | TOML at the project root, all fields optional, overriding global settings. A legacy `.codepack.toml` is still read. |
 | GitHub Action (`action.yml`) | A composite action running `scan` and emitting SARIF; builds from source. |
 | Dev scripts (`dev_tools_scripts_runner.py`, `scripts/`) | The cross-platform door to routine jobs: quality gate, formatting, dev run, installer, doctor, hooks, clean, selftest, the real-window end-to-end run. |
@@ -176,8 +191,6 @@ the API key crosses the IPC boundary inbound only.
   checked on the handle), so there is no longer a window in which a swapped-in link is
   read. **A swapped parent directory is still not covered**: both flags apply to the last
   path component only.
-- The `homedeck-desktop` binary in the Linux packages is built on `ubuntu-latest` and
-  likely needs a newer glibc than Debian 12 has; the CLI is cross-built and does not.
 - The desktop opens a fresh SQLite connection per history command rather than sharing one;
   there is no two-process WAL contention test.
 - The copy step is sequential; whether parallelizing it pays off awaits the weekly
@@ -196,6 +209,6 @@ the API key crosses the IPC boundary inbound only.
 ## What came before
 
 Project Exporter Desktop 1.0.1: Python 3.11+, PySide6, about 13,400 lines, Windows only,
-PyInstaller and Inno Setup. It is preserved as an archive and remains the behavioural
-reference for constants and artifact formats. It was rewritten for cross-platform reach,
+PyInstaller and Inno Setup. It remains the behavioural reference for constants and artifact formats, and its
+recorded output is what `tests/golden/` compares against. It was rewritten for cross-platform reach,
 performance without the GIL, static typing, SQLite storage, and a stronger secret detector.
