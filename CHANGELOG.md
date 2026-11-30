@@ -53,6 +53,12 @@ uninstaller is skipped quietly and never stops the install. The consent page men
   desktop app only): after a bundle, a single file, a sterile copy or exported settings is
   written, the folder opens in your file manager with the file selected. The command line
   never opens one.
+- No English is left in the Russian interface: error messages from the backend, the
+  failures reported when an export, scan, sterile copy, single-file export, AI request or
+  inventory ends, and size units (Б, КБ, МБ…) all follow the interface language. Numbers
+  are unchanged, and reports keep their units.
+- The AI panel keeps one visible line saying that sending a bundle leaves this computer.
+- README screenshots, taken from the interface on its built-in sample data.
 
 ### Stays in the tray, and plain paths
 
@@ -121,6 +127,16 @@ Desktop.
 - The desktop app's Inventory module runs the same inventory, asks the same questions
   with the same minute-long wait and default of yes, and opens the result folder when it
   is done.
+- Configuration files that hold credentials in JSON, XML, plist or INI form go to
+  `SECRETS`, not to the readable backup; URL credentials are masked in package lists;
+  Wi-Fi exports without secrets carry no key material; a file that cannot be withheld
+  is reported, never left readable.
+- Windows console tools run with UTF-8 output, so Cyrillic in network, registry, power
+  and account sections reads correctly on a Russian Windows; UTF-16 output (`wsl`) is
+  decoded.
+- Commands run in the result folder, docker talks only to the local engine, git never
+  trusts foreign repositories, and steps that might contact the network are not run.
+- The search for easy-to-lose data covers local fixed drives only.
 
 ### The single-file export grows
 
@@ -184,6 +200,7 @@ the diff supplies one.
 - `sanitize --archive` refuses to overwrite an existing file unless `--force` is given.
 - The single-file export ignored the diff selection; it no longer does.
 - Several refusals in the copy step read as one sentence again.
+- Cancelling inside a large file no longer counts the file as a copy error.
 
 ## 2.2.0 — 2026-11-29
 
