@@ -60,7 +60,6 @@ fn labelled_redaction_never_leaks_and_keeps_labels_stable_within_a_run() {
 }
 
 #[test]
-#[ignore = "bug: re-redacting labelled output mangles a `<REDACTED_SECRET:sN>` that follows `user:` in a URL and mints a new label (reported, not fixed: redact.rs is invariant I3's last line of defence)"]
 fn labelled_redaction_is_idempotent_for_url_credentials() {
     let redactor = Redactor::labelled();
     let line = "db_url = \"postgres://user:s3cretpassw0rd@db.internal:5432/app\"";

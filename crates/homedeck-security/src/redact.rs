@@ -249,9 +249,58 @@ pub(crate) fn redact_line_with(line: &str, placeholders: Placeholders<'_>) -> St
     redact_text_with(line, placeholders)
 }
 
+/// Byte ranges of the exact placeholders this redactor writes: `<REDACTED>`,
+/// `<REDACTED_SECRET>`, `<REDACTED_SECRET_LINE>`, each with an optional `:sN` label.
+fn placeholder_ranges(line: &str) -> Vec<(usize, usize)> {
+    const OPEN: &str = "<REDACTED";
+    let mut ranges = Vec::new();
+    let mut from = 0usize;
+    while let Some(found) = line[from..].find(OPEN) {
+        let start = from + found;
+        let mut rest = &line[start + OPEN.len()..];
+        let mut end = start + OPEN.len();
+        for suffix in ["_SECRET_LINE", "_SECRET"] {
+            if let Some(after) = rest.strip_prefix(suffix) {
+                end += suffix.len();
+                rest = after;
+                break;
+            }
+        }
+        if let Some(after) = rest.strip_prefix(":s") {
+            let digits = after.bytes().take_while(u8::is_ascii_digit).count();
+            if digits > 0 {
+                end += 2 + digits;
+                rest = &after[digits..];
+            }
+        }
+        if rest.starts_with('>') {
+            ranges.push((start, end + 1));
+            from = end + 1;
+        } else {
+            from = start + OPEN.len();
+        }
+    }
+    ranges
+}
+
+/// Drops a candidate span that *starts* inside an exact placeholder: text this redactor
+/// itself wrote is not a key, value or secret, and re-reading `SECRET:s1>` out of
+/// `<REDACTED_SECRET:s1>` as an assignment is what made re-redaction mangle its own
+/// output. Only spans starting inside the exact placeholder go; whatever precedes or
+/// follows it is still found by its own detector, so a forged or partial placeholder
+/// shields nothing (invariant I3).
+fn drop_spans_inside_placeholders(line: &str, spans: &mut Vec<(usize, usize)>) {
+    if !line.contains("<REDACTED") {
+        return;
+    }
+    let ranges = placeholder_ranges(line);
+    spans.retain(|&(start, _)| !ranges.iter().any(|&(from, to)| start >= from && start < to));
+}
+
 /// Replaces every secret span on one line, left to right.
 fn redact_line_spans(line: &str, placeholders: Placeholders<'_>) -> String {
-    let spans = find_redaction_spans(line);
+    let mut spans = find_redaction_spans(line);
+    drop_spans_inside_placeholders(line, &mut spans);
     if spans.is_empty() {
         return line.to_string();
     }
