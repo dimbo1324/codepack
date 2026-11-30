@@ -294,7 +294,22 @@ fn drop_spans_inside_placeholders(line: &str, spans: &mut Vec<(usize, usize)>) {
         return;
     }
     let ranges = placeholder_ranges(line);
-    spans.retain(|&(start, _)| !ranges.iter().any(|&(from, to)| start >= from && start < to));
+    spans.retain_mut(|span| {
+        let Some(&(_, placeholder_end)) = ranges
+            .iter()
+            .find(|&&(from, to)| span.0 >= from && span.0 < to)
+        else {
+            return true;
+        };
+        if span.1 <= placeholder_end {
+            return false;
+        }
+        // A span that runs past the placeholder still covers text that was never
+        // redacted (`user:<REDACTED>hunter2@host`): keep that tail, only the placeholder
+        // itself is exempt.
+        span.0 = placeholder_end;
+        true
+    });
 }
 
 /// Replaces every secret span on one line, left to right.

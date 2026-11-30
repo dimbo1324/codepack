@@ -59,12 +59,34 @@ fn labelled_redaction_never_leaks_and_keeps_labels_stable_within_a_run() {
     }
 }
 
+/// Re-redacting may mask more than the first pass (text after a placeholder cannot be told
+/// apart from a secret that follows one), but it keeps the placeholder whole and never
+/// brings anything back.
 #[test]
-fn labelled_redaction_is_idempotent_for_url_credentials() {
+fn re_redacting_url_credentials_keeps_the_placeholder_and_reveals_nothing() {
     let redactor = Redactor::labelled();
     let line = "db_url = \"postgres://user:s3cretpassw0rd@db.internal:5432/app\"";
     let once = redactor.redact_secrets(line);
-    assert_eq!(redactor.redact_secrets(&once), once);
+    assert!(
+        once.contains("user:<REDACTED_SECRET:s1>@db.internal"),
+        "{once}"
+    );
+    let again = redactor.redact_secrets(&once);
+    assert!(again.contains("user:<REDACTED_SECRET:s1>"), "{again}");
+    assert!(!again.contains("s3cretpassw0rd"));
+    assert!(!again.contains("<REDACTED_SECRET: "), "{again}");
+}
+
+/// A placeholder followed directly by a real password: dropping every span that starts
+/// inside a placeholder once let the password through.
+#[test]
+fn a_password_right_after_a_placeholder_is_still_redacted() {
+    let line = "postgres://user:<REDACTED>hunter2secretpass@db.example.com/app";
+    for redactor in [Redactor::plain(), Redactor::labelled()] {
+        let out = redactor.redact_secrets(line);
+        assert!(!out.contains("hunter2secretpass"), "{out}");
+        assert!(out.contains("user:<REDACTED>"), "{out}");
+    }
 }
 
 #[test]
