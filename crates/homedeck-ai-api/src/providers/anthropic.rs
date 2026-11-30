@@ -293,8 +293,11 @@ mod tests {
                 "content":[{"type":"text","text":"one"},{"type":"tool_use"},
                            {"type":"text","text":"two"}]}"#,
         );
-        assert_eq!(answer.text, "one
-two");
+        assert_eq!(
+            answer.text,
+            "one
+two"
+        );
         assert_eq!(answer.stopped_early, Some("pause_turn".to_string()));
     }
 
@@ -314,10 +317,7 @@ two");
             transport_kind(&ureq::Error::ConnectionFailed),
             "could not connect"
         );
-        assert_eq!(
-            transport_kind(&ureq::Error::HostNotFound),
-            "host not found"
-        );
+        assert_eq!(transport_kind(&ureq::Error::HostNotFound), "host not found");
         assert_eq!(
             transport_kind(&ureq::Error::BadUri("x".into())),
             "transport error"

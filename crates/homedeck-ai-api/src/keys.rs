@@ -297,4 +297,48 @@ mod tests {
         clear_key(&provider).unwrap();
         assert!(!has_key(&provider));
     }
+
+    #[test]
+    fn a_key_under_the_new_service_wins_and_clearing_removes_both_spellings() {
+        if !require_store("a_key_under_the_new_service_wins_and_clearing_removes_both_spellings") {
+            return;
+        }
+        let provider = test_provider("both-spellings");
+        let new_service = format!("homedeck-test-new2-{}", std::process::id());
+        let old_service = format!("homedeck-test-old2-{}", std::process::id());
+        let stored = entry_in(&new_service, &provider)
+            .and_then(|e| {
+                e.set_password("current")
+                    .map_err(|error| AiError::KeyStore {
+                        message: error.to_string(),
+                    })
+            })
+            .and_then(|()| entry_in(&old_service, &provider))
+            .and_then(|e| {
+                e.set_password("stale").map_err(|error| AiError::KeyStore {
+                    message: error.to_string(),
+                })
+            });
+        if stored.is_err() {
+            return;
+        }
+
+        assert_eq!(
+            load_key_in(&new_service, &old_service, &provider).unwrap(),
+            "current"
+        );
+        assert!(
+            entry_in(&old_service, &provider)
+                .unwrap()
+                .get_password()
+                .is_ok(),
+            "a lookup that hits the new name leaves the old one alone"
+        );
+
+        clear_key_in(&new_service, &old_service, &provider).unwrap();
+        assert!(matches!(
+            load_key_in(&new_service, &old_service, &provider),
+            Err(AiError::NoKey { .. })
+        ));
+    }
 }
