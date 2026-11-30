@@ -102,6 +102,22 @@ has the most surfaces of any of them and each was broken at least once:
 - The progress channel's `log`/`log_info` closures redact before sending. Until
   2026-09-07 they did not, and a secret reached the CLI's stderr and the desktop window
   live, in the clear. Any new consumer of that channel inherits the fix.
+- Redacting twice never reveals (since 2026-11-30). Text that already holds the
+  redactor's own placeholders is not re-read as keys or secrets, and a candidate that
+  runs past a placeholder is trimmed to start after it instead of being dropped, so a
+  secret next to a placeholder cannot hide behind it.
+  `crates/homedeck-security/tests/redaction_edges.rs` pins it:
+  `re_redacting_url_credentials_keeps_the_placeholder_and_reveals_nothing`,
+  `a_password_right_after_a_placeholder_is_still_redacted`,
+  `a_forged_placeholder_prefix_does_not_shield_a_real_secret`.
+- The system inventory writes a secret (a Wi-Fi password, a recovery key, a product key,
+  a credential-bearing file) only below its `SECRETS/` folder, and only when the run was
+  asked for secrets; without that it does not read one. The engine tests
+  `a_secret_stays_in_secrets_and_nowhere_else` and
+  `without_the_option_no_secret_is_written_anywhere`
+  (`crates/homedeck-inventory/src/engine/tests.rs`) and
+  `a_secret_is_dropped_when_secrets_are_not_included` (`ctx/tests.rs`) enforce it, and
+  every report text passes through the redactor whatever wrote it.
 - `crates/homedeck-security/tests/i3_no_secret_leak.rs` asserts no serialized `Finding`
   contains a substring of the original value, and `tests/utf8_boundaries.rs` proves the
   redactor does not panic — a panic mid-redaction leaves the caller holding the
@@ -133,7 +149,7 @@ quietly breaks someone else's process.
 **How it is enforced.** The same golden comparison in `tests/golden/`, plus every
 artifact writer carrying its own `schema_version`. The version is the deliberate part: a
 format may change, but not silently — the number moves and the decision is recorded in
-`docs/__arch__/open-questions.md`. Changing a field without moving it is what the golden
+the project's decision log. Changing a field without moving it is what the golden
 test exists to make loud.
 
 ## I6. Cancelling never corrupts state
@@ -180,7 +196,9 @@ The System module's process actions follow the same shape: they are reachable on
 through `VerifiedTarget`, which holds a handle (Windows) or pidfd (Linux) opened for the
 exact PID and start time, so an action cannot land on a process that merely reuses the
 PID, and `homedeck-system` refuses protected processes and every action while homedeck runs
-elevated. Paths are compared with `Path::components`, never by splitting on a separator — a
+elevated (`an_elevated_homedeck_refuses_every_action_before_touching_anything` in
+`crates/homedeck-system/src/action/guard.rs` opens nothing and lists nothing for any
+action). Paths are compared with `Path::components`, never by splitting on a separator — a
 backslash is a path separator on Windows only, and that difference had already hidden one
 traversal defect for months (Q21).
 
@@ -214,3 +232,28 @@ a regression fails the gate with the numbers in the message rather than needing 
 to read a log. Its own module doc states the rule in the imperative — lowering a threshold
 to make the test pass is forbidden, and a recall drop is a defect to report. The corpus is
 append-only in spirit: cases are added, never removed to make a number look better.
+
+## I10. Switching autostart and running the inventory never reach beyond the user
+
+Switching an autostart entry changes only an entry of the current user, never deletes
+anything, can be undone by switching it back, and is refused while homedeck runs as
+administrator or root. The system inventory never asks for elevated rights: a section
+that needs them is skipped with its reason.
+
+**Why.** An application that edits system-wide startup entries, or quietly escalates to
+read more of the machine, can break a computer it was only asked to describe. Everything
+here must stay inside what the person at the keyboard already owns.
+
+**How it is enforced.** `homedeck_system::verify_autostart` is the one route to a change:
+it re-reads the entry, matches its fingerprint and refuses anything it cannot classify.
+`crates/homedeck-system/src/autostart/toggle.rs` tests
+`only_user_entries_and_xdg_overrides_can_be_switched` (machine-wide and unsupported kinds
+are blocked), `elevation_blocks_everything_and_a_preset_block_survives`,
+`an_entry_whose_state_is_unknown_is_not_switched` and
+`a_change_the_system_did_not_take_is_an_error`. The change is a state flag — a
+`StartupApproved` value, a `Hidden=true` override in the user's `autostart` folder, a
+`launchctl disable` — so switching back restores it. The inventory has no code path that
+requests elevation, and
+`a_section_that_needs_admin_is_skipped_with_its_reason_when_not_elevated`
+(`crates/homedeck-inventory/src/engine/tests.rs`) pins the skip. The inventory crate
+declares no HTTP client, which the network-isolation gate (I1) reads.
