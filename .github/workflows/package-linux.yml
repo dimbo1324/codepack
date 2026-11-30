@@ -443,7 +443,6 @@ jobs:
           fi
           loader_report="$(ldd "$binary" 2>&1)"
           printf '%s\n' "$loader_report"
-          @@
           case "$loader_report" in
             *"not found"*)
               echo "::error title=install-and-run::homedeck-desktop does not load on ${{ matrix.image }} (see 'not found' above)" >&2
