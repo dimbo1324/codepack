@@ -595,6 +595,9 @@ mod windows_priority {
 
     #[test]
     fn restoring_puts_back_the_priority_the_process_had_not_normal() {
+        if refused_because_elevated() {
+            return;
+        }
         let fixture = fixture(ResumePolicy::of_host());
         let (_helpers, identity) = Helpers::detached("sleep");
         set_class(identity, "AboveNormal");

@@ -122,6 +122,9 @@ fn process_commands_take_camel_case_identities_and_reject_with_a_code() {
     assert_eq!(running, json!(true));
 
     // This process is homedeck's own here, so both are refused before anything happens.
+    // Run as administrator, as on a hosted Windows runner, elevation is refused first.
+    let elevated = homedeck_system::is_elevated();
+    let own_refusal = if elevated { "elevated" } else { "protected" };
     for (command, args) in [
         (
             "process_action",
@@ -133,7 +136,7 @@ fn process_commands_take_camel_case_identities_and_reject_with_a_code() {
         ),
     ] {
         let error = invoke(&window, command, args).unwrap_err();
-        assert_eq!(error["code"], "protected", "{command}: {error}");
+        assert_eq!(error["code"], own_refusal, "{command}: {error}");
         assert!(error["message"].is_string());
         assert_eq!(error.as_object().unwrap().len(), 2);
     }
@@ -143,7 +146,12 @@ fn process_commands_take_camel_case_identities_and_reject_with_a_code() {
         json!({ "pid": own, "startedAtMs": started + 1, "action": "lower_priority" }),
     )
     .unwrap_err();
-    assert_eq!(stale["code"], "identity_changed", "{stale}");
+    let stale_refusal = if elevated {
+        "elevated"
+    } else {
+        "identity_changed"
+    };
+    assert_eq!(stale["code"], stale_refusal, "{stale}");
 }
 
 #[test]

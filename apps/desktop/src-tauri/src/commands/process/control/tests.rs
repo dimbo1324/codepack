@@ -187,11 +187,17 @@ fn a_refused_action_changes_nothing_and_is_logged() {
     let refused = control
         .perform(reserved, ProcessAction::Suspend)
         .unwrap_err();
-    assert_eq!(refused.code, "protected");
+    // Run as administrator, as on a hosted Windows runner, elevation is refused first.
+    let code = if homedeck_system::is_elevated() {
+        "elevated"
+    } else {
+        "protected"
+    };
+    assert_eq!(refused.code, code);
     assert!(control.managed().is_empty());
     let text = log_text(directory.path());
     assert!(text.contains("process suspend: pid 0"), "{text}");
-    assert!(text.contains("outcome failed (protected:"), "{text}");
+    assert!(text.contains(&format!("outcome failed ({code}:")), "{text}");
 }
 
 fn with_journal(directory: &Path, policy: ResumePolicy) -> ProcessControl {
@@ -329,6 +335,13 @@ fn an_entry_for_a_process_that_is_gone_is_dropped_and_logged() {
 
     control.recover_after_restart();
 
+    if homedeck_system::is_elevated() {
+        // Every action is refused, so the entry waits for an ordinary start.
+        assert_eq!(journal_pids(journal_dir.path()), [3_999_999_999]);
+        let text = log_text(log_dir.path());
+        assert!(text.contains("outcome failed (elevated:"), "{text}");
+        return;
+    }
     assert!(journal_pids(journal_dir.path()).is_empty());
     assert!(control.lock().suspended().is_empty());
     let text = log_text(log_dir.path());
