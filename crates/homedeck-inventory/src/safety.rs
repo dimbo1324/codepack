@@ -10,7 +10,7 @@ pub(crate) fn scrub(text: &str) -> String {
     redact_secrets(&mask_url_credentials(text))
 }
 
-fn mask_url_credentials(text: &str) -> String {
+pub(crate) fn mask_url_credentials(text: &str) -> String {
     let mut result = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(position) = rest.find("://") {

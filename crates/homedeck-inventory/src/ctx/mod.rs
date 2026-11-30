@@ -323,7 +323,8 @@ impl<'a> Ctx<'a> {
 
     /// Like [`Self::write_backup`], and the file is also folded into the combined report.
     pub(crate) fn write_data_file(&mut self, category: &str, name: &str, text: &str) -> bool {
-        let wrote = self.write_backup(category, name, text.as_bytes());
+        let masked = crate::safety::mask_url_credentials(text);
+        let wrote = self.write_backup(category, name, masked.as_bytes());
         if wrote && let Some(path) = self.written.last().cloned() {
             self.combined.push(path);
         }

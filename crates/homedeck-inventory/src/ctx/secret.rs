@@ -131,17 +131,29 @@ mod tests {
     #[test]
     fn structured_credential_formats_are_recognised() {
         let cases: &[(&str, &str)] = &[
-            (".npmrc", "_auth=dXNlcjpwYXNzd29yZA==
-"),
-            ("config.json", "{\"auths\":{\"ghcr.io\":{\"auth\":\"dXNlcjpwYXNz\"}}}"),
+            (
+                ".npmrc",
+                "_auth=dXNlcjpwYXNzd29yZA==
+",
+            ),
+            (
+                "config.json",
+                "{\"auths\":{\"ghcr.io\":{\"auth\":\"dXNlcjpwYXNz\"}}}",
+            ),
             ("x.json", "{\"password\": \"hunter2hunter2\"}"),
             ("s.json", "{\"env\": {\"TOKEN\": \"abcdef1234567890\"}}"),
-            ("a.plist", "<key>API_TOKEN</key>
-<string>s3cr3tvalue12345</string>"),
+            (
+                "a.plist",
+                "<key>API_TOKEN</key>
+<string>s3cr3tvalue12345</string>",
+            ),
             ("a.xml", "<Task><Password>hunter2hunter2</Password></Task>"),
-            ("a.pbk", "[VPN]
+            (
+                "a.pbk",
+                "[VPN]
 PreSharedKey=hunter2hunter2
-"),
+",
+            ),
         ];
         for (name, text) in cases {
             assert!(holds_credentials(Path::new(name), text), "{name}: {text}");

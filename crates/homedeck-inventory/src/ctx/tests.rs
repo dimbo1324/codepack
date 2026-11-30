@@ -203,3 +203,25 @@ fn a_credential_holding_export_is_moved_or_removed() {
     assert!(!directory.join("leaky.xml").exists());
     assert!(!fixture.layout.secrets().exists());
 }
+
+#[test]
+fn a_data_file_loses_url_credentials_before_it_reaches_disk_or_the_combined_report() {
+    let fixture = Fixture::new(false);
+    let env = fixture.env();
+    let mut ctx = ctx_of(&fixture, &env);
+
+    ctx.write_data_file(
+        "packages",
+        "freeze.txt",
+        "private @ git+https://bob:tok-0001-secret@git.example/x.git\nplain==1.0\n",
+    );
+
+    let harvest = ctx.harvest();
+    let path = harvest
+        .combined
+        .first()
+        .expect("folded into the combined report");
+    let written = fs::read_to_string(path).unwrap();
+    assert!(!written.contains("tok-0001-secret"), "{written}");
+    assert!(written.contains("@git.example/x.git") && written.contains("plain==1.0"));
+}

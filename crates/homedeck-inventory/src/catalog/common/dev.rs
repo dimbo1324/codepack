@@ -210,7 +210,7 @@ pub(crate) fn python(ctx: &mut Ctx<'_>) -> SectionResult {
             &["-m", "pip", "freeze", "--disable-pip-version-check"],
         ) {
             let name = format!("pip_{}.txt", safe_name(&program));
-            ctx.write_backup("configs", &name, freeze.as_bytes());
+            ctx.write_data_file("configs", &name, &freeze);
             ctx.note("restore with: python -m pip install -r <that file>");
         }
     }

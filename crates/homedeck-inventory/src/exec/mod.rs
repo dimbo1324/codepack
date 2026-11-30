@@ -246,7 +246,9 @@ fn looks_like_utf16le(bytes: &[u8]) -> bool {
     let sample = &bytes[..bytes.len().min(512)];
     sample.len() >= 4
         && sample.len() % 2 == 0
-        && sample.chunks_exact(2).all(|pair| pair[1] == 0 && pair[0] != 0)
+        && sample
+            .chunks_exact(2)
+            .all(|pair| pair[1] == 0 && pair[0] != 0)
 }
 
 #[cfg(test)]
@@ -258,7 +260,10 @@ mod decode_tests {
 
     #[test]
     fn utf16_output_is_decoded_not_shown_as_nul_separated_letters() {
-        let wide: Vec<u8> = "NAME  Ubuntu".encode_utf16().flat_map(u16::to_le_bytes).collect();
+        let wide: Vec<u8> = "NAME  Ubuntu"
+            .encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect();
         assert_eq!(decode(&wide), "NAME  Ubuntu");
         let mut with_mark = vec![0xFF, 0xFE];
         with_mark.extend(wide);
