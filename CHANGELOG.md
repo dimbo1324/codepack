@@ -34,9 +34,20 @@ this file keep the name they were written under.
 - Project files are `.homedeck.toml` and `.homedeck-allow`, and the RAR tool is found
   through `HOMEDECK_RAR`. The old `.codepack.toml`, `.codepack-allow` and `CODEPACK_RAR`
   are still read.
-- The installer's identifier is `dev.homedeck.desktop`, so it installs **beside** an old
-  codepack; uninstall codepack afterwards. Settings and history migrate automatically.
+- The installer's identifier is `dev.homedeck.desktop`. Installing homedeck on Windows
+  removes an earlier per-user codepack installation (program files and shortcuts, never
+  your data), and installing a newer homedeck replaces the older one in place; there is
+  still no network auto-update. Settings and history migrate automatically.
 - The repository moves to `github.com/dimbo1324/homedeck`.
+
+### Stays in the tray, and plain paths
+
+- Closing the window hides it while the tray icon exists; the process keeps running, and
+  "Show homedeck" in the tray (or launching the app again) brings the window back. "Quit"
+  in the tray really exits. Where no tray icon could be created, closing still exits. The
+  tray menu follows the interface language chosen at startup.
+- Paths no longer show Windows' verbatim `\\?\` prefix in the project header, history,
+  results or messages.
 
 ### Process control in the System module
 
@@ -51,7 +62,7 @@ window.
   whose identity cannot be read are refused, as are all actions when homedeck itself runs
   as administrator or root.
 - Processes homedeck suspended are recorded in a journal and resumed on exit, on window
-  close, on tray Quit, on `SIGTERM`/`SIGINT`/`SIGHUP`, and at the next start after a crash
+  close (when there is no tray), on tray Quit, on `SIGTERM`/`SIGINT`/`SIGHUP`, and at the next start after a crash
   or a forced kill.
 - Lowering a priority reports the priority it replaced and restores exactly that one; a
   rollback that fails is named. Restoring a priority may be refused on Linux and macOS.

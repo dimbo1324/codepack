@@ -105,7 +105,7 @@ module is a horizontal workspace of cards:
   columns, sparklines, "What is slowing my PC?", and an action menu where every action is
   confirmed, with an undo strip. Processes the app suspends are kept in a journal
   (`suspended.json` in the data folder) that is rewritten after every change; they are
-  resumed on window close, tray Quit and normal exit, on `SIGTERM`, `SIGINT` and `SIGHUP`
+  resumed on tray Quit and normal exit (a window close only hides it while a tray exists), on `SIGTERM`, `SIGINT` and `SIGHUP`
   on Unix (`signals.rs`), and at the next start after a crash.
 - **Modules 3–5 "Disk", "Environment", "Autostart"** — read-only views over
   `homedeck-disk` and `homedeck-environment`, and the autostart listing, whose entries of

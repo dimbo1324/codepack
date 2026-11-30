@@ -90,6 +90,7 @@
       "nsis": {
         "installMode": "currentUser",
         "languages": ["English", "Russian"],
+        "installerHooks": "installer/hooks.nsh",
         "installerIcon": "icons/icon.ico",
         "uninstallerIcon": "icons/icon.ico",
         "startMenuFolder": "homedeck"

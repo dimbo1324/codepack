@@ -414,7 +414,7 @@ the wrong process can hurt:
 - **Refused when homedeck runs as administrator or root.** An elevated application could
   otherwise act on most of the machine. Run it as a normal user.
 - **Suspended processes are written to a journal** in the application's data folder and
-  resumed on a normal exit, on closing the window, from the tray Quit, on `SIGTERM`,
+  resumed on a normal exit, from the tray Quit, on `SIGTERM`,
   `SIGINT` or `SIGHUP`, and at the next start after a crash or a forced kill. A process
   that is still suspended after all that can be resumed from the interface.
 - **A Windows resume removes one suspension from every thread** of the process, including
