@@ -96,7 +96,10 @@ jobs:
           images=(target/release/bundle/dmg/*.dmg)
           mountpoint="$RUNNER_TEMP/homedeck-dmg"
           mkdir -p "$mountpoint"
-          hdiutil attach -nobrowse -readonly -mountpoint "$mountpoint" "${images[0]}"
+          # The image carries the consent text as its licence, so `attach` asks for
+          # agreement and cancels when nobody answers.
+          printf 'Y\n' | PAGER=cat hdiutil attach -nobrowse -readonly \
+            -mountpoint "$mountpoint" "${images[0]}" > /dev/null
           trap 'hdiutil detach "$mountpoint" -force' EXIT
 
           apps=("$mountpoint"/*.app)
