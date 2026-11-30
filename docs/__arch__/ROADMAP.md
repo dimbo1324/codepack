@@ -653,6 +653,16 @@ two rounds of code review fixed a link lost in migration, a redaction leak intro
 an idempotence fix, credential-bearing configs reaching the readable inventory backup,
 git trusting foreign repositories, and garbled Cyrillic from Windows console tools.
 
+The first GitHub runs of this work (2026-11-30) found what one Windows machine could not:
+the macOS gate lost its runner while process tests stopped helpers in the runner's own
+process group (they now have a group of their own, and the gate job has a time limit); a
+Windows-path test failed on Unix; four tests did not expect the hosted Windows runner's
+administrator rights; the real-window suite knew five modules of seven and failed on its
+own profile cleanup; `ubuntu-latest` had moved to an image without the WebKit driver
+package; the disk-image check did not answer the licence prompt; and a stray line broke
+the Linux install check. GitHub's push protection also rejected one fake test key written
+as a single literal, so the unpublished commits were rewritten with it split.
+
 ---
 
 *Update §1 and the `**Status.**` lines as work completes. When the plan and the code

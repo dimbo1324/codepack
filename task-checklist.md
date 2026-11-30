@@ -15,18 +15,18 @@ state of a fresh clone; remove every project artifact elsewhere on the computer.
 
 ## Preparation
 
-- [ ] Project state, previous session transcript and branch list studied
-- [ ] This checklist committed before the work lands
+- [+] Project state, previous session transcript and branch list studied
+- [+] This checklist committed before the work lands
 
 ## Implementation
 
-- [ ] macOS CI hang: cause addressed, time limit on the gate job
-- [ ] Version 2.3.0: manifests, lock file, README, CHANGELOG, overview, ROADMAP
+- [+] macOS CI hang: cause addressed, time limit on the gate job
+- [+] Version 2.3.0: manifests, lock file, README, CHANGELOG, overview, ROADMAP
 
 ## Verification
 
-- [ ] `cargo xtask gate` full and green
-- [ ] Installer builds on Windows
+- [+] `cargo xtask gate` full and green
+- [+] Installer builds on Windows
 - [ ] CI on GitHub green: gate on three systems, packaging, E2E
 
 ## Completion
