@@ -261,9 +261,25 @@ const PROGRAMS: &str = r"Get-ItemProperty HKLM:\Software\Microsoft\Windows\Curre
 /// One query, shown as a table and kept as CSV. The registry is the local source of what
 /// is installed: no package index is consulted.
 fn listing_and_csv(ctx: &mut Ctx<'_>, query: &str, file: &str) {
-    ctx.ps("", &format!("{query} | Format-Table -AutoSize"));
-    if let Some(csv) = ctx.ps_data(&format!("{query} | ConvertTo-Csv -NoTypeInformation")) {
-        ctx.write_data_file("packages", file, &csv);
+    let script = format!(
+        "$rows = @({query})\n$rows | Format-Table -AutoSize | Out-String -Width 4096\n'{CSV_MARKER}'\n$rows | ConvertTo-Csv -NoTypeInformation"
+    );
+    let Some(output) = ctx.ps_data(&script) else {
+        ctx.note("the query gave no answer");
+        return;
+    };
+    let (table, csv) = split_listing(&output);
+    ctx.line(table.trim_end());
+    ctx.write_data_file("packages", file, csv);
+}
+
+const CSV_MARKER: &str = "===HOMEDECK-CSV===";
+
+/// The table and the CSV of one query that ran once.
+fn split_listing(output: &str) -> (&str, &str) {
+    match output.split_once(CSV_MARKER) {
+        Some((table, csv)) => (table, csv.trim_start()),
+        None => (output, ""),
     }
 }
 
@@ -358,6 +374,15 @@ foreach ($t in $tasks) {{
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_run_gives_both_the_table_and_the_csv() {
+        let (table, csv) =
+            split_listing("Name  Version\n----\nA  1\n===HOMEDECK-CSV===\n\"Name\"\n\"A\"\n");
+        assert!(table.contains("A  1") && !table.contains("CSV"));
+        assert!(csv.starts_with("\"Name\""));
+        assert_eq!(split_listing("only a table"), ("only a table", ""));
+    }
 
     #[test]
     fn a_guid_is_recognised_in_a_powercfg_listing() {
