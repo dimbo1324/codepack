@@ -29,17 +29,31 @@ describe("consent gate", () => {
     expect(await screen.findByRole("dialog", { name: "Before you start" })).toBeInTheDocument();
   });
 
-  it("asks everyone who accepted the 2.2 text again, and says what homedeck now does", async () => {
+  it("asks again everyone who accepted version 2, and says what homedeck now does", async () => {
     installMock();
-    resetStores({ consentVersion: 1 });
+    resetStores({ consentVersion: 2 });
     render(<App />);
     const dialog = await screen.findByRole("dialog", { name: "Before you start" });
-    expect(CONSENT_VERSION).toBe(2);
+    expect(CONSENT_VERSION).toBe(3);
     expect(dialog).toHaveTextContent(
       /Only when you ask and confirm, it can lower a process's priority, suspend it/,
     );
-    expect(dialog).toHaveTextContent(/Disk and Environment modules only read/);
-    expect(dialog).not.toHaveTextContent(/never stops or changes anything/);
+    expect(dialog).toHaveTextContent(/switch one of your own entries off or on/);
+    expect(dialog).toHaveTextContent(/Inventory module reads a great deal/);
+    expect(dialog).toHaveTextContent(/separate SECRETS folder/);
+    expect(dialog).toHaveTextContent(
+      /never asks for administrator rights and never uses the network/,
+    );
+    expect(dialog).toHaveTextContent(/keeps running in the system tray/);
+    expect(dialog).toHaveTextContent(/former name, codepack/);
+  });
+
+  it("does not ask again once version 3 was accepted", async () => {
+    installMock();
+    resetStores({ consentVersion: 3, seededFromSettings: true });
+    render(<App />);
+    expect(await screen.findByTestId("dock-position")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Before you start" })).not.toBeInTheDocument();
   });
 
   it("explains that quitting needs the tab closed in the browser preview", async () => {

@@ -23,10 +23,22 @@ What it does on this computer
     start. On Windows "resume" lifts one pause from every thread, including a
     pause another program made; on Linux and macOS the system may refuse to
     restore a lowered priority.
-  * The "Disk", "Environment" and "Autostart" modules only read: folder sizes,
-    installed developer tools (run with their version option), environment
-    variables (secrets masked) and programs that start with the system. They
-    never delete or change anything.
+  * The "Disk" and "Environment" modules only read: folder sizes, installed
+    developer tools (run with their version option) and environment variables
+    (secrets masked). They never delete or change anything.
+  * The "Autostart" module lists the programs that start with the system.
+    Only when you switch one of your own entries off or on, it changes that
+    one setting, and you can reverse it. It never deletes an entry and leaves
+    those that need administrator rights alone.
+  * The "Inventory" module reads a great deal about this computer: hardware,
+    user accounts, installed programs, network settings, saved Wi-Fi profiles,
+    browser bookmarks, registry and configuration exports, certificates and
+    more. It writes the result as a folder on your Desktop. Wi-Fi passwords,
+    BitLocker recovery keys and product keys go only into a separate SECRETS
+    folder, and only if you agree to that. It never asks for administrator
+    rights and never uses the network.
+  * Closing the window does not quit homedeck: it keeps running in the system
+    tray until you choose Quit there.
   * On Windows it installs for the current user only, without administrator
     rights, and adds a Start menu shortcut and an uninstaller. On macOS it is
     an application you drag to Applications; on Linux a system package.
@@ -34,8 +46,9 @@ What it does on this computer
     under its former name, codepack, the installer removes that installation
     (its program files and shortcuts, never your data) so only one copy
     remains.
-  * Does not run at startup, does not install services or drivers, does not
-    change system settings, and collects no telemetry.
+  * Does not add itself to startup, does not install services or drivers,
+    does not change system settings (apart from the startup entries you switch
+    yourself in "Autostart"), and collects no telemetry.
   * Uses the network only for the optional AI API feature, and only when you
     explicitly turn it on and send a request.
 
@@ -74,10 +87,22 @@ are authorised by the owner to install and use this software.
     запуске. В Windows «возобновить» снимает одну паузу с каждого потока,
     в том числе поставленную другой программой; в Linux и macOS система может
     не дать вернуть понижённый приоритет.
-  * Модули «Диск», «Окружение» и «Автозапуск» только читают: размеры папок,
-    установленные инструменты разработчика (запуская их с параметром версии),
-    переменные окружения (секреты скрыты) и программы, запускающиеся вместе с
-    системой. Ничего не удаляют и не изменяют.
+  * Модули «Диск» и «Окружение» только читают: размеры папок, установленные
+    инструменты разработчика (запуская их с параметром версии) и переменные
+    окружения (секреты скрыты). Ничего не удаляют и не изменяют.
+  * Модуль «Автозапуск» показывает программы, запускающиеся вместе с системой.
+    Только когда вы сами отключаете или включаете свою запись, он меняет эту
+    одну настройку, и это можно отменить. Он ничего не удаляет и не трогает
+    записи, для которых нужны права администратора.
+  * Модуль «Инвентаризация» читает о компьютере очень многое: оборудование,
+    учётные записи, установленные программы, сетевые настройки, сохранённые
+    профили Wi-Fi, закладки браузеров, выгрузки реестра и конфигурации,
+    сертификаты и другое. Результат записывается папкой на рабочий стол.
+    Пароли Wi-Fi, ключи восстановления BitLocker и ключи продуктов попадают
+    только в отдельную папку SECRETS и только если вы на это согласитесь.
+    Права администратора модуль не запрашивает, сетью не пользуется.
+  * Закрытие окна не завершает homedeck: программа остаётся в системном
+    трее, пока вы не выберете там «Выйти».
   * В Windows устанавливается только для текущего пользователя, без прав
     администратора, и добавляет ярлык в меню «Пуск» и деинсталлятор. В macOS
     это приложение, которое перетаскивают в «Программы», в Linux - системный
@@ -85,8 +110,9 @@ are authorised by the owner to install and use this software.
     Если на этом компьютере есть прежняя установка этой программы под её
     старым именем codepack (для текущего пользователя), установщик удалит её
     (программные файлы и ярлыки, но не ваши данные), чтобы осталась одна копия.
-  * Не запускается автоматически, не устанавливает службы и драйверы, не
-    меняет системные настройки и не собирает телеметрию.
+  * Не добавляет себя в автозапуск, не устанавливает службы и драйверы, не
+    меняет системные настройки (кроме записей автозапуска, которые вы сами
+    переключаете в модуле «Автозапуск») и не собирает телеметрию.
   * Использует сеть только для необязательной функции AI API и только после
     того, как вы явно включите её и отправите запрос.
 

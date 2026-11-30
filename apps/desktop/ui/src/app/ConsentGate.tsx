@@ -1,5 +1,16 @@
 import type { LucideIcon } from "lucide-react";
-import { Activity, EyeOff, FolderSearch, Globe, HardDriveDownload, ScanSearch } from "lucide-react";
+import {
+  Activity,
+  ClipboardList,
+  EyeOff,
+  FolderSearch,
+  Globe,
+  HardDriveDownload,
+  PackageX,
+  PanelBottom,
+  Power,
+  ScanSearch,
+} from "lucide-react";
 import { useState } from "react";
 
 import { closeAppWindow } from "@/api/client";
@@ -15,6 +26,10 @@ const POINTS: { icon: LucideIcon; key: TranslationKey }[] = [
   { icon: HardDriveDownload, key: "consent.write" },
   { icon: Activity, key: "consent.system" },
   { icon: ScanSearch, key: "consent.inspect" },
+  { icon: Power, key: "consent.autostart" },
+  { icon: ClipboardList, key: "consent.inventory" },
+  { icon: PanelBottom, key: "consent.tray" },
+  { icon: PackageX, key: "consent.update" },
   { icon: EyeOff, key: "consent.telemetry" },
   { icon: Globe, key: "consent.network" },
 ];

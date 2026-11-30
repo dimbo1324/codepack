@@ -59,7 +59,15 @@ export const shellEn = {
   "consent.system":
     "The System module reads the list of running processes and open ports. Only when you ask and confirm, it can lower a process's priority, suspend it, ask it to close, or end it (with its child processes). Resuming takes one click, and so does restoring a priority on Windows; Linux and macOS may refuse that without administrator rights. Ending a process loses its unsaved data. System processes, other users' processes and homedeck itself are refused.",
   "consent.inspect":
-    "The Disk and Environment modules only read: folder sizes, installed developer tools (run with their version option) and environment variables (secrets masked). The Autostart module lists the programs that start with the system and, only when you switch one of your own off or on, changes that one setting; it never deletes an entry and leaves those that need administrator rights alone.",
+    "The Disk and Environment modules only read: folder sizes, installed developer tools (run with their version option) and environment variables (secrets masked).",
+  "consent.autostart":
+    "The Autostart module lists the programs that start with the system. Only when you switch one of your own entries off or on, it changes that one setting, and you can reverse it. It never deletes an entry and leaves those that need administrator rights alone.",
+  "consent.inventory":
+    "The Inventory module reads a great deal about this computer: hardware, user accounts, installed programs, network settings, saved Wi-Fi profiles, browser bookmarks, registry and configuration exports, certificates and more. It writes the result as a folder on your Desktop. Wi-Fi passwords, BitLocker recovery keys and product keys go only into a separate SECRETS folder, and only if you agree to that. It never asks for administrator rights and never uses the network.",
+  "consent.tray":
+    "Closing the window does not quit homedeck: it keeps running in the system tray until you choose Quit there.",
+  "consent.update":
+    "The installer removes an earlier installation of this program under its former name, codepack (program files and shortcuts, never your data).",
   "consent.telemetry": "No telemetry, no analytics, no accounts.",
   "consent.network":
     "The network is used only by the optional AI API feature, and only when you explicitly send a question.",
