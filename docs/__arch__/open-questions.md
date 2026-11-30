@@ -517,6 +517,35 @@ existing settings, history database and project files keep working: the old name
 read as a fallback and the data directory is migrated. The GitHub repository is renamed
 by the owner afterwards; manifests already point at the new URL.
 
+### 2026-11-29 — Fixes from the owner's manual test
+
+The owner installed the build and listed what to change (notes on their machine, read in
+full). Decided and done the same day, each reviewed before merging:
+
+- **The window closes to the tray.** Closing hides the window while a tray icon exists;
+  "Quit" in the tray menu exits. Without a tray (headless, GNOME without AppIndicator)
+  closing still exits, so the window can never become unreachable.
+- **A new install replaces the old one.** An install over homedeck upgrades in place; an
+  NSIS pre-install hook silently uninstalls an old per-user **codepack**, keeping its data
+  (homedeck migrates it). This is what the owner asked for under "automatic update"; Q1
+  stands — homedeck never checks the network for updates.
+- **Paths** are shown without Windows' `\?\` prefix (it was the cause, not an encoding fault).
+- **Autostart is manageable**: per-user entries switch off and on reversibly (the OS's own
+  disable mechanism, nothing deleted); machine-wide entries stay read-only; everything is
+  refused while homedeck runs elevated.
+- **System inventory** (`homedeck-inventory`, `homedeck inventory`, the Inventory module):
+  a cross-platform, read-only record and backup of the computer before reinstalling or
+  moving, adapted from the owner's script and written neutrally. Questions wait 60 s and
+  default to yes; secrets only in `SECRETS/` and only with consent; never elevates, never
+  uses the network.
+- **Open the folder after saving**: `Config::open_folder_after_save`, default on, desktop only.
+- **Interface**: main screens show short names only; every explanation sits behind a
+  question-mark hint (tooltip, dialog, link into the Guide); a bilingual **Guide** module
+  is last; key-letter badges are gone; no English shown when Russian is selected; one dark
+  logo everywhere.
+- **The legacy archive** left the tree (see that decision).
+- Consent goes to version 3: autostart switching and inventory change what homedeck does.
+
 ---
 
 ## Open questions
@@ -529,15 +558,6 @@ unfinished; once it lands it moves to *Closed questions* with one line saying ho
 **Open** (2026-07-30). Accepted recommendation: capture the screens from the interface
 running on its built-in mocks in a browser, save them under `docs/images/`, link them from
 the README. In progress (2026-11-29).
-
-### Q48 — Signing and a release channel
-**Partly decided** (2026-09-07). Accepted recommendation: GPG-sign `SHA256SUMS.txt` when
-the secrets exist; no paid Windows certificate or Apple Developer Program. In progress
-(2026-11-29).
-
-### Q59 — The desktop binary's glibc requirement on Linux (audit 2026-09-07)
-**Open** (2026-09-08). Accepted recommendation: build the Linux packages on Ubuntu 22.04
-and make the Debian 12 start check gating. In progress (2026-11-29).
 
 ---
 
@@ -642,6 +662,11 @@ git history and in the commits named. Crate names are today's (`homedeck-*`; bef
 - **Q46** — 7z write-only: **superseded 2026-11-29** — 7z and RAR bundles are readable.
 - **Q47** — Base ignore list on Linux: decided 2026-09-07; its open point **closed
   2026-11-29, no** — `always_include_dirs` does not reach past base-list pruning.
+- **Q48** — Signing: **done 2026-11-29** — `release.yml` writes `SHA256SUMS-<format>.txt.asc`
+  when `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE` exist (both or neither); no paid Windows
+  certificate or Apple Developer Program, by decision; Authenticode and notarisation steps
+  stay secret-gated. The owner creates the key and publishes it as
+  `docs/release-signing-key.asc`. Proven only once a tag runs the workflow (`c7b5c22`).
 - **Q49** — Linux log directory form: **closed 2026-11-29, accepted** — BLUEPRINT §D.4's
   exact form, under a test.
 - **Q50** — Russian header in `03_text_dump.txt`: done (2026-09-07).
@@ -659,6 +684,10 @@ git history and in the commits named. Crate names are today's (`homedeck-*`; bef
   process control since 2026-11-29.
 - **Q58** — Desktop SQLite connection sharing: **closed 2026-11-29, accepted** — one
   connection per command with WAL and `busy_timeout`.
+- **Q59** — Desktop glibc on Linux: **done 2026-11-29** — Linux packages are built on
+  `ubuntu-22.04` (glibc 2.35); an `objdump` check fails the build above glibc 2.36 and an
+  `ldd` check gates the `debian:12` install leg; the Xvfb launch stays soft. Proven only once
+  CI runs (`949137a`, `c7b5c22`).
 - **Q60** — DMABUF workaround and Linux fonts: **closed 2026-11-29, no code** — the
   workaround is documented in the README; setting it at run time would need `unsafe`. One
   check in a Linux VM (window, fonts, watch mode) is an owner step after release.
