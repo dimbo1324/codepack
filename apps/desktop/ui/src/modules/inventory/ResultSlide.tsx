@@ -66,7 +66,10 @@ function ResultBody({ report }: { report: InventoryReport }) {
           />
         ))}
         <Stat label={t("inventory.result.duration")} value={formatDuration(report.duration_ms)} />
-        <Stat label={t("inventory.result.size")} value={formatBytes(report.total_bytes)} />
+        <Stat
+          label={t("inventory.result.size")}
+          value={formatBytes(report.total_bytes, language)}
+        />
       </StatRow>
       <Panel title={t("inventory.result.folder")}>
         <div className="flex flex-wrap items-center gap-3">
