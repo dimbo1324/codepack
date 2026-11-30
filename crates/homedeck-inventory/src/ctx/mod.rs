@@ -189,7 +189,7 @@ impl<'a> Ctx<'a> {
             self.env.runner.run(spec, remaining, self.cancel)
         } else {
             let mut placed = spec.clone();
-            placed.cwd = Some(self.env.layout.root().to_path_buf());
+            placed.cwd = neutral_cwd(self.env.layout.root(), &std::env::temp_dir());
             self.env.runner.run(&placed, remaining, self.cancel)
         };
         match &output.outcome {
@@ -552,4 +552,17 @@ impl<'a> Ctx<'a> {
             self.line(&format!("  {}: copied", source.display()));
         }
     }
+}
+
+/// Windows refuses to start a process whose working directory is longer than `MAX_PATH`
+/// (260), so a long destination would fail every command of every section. The fresh
+/// result folder is the preferred directory (nothing in it can inject configuration);
+/// past this length the temporary directory stands in, and failing that the inherited one.
+const LONGEST_CWD: usize = 200;
+
+fn neutral_cwd(result_root: &Path, temp_dir: &Path) -> Option<PathBuf> {
+    [result_root, temp_dir]
+        .into_iter()
+        .find(|candidate| candidate.as_os_str().len() <= LONGEST_CWD)
+        .map(Path::to_path_buf)
 }

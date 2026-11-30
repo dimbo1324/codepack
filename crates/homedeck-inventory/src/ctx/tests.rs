@@ -287,3 +287,17 @@ fn a_command_runs_in_the_result_folder_unless_it_names_its_own_directory() {
     assert_eq!(seen[0].as_deref(), Some(fixture.layout.root()));
     assert_eq!(seen[1].as_deref(), Some(fixture.dir.path()));
 }
+
+#[test]
+fn a_long_result_folder_does_not_become_the_working_directory() {
+    let temp = Path::new(r"C:\Temp");
+    let short = Path::new(r"C:\Users\me\Desktop\homedeck-inventory_PC_2026-11-30_10-00-00");
+    assert_eq!(neutral_cwd(short, temp).as_deref(), Some(short));
+
+    let long_name = format!(r"C:\{}", "d".repeat(250));
+    let long = Path::new(&long_name);
+    assert_eq!(neutral_cwd(long, temp).as_deref(), Some(temp));
+
+    let long_temp_name = format!(r"C:\{}", "t".repeat(250));
+    assert_eq!(neutral_cwd(long, Path::new(&long_temp_name)), None);
+}
