@@ -1,7 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
 
@@ -36,7 +35,7 @@ export const tauriTransport: Transport = {
       else if (payload.type === "drop") handler("drop", payload.paths);
     }),
   closeWindow: async () => {
-    await getCurrentWindow().close();
+    await invoke("quit_app");
     return true;
   },
 };

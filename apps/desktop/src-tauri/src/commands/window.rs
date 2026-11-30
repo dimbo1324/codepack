@@ -18,6 +18,15 @@ fn clamp_zoom(factor: f64) -> f64 {
     }
 }
 
+/// Ends the application for real, whatever the window's close button does.
+///
+/// Closing the window hides it into the tray while the tray exists, so the consent
+/// screen's Quit cannot be a window close: declining the consent has to end the process.
+#[tauri::command]
+pub fn quit_app(app: tauri::AppHandle) {
+    crate::tray::quit(&app);
+}
+
 /// Sets the webview's zoom factor.
 ///
 /// Done natively rather than with a CSS transform because a transform scales layout but

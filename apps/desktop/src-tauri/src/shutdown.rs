@@ -1,8 +1,9 @@
 //! What has to happen before the application goes away, however it is asked to.
 //!
-//! Three paths lead out and each calls [`release`]: the window being destroyed, the
-//! tray's Quit, and Tauri's final `RunEvent::Exit`. More than one of them fires on an
-//! ordinary exit, so everything here is safe to repeat.
+//! Three paths lead out and each calls [`release`]: the window being destroyed, the tray's
+//! Quit, and Tauri's final `RunEvent::Exit`. Closing the window only destroys it when there
+//! is no tray to hide it into; otherwise the process stays up and only a Quit reaches this.
+//! More than one of them fires on an ordinary exit, so everything here is safe to repeat.
 
 use crate::state::AppState;
 

@@ -34,6 +34,13 @@
 //! its window. This is not cosmetic — a second instance would build a second tray icon
 //! (cluttering the notification area with duplicates of the same app) and open a second
 //! connection to the same SQLite history database.
+//!
+//! ## Closing the window
+//!
+//! While the tray icon exists, closing the window only hides it: the process keeps running
+//! and the tray's "Show homedeck" (or a second launch) brings the window back. Without a
+//! tray, closing exits as before. Only the tray's Quit (or the consent screen's, through
+//! `quit_app`) ends a running tray session; see [`tray`].
 
 pub mod commands;
 pub mod dto;
@@ -119,10 +126,10 @@ pub fn run() {
             }
             Ok(())
         })
-        .on_window_event(|window, event| {
-            if matches!(event, tauri::WindowEvent::Destroyed) {
-                shutdown::release(&window.state::<AppState>());
-            }
+        .on_window_event(|window, event| match event {
+            tauri::WindowEvent::CloseRequested { api, .. } => tray::on_close_requested(window, api),
+            tauri::WindowEvent::Destroyed => shutdown::release(&window.state::<AppState>()),
+            _ => {}
         })
         .invoke_handler(tauri::generate_handler![
             commands::app_info::get_app_info,
@@ -145,6 +152,7 @@ pub fn run() {
             commands::export::reports::open_review_checklist,
             commands::ai::list_local_agents,
             commands::ai::prepare_handoff,
+            commands::window::quit_app,
             commands::window::startup_zoom,
             commands::window::monitor_zoom,
             commands::window::save_ui_zoom,

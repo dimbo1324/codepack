@@ -7,7 +7,7 @@
 //! the run id the frontend was handed when it started the export.
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use homedeck_core::CancellationToken;
@@ -193,6 +193,9 @@ pub struct AppState {
     pub watch: Arc<WatchState>,
     pub sampler: Arc<SystemSampler>,
     pub processes: Arc<ProcessControl>,
+    /// Set once the tray icon exists: only then may closing the window hide it
+    /// ([`crate::tray::close_action`]).
+    pub tray_active: AtomicBool,
 }
 
 #[cfg(test)]
