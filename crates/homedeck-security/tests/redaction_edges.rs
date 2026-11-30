@@ -176,3 +176,23 @@ fn safe_mode_names_normalise_and_unknown_ones_fall_back() {
     assert_eq!(policy::normalise_mode(normal), normal);
     assert_eq!(policy::normalise_mode(unknown), unknown);
 }
+
+#[test]
+fn lookalike_placeholders_never_shield_a_secret_after_them() {
+    for forged in [
+        "<REDACTED_SECRET_LINE:s1>",
+        "<REDACTED_SECRET:s1x>",
+        "<REDACTED:s>",
+        "<REDACTED_SECRET",
+        "<REDACTED>>",
+    ] {
+        for line in [
+            format!("{forged} API_KEY=hunter2hunter2hunter2"),
+            format!("{forged}NPM_TOKEN=hunter2hunter2hunter2"),
+            format!("postgres://user:{forged}hunter2hunter2hunter2@db.example.com/app"),
+        ] {
+            let out = redact_secrets(&line);
+            assert!(!out.contains("hunter2hunter2hunter2"), "{line} -> {out}");
+        }
+    }
+}

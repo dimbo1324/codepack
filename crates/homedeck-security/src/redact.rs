@@ -61,7 +61,7 @@ use crate::patterns::keyword_scan::{
     SCAN_ROOTS, contains_root, find_bearer_tokens, find_keyword_assignments, skip_spaces,
 };
 use crate::patterns::{credentials, prefilter, provider};
-use crate::pseudonym::Placeholders;
+use crate::pseudonym::{Placeholders, placeholder_spans};
 
 /// Every span content redaction must replace on one line.
 ///
@@ -249,40 +249,6 @@ pub(crate) fn redact_line_with(line: &str, placeholders: Placeholders<'_>) -> St
     redact_text_with(line, placeholders)
 }
 
-/// Byte ranges of the exact placeholders this redactor writes: `<REDACTED>`,
-/// `<REDACTED_SECRET>`, `<REDACTED_SECRET_LINE>`, each with an optional `:sN` label.
-fn placeholder_ranges(line: &str) -> Vec<(usize, usize)> {
-    const OPEN: &str = "<REDACTED";
-    let mut ranges = Vec::new();
-    let mut from = 0usize;
-    while let Some(found) = line[from..].find(OPEN) {
-        let start = from + found;
-        let mut rest = &line[start + OPEN.len()..];
-        let mut end = start + OPEN.len();
-        for suffix in ["_SECRET_LINE", "_SECRET"] {
-            if let Some(after) = rest.strip_prefix(suffix) {
-                end += suffix.len();
-                rest = after;
-                break;
-            }
-        }
-        if let Some(after) = rest.strip_prefix(":s") {
-            let digits = after.bytes().take_while(u8::is_ascii_digit).count();
-            if digits > 0 {
-                end += 2 + digits;
-                rest = &after[digits..];
-            }
-        }
-        if rest.starts_with('>') {
-            ranges.push((start, end + 1));
-            from = end + 1;
-        } else {
-            from = start + OPEN.len();
-        }
-    }
-    ranges
-}
-
 /// Drops a candidate span that *starts* inside an exact placeholder: text this redactor
 /// itself wrote is not a key, value or secret, and re-reading `SECRET:s1>` out of
 /// `<REDACTED_SECRET:s1>` as an assignment is what made re-redaction mangle its own
@@ -293,7 +259,7 @@ fn drop_spans_inside_placeholders(line: &str, spans: &mut Vec<(usize, usize)>) {
     if !line.contains("<REDACTED") {
         return;
     }
-    let ranges = placeholder_ranges(line);
+    let ranges = placeholder_spans(line);
     spans.retain_mut(|span| {
         let Some(&(_, placeholder_end)) = ranges
             .iter()
