@@ -185,7 +185,13 @@ impl<'a> Ctx<'a> {
         if remaining.is_zero() {
             return CommandOutput::failed(Outcome::TimedOut);
         }
-        let output = self.env.runner.run(spec, remaining, self.cancel);
+        let output = if spec.cwd.is_some() {
+            self.env.runner.run(spec, remaining, self.cancel)
+        } else {
+            let mut placed = spec.clone();
+            placed.cwd = Some(self.env.layout.root().to_path_buf());
+            self.env.runner.run(&placed, remaining, self.cancel)
+        };
         match &output.outcome {
             Outcome::NotFound | Outcome::Cancelled => {}
             Outcome::TimedOut => self.problems.push(format!("{}: timed out", spec.display())),

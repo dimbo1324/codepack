@@ -225,3 +225,45 @@ fn a_data_file_loses_url_credentials_before_it_reaches_disk_or_the_combined_repo
     assert!(!written.contains("tok-0001-secret"), "{written}");
     assert!(written.contains("@git.example/x.git") && written.contains("plain==1.0"));
 }
+
+/// Remembers where each command was asked to run.
+pub(crate) struct RecordingRunner {
+    pub seen: std::sync::Mutex<Vec<Option<std::path::PathBuf>>>,
+}
+
+impl crate::exec::CommandRunner for RecordingRunner {
+    fn run(
+        &self,
+        spec: &CommandSpec,
+        _budget: Duration,
+        _cancel: &CancellationToken,
+    ) -> CommandOutput {
+        self.seen.lock().unwrap().push(spec.cwd.clone());
+        CommandOutput::failed(Outcome::NotFound)
+    }
+}
+
+#[test]
+fn a_command_runs_in_the_result_folder_unless_it_names_its_own_directory() {
+    let fixture = Fixture::new(false);
+    let runner = RecordingRunner {
+        seen: std::sync::Mutex::new(Vec::new()),
+    };
+    let env = Env {
+        os: Os::current(),
+        elevated: false,
+        runner: &runner,
+        layout: &fixture.layout,
+        options: &fixture.options,
+    };
+    let mut ctx = ctx_of(&fixture, &env);
+    let mut own = CommandSpec::new("tool", &[] as &[&str]);
+    own.cwd = Some(fixture.dir.path().to_path_buf());
+
+    ctx.run(&CommandSpec::new("tool", &[] as &[&str]));
+    ctx.run(&own);
+
+    let seen = runner.seen.lock().unwrap();
+    assert_eq!(seen[0].as_deref(), Some(fixture.layout.root()));
+    assert_eq!(seen[1].as_deref(), Some(fixture.dir.path()));
+}
