@@ -16,7 +16,9 @@ const OEM_TOOLS: &[&str] = &[
 ];
 
 pub(super) fn is_oem_tool(program: &str) -> bool {
-    let name = Path::new(program)
+    // A Windows path, split here because `Path` honours a backslash only on Windows.
+    let file = program.rsplit(['/', '\\']).next().unwrap_or(program);
+    let name = Path::new(file)
         .file_stem()
         .map(|stem| stem.to_string_lossy().to_ascii_lowercase());
     name.is_some_and(|name| OEM_TOOLS.contains(&name.as_str()))
