@@ -7,9 +7,9 @@ under.
 This file is for people who use homedeck. The rule-system changelog for the AI assistants
 that build it is a separate file, `.ai/CHANGELOG.md`.
 
-## [Unreleased]
+## 2.3.0 — 2026-11-30
 
-Changes on `main` since 2.2.0. Nothing here is in a published release yet.
+The first release under the name homedeck.
 
 ### Renamed: codepack is now homedeck
 
@@ -201,6 +201,13 @@ the diff supplies one.
 - The single-file export ignored the diff selection; it no longer does.
 - Several refusals in the copy step read as one sentence again.
 - Cancelling inside a large file no longer counts the file as a copy error.
+
+### Not done / not verified
+
+- An earlier Windows build was tried by hand and the defects found then are fixed here;
+  the Linux packages and the macOS disk image are covered by CI only.
+- The macOS System and Autostart modules have not been inspected by a person on a real Mac.
+- Nothing is code-signed, so SmartScreen, Gatekeeper and some antivirus products may warn.
 
 ## 2.2.0 — 2026-11-29
 

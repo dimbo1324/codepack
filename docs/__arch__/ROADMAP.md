@@ -622,13 +622,13 @@ before merging. Full gate green; 1829 Rust tests and 123 frontend tests.
 
 ---
 
-## 13. After 2.2.0: modules, process control, the rename (unreleased, 2026-11-29)
+## 13. Release 2.3.0: modules, process control, the rename (2026-11-29 to 2026-11-30)
 
 Owner instructions 2026-11-29: implement the improvements proposed after 2.2.0, then
 resolve every open question as recommended, rename the product `homedeck`, widen test
 coverage, and hand the Windows build to the owner for a manual test before any release.
 
-**Status.** On `main` without a release (version still 2.2.0): process control in
+**Status.** Released as v2.3.0 (2026-11-30). In it: process control in
 `homedeck-system` through `VerifiedTarget`, protected session processes, refusal when
 elevated, the suspended-process journal and Unix signal handling (Q62, Q63); the Disk,
 Environment and Autostart modules (`homedeck-disk`, `homedeck-environment`); single-file

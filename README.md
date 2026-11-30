@@ -92,13 +92,8 @@ from a real computer.
 
 ## Install
 
-> The main branch is ahead of the latest release. Process control, the Disk, Environment,
-> Autostart, Inventory and Guide modules, the system inventory, the newer `onefile`
-> options and the rename to homedeck exist only in a build from source until the next
-> release. Releases up to 2.2.0 were published as
-> codepack.
-
-**Current release: 2.2.0** (2026-11-29). See [CHANGELOG.md](CHANGELOG.md).
+**Current release: 2.3.0** (2026-11-30). See [CHANGELOG.md](CHANGELOG.md). Releases up to
+2.2.0 were published as codepack.
 
 **Windows.** Download the installer from the latest
 [GitHub Release](https://github.com/dimbo1324/homedeck/releases), or build it yourself
