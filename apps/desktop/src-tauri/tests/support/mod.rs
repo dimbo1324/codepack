@@ -86,6 +86,16 @@ fn helper_command(role: &str) -> Command {
     command
 }
 
+/// The tests stop helpers with `SIGSTOP`. In the test runner's own process group a stopped
+/// member can make the kernel signal the whole group, the CI agent included, so every
+/// helper family gets a group of its own.
+fn leave_the_runners_process_group(command: &mut Command) {
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(command, 0);
+    #[cfg(not(unix))]
+    let _ = command;
+}
+
 /// Starts another helper that shares this one's output and lease. Deliberately not
 /// waited for: the tests decide how each helper ends.
 fn spawn_from_helper(role: &str) {
@@ -134,11 +144,12 @@ impl Helpers {
         let lease = tempfile::tempdir().unwrap();
         let lease_file = lease.path().join("lease");
         std::fs::write(&lease_file, b"").unwrap();
-        let mut child = helper_command(role)
+        let mut command = helper_command(role);
+        command
             .env(LEASE_VARIABLE, lease_file)
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap();
+            .stdout(Stdio::piped());
+        leave_the_runners_process_group(&mut command);
+        let mut child = command.spawn().unwrap();
         let output = BufReader::new(child.stdout.take().unwrap());
         let (sender, reports) = channel();
         thread::spawn(move || {

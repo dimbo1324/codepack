@@ -105,7 +105,18 @@ fn command(role: &str, lease: &TempDir) -> Command {
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
+    leave_the_runners_process_group(&mut command);
     command
+}
+
+/// The tests stop helpers with `SIGSTOP`. In the test runner's own process group a stopped
+/// member can make the kernel signal the whole group, the CI agent included, so every
+/// helper family gets a group of its own.
+fn leave_the_runners_process_group(command: &mut Command) {
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(command, 0);
+    #[cfg(not(unix))]
+    let _ = command;
 }
 
 fn listen(child: &mut Child) -> Receiver<Report> {
