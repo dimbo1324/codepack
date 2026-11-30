@@ -36,6 +36,12 @@ pub(crate) fn readme(report: &InventoryReport) -> String {
          diagnostics\\          generated reports (battery, energy, group policy)\n\
          {secrets}\n\
          \n\
+         BOOKMARKS\n\
+         ---------\n\
+         Browser bookmark files are copied exactly as they are. A bookmarked address can\n\
+         carry a token or a session in its query string, so treat backup\\bookmarks as\n\
+         private before you share this folder.\n\
+         \n\
          HOW TO RESTORE\n\
          --------------\n\
          Each section's file ends with the command or step that restores what it saved.\n\
@@ -69,7 +75,10 @@ pub(crate) fn secrets_readme() -> &'static str {
      \n\
      - Copy this folder to encrypted storage or a password manager.\n\
      - Do not keep it on the disk you are about to erase, and do not send it anywhere.\n\
-     - Delete it as soon as everything is restored.\n"
+     - Delete it as soon as everything is restored.\n\
+     - On Windows this folder keeps the permissions of the place it was written to\n\
+     \x20 (inherited access rules), so anyone who can open that place can open it too.\n\
+     \x20 Only Linux and macOS restrict it to your user. Move it somewhere private.\n"
 }
 
 pub(crate) fn summary(report: &InventoryReport) -> String {

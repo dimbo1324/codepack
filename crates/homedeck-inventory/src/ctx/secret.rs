@@ -36,8 +36,9 @@ pub(super) fn write_new_or_append(path: &Path, secret: &Secret) -> std::io::Resu
     Ok(())
 }
 
-/// Only the owner may read it, where the OS has such a thing; on Windows the folder
-/// inherits the profile's access list, which is already the user's.
+/// Only the owner may read it, where the OS has such a thing; on Windows the folder keeps
+/// the access list it inherits from where it was written, and nothing is changed here (the
+/// result README says so).
 #[cfg(unix)]
 pub(super) fn make_private(path: &Path) {
     use std::os::unix::fs::PermissionsExt;

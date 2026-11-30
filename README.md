@@ -494,7 +494,11 @@ drivers, Wi-Fi profiles, bookmarks, configuration, package lists), `diagnostics/
   sections.
 - **Secrets stay in `SECRETS/`.** Without your consent nothing secret is even read, and
   with it the secrets are written nowhere else. Keep that folder on encrypted storage,
-  not on the disk you are about to wipe.
+  not on the disk you are about to wipe. On Windows the folder keeps the permissions of
+  the place it was written to (inherited access rules); on Linux and macOS it is limited
+  to your user.
+- **Bookmarks are copied as they are.** A bookmarked address can carry a token in its
+  query string, so treat `backup/bookmarks` as private.
 - **Two questions** (continue without administrator rights; include secrets) wait 60
   seconds on a terminal and then take yes. `--yes`, or input that is not a terminal, takes
   yes at once.
