@@ -158,8 +158,9 @@ the diff supplies one.
 - The Linux packages are built on Ubuntu 22.04, and the build checks that the desktop
   binary needs no newer glibc than Debian 12 provides, so the packages start on Debian 12.
 - `setup.exe` and `SETUP.txt` are no longer kept in the repository.
-- The installer's consent text covers process control, the new modules and the removal of
-  an old codepack installation.
+- The installer's consent text covers process
+  control, the new modules, switching autostart entries, the inventory, staying in the
+  tray and the removal of an old codepack installation.
 - A real-window smoke suite (`apps/desktop/e2e`, over `tauri-driver`) runs on Windows
   locally and in a Linux workflow.
 - The project is licensed `MIT OR Apache-2.0`.
