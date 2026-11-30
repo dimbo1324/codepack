@@ -1812,6 +1812,7 @@ dependencies = [
  "homedeck-archive",
  "homedeck-core",
  "homedeck-engine",
+ "homedeck-inventory",
  "homedeck-sanitize",
  "homedeck-security",
  "homedeck-storage",
@@ -1850,6 +1851,7 @@ dependencies = [
  "homedeck-disk",
  "homedeck-engine",
  "homedeck-environment",
+ "homedeck-inventory",
  "homedeck-sanitize",
  "homedeck-scanner",
  "homedeck-security",
@@ -1930,6 +1932,22 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+]
+
+[[package]]
+name = "homedeck-inventory"
+version = "2.2.0"
+dependencies = [
+ "homedeck-core",
+ "homedeck-disk",
+ "homedeck-environment",
+ "homedeck-security",
+ "homedeck-system",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "walkdir",
 ]
 
 [[package]]

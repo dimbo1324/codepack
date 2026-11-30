@@ -9,6 +9,7 @@ export * from "./disk";
 export * from "./environment";
 export * from "./history";
 export * from "./host";
+export * from "./inventory";
 export * from "./pack";
 export * from "./singleFile";
 export * from "./system";

@@ -28,6 +28,14 @@ packages are unsigned without qualification: `release.yml` signs each published 
 file with a detached `.asc` when `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE` both exist. **Why.**
 The owner accepted the Q48 recommendation. **Decided by** the owner (2026-11-29).
 
+## 2026-11-29 — repository map names `homedeck-inventory`
+
+**Changed.** `project/16-repository-map.md` lists the new `homedeck-inventory` crate.
+**Why.** The map is where a crate's place and the network rule are read; a crate missing
+from it is a crate the next session does not know exists. A factual addition, loosening
+nothing. **Who decided.** The tech lead's task for the system inventory; `AGENTS.md`
+regenerated with `cargo xtask sync-agents`.
+
 ## 2026-11-29 — the product is renamed `homedeck`; rules and workspaces follow
 
 **Changed.** Every current reference to `codepack` in `.ai/`, `CLAUDE.md`, `.claude/` and

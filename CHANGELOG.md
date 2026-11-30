@@ -20,6 +20,19 @@ is changed, as Task Manager does; on Linux a `Hidden=true` copy goes into your o
 to every user, and everything while homedeck runs as administrator, are listed but not
 changeable.
 
+### Added: system inventory (backend)
+
+- `homedeck inventory [--out DIR] [--no-secrets] [--yes] [--sections ID,...] [--json]`
+  records this computer before a reinstall or a move to a new one: hardware, disks and
+  their health, encryption, network, devices and drivers, accounts, installed programs and
+  package lists, developer tools, browsers, settings, certificates, logs and the data that
+  is easy to lose, with backups of what can be restored, in one folder. Read-only and
+  local; it never asks for administrator rights, and skips what needs them. Wi-Fi
+  passwords, recovery keys and product keys go only into a separate `SECRETS` folder, and
+  only when you agree. The two questions wait a minute and then take yes.
+- The desktop app has the commands for it (`inventory_plan`, `start_inventory`,
+  `cancel_inventory`); the screen comes separately.
+
 ### Renamed: codepack is now homedeck
 
 The product grew from an exporter into a set of tools for everyday work on a PC, and the

@@ -274,6 +274,10 @@ homedeck-disk = { path = "crates/homedeck-disk" }
 # variables masked through homedeck-security, and PATH entries. Local only: it runs the
 # tools already installed. Adds no external dependency.
 homedeck-environment = { path = "crates/homedeck-environment" }
+# 2026-11-29 (system inventory and backup): the business logic of an "inventory before
+# reinstalling or moving to a new computer" script, per OS. Runs local, read-only commands
+# with a timeout each and writes one result folder. Adds no external dependency.
+homedeck-inventory = { path = "crates/homedeck-inventory" }
 # homedeck-system, Windows only: Toolhelp32, the process, thread, token, window,
 # registry and volume calls, and IP Helper's owner-PID TCP/UDP tables. Already in the
 # graph through Tauri and others at this version, so no new crate is downloaded; raw

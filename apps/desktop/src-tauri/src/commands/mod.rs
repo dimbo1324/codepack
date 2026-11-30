@@ -18,6 +18,7 @@ pub mod disk;
 pub mod environment;
 pub mod export;
 pub mod history;
+pub mod inventory;
 pub mod process;
 pub mod project;
 pub mod reveal;

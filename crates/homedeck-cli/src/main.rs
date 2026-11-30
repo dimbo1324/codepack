@@ -73,6 +73,7 @@ fn main() -> std::process::ExitCode {
         Command::Key(args) => commands::key::run(&args, format),
         Command::Init(args) => commands::init::run(&args, format),
         Command::Settings(args) => commands::settings_file::run(&args, format),
+        Command::Inventory(args) => commands::inventory::run(&args, format),
         Command::Mcp => mcp::run(),
     };
 

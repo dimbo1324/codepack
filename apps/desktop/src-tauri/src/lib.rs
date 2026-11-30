@@ -189,6 +189,9 @@ pub fn run() {
             commands::disk::start_disk_scan,
             commands::disk::cancel_disk_scan,
             commands::environment::environment_report,
+            commands::inventory::inventory_plan,
+            commands::inventory::start_inventory,
+            commands::inventory::cancel_inventory,
         ])
         .build(tauri::generate_context!())
         .expect("the Tauri context is generated at build time and cannot fail to load")

@@ -22,6 +22,8 @@ serde.workspace = true
 serde_json.workspace = true
 homedeck-core.workspace = true
 homedeck-engine.workspace = true
+# `inventory` records this machine before a reinstall; local and read-only.
+homedeck-inventory.workspace = true
 homedeck-sanitize.workspace = true
 homedeck-security.workspace = true
 homedeck-storage.workspace = true

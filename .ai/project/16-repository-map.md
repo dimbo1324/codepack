@@ -26,6 +26,10 @@ Split out of `10-project-map.md` so the compiled `AGENTS.md` stays under its siz
   directories. No writes, no links followed.
 - `homedeck-environment` — tool versions, environment variables (secrets masked) and
   `PATH`. Local only.
+- `homedeck-inventory` — a read-only inventory of this computer for a reinstall or a move
+  (hardware, disks, network, software, developer tools, browsers, settings, data easy to
+  lose) with backups, per OS; one result folder and `report.json`. Secrets only in its
+  `SECRETS/` folder, never elevates, local commands only.
 - `homedeck-ai`, `homedeck-ai-api` — stage S13: offline handoff; the API path.
 - `homedeck-engine` — the eight-step pipeline and the single-file export.
 - `homedeck-cli` — headless binary. `xtask` — task runner and quality gate.

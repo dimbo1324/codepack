@@ -7,6 +7,7 @@ export type * from "./config";
 export type * from "./disk";
 export type * from "./environment";
 export type * from "./history";
+export type * from "./inventory";
 export type * from "./pack";
 export type * from "./singleFile";
 export type * from "./system";

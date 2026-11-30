@@ -13,6 +13,7 @@ import { defaultConfig, MOCK_DESKTOP, MOCK_PROJECT } from "./fixtures";
 import { appHandlers } from "./handlers/app";
 import { diskHandlers } from "./handlers/disk";
 import { inspectHandlers } from "./handlers/inspect";
+import { inventoryHandlers } from "./handlers/inventory";
 import { packHandlers } from "./handlers/pack";
 import { singleFileHandlers } from "./handlers/singleFile";
 import { systemHandlers } from "./handlers/system";
@@ -62,6 +63,7 @@ export function createMockTransport(options: MockOptions = {}): MockTransport {
     ...systemHandlers(context),
     ...diskHandlers(context),
     ...inspectHandlers(),
+    ...inventoryHandlers(context),
   };
   const answer = (command: string, args: Args = {}) => {
     const handler = handlers[command];

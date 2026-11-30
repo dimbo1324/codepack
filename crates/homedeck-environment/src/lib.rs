@@ -23,6 +23,18 @@ pub use host::Host;
 pub use masking::MASK;
 pub use report::{EnvVar, EnvironmentReport, PathEntry, ToolInfo};
 
+/// Every variable of `host`, sorted by name without regard to case, with the ones that
+/// look secret replaced by [`MASK`]. Runs nothing: this is [`inspect_host`] without the
+/// tool probes, for a caller that only needs the variables.
+pub fn masked_variables(host: &Host, cancel: &CancellationToken) -> Vec<EnvVar> {
+    report::variables(host, cancel)
+}
+
+/// Free text that may be a credential: itself, or [`MASK`] when it looks like one.
+pub fn mask_text(text: &str) -> String {
+    masking::text(text)
+}
+
 const DEFAULT_PROBE_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Limits applied while running the tools.

@@ -1,0 +1,26 @@
+[package]
+name = "homedeck-inventory"
+description = "Read-only system inventory and backup before reinstalling or moving to a new computer."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+homedeck-core.workspace = true
+homedeck-disk.workspace = true
+homedeck-environment.workspace = true
+homedeck-security.workspace = true
+homedeck-system.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+walkdir.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

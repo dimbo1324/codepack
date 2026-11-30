@@ -515,6 +515,29 @@ pub struct DiskFinishedEvent {
     pub report: Option<DiskReport>,
 }
 
+// --- Inventory ----------------------------------------------------------------------
+
+/// An `inventory:progress` event: which section is starting or has finished. Names and
+/// states only; no command output travels here.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct InventoryProgressEvent {
+    pub run_id: String,
+    #[serde(flatten)]
+    pub progress: homedeck_inventory::InventoryProgress,
+}
+
+/// An `inventory:finished` event. `result` is present exactly when `ok`; its `folder` has
+/// no `\\?\` prefix. A cancelled run is `ok` with `cancelled` set and what was collected
+/// before it stopped.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct InventoryFinishedEvent {
+    pub run_id: String,
+    pub ok: bool,
+    pub cancelled: bool,
+    pub error: Option<String>,
+    pub result: Option<homedeck_inventory::InventoryReport>,
+}
+
 // --- Archive capabilities -----------------------------------------------------------
 
 /// Which optional archive writers this machine can use. `rar_tool` is the RAR

@@ -57,6 +57,9 @@ pub(crate) enum CliError {
     Storage(#[from] homedeck_storage::StorageError),
 
     #[error(transparent)]
+    Inventory(#[from] homedeck_inventory::InventoryError),
+
+    #[error(transparent)]
     Sanitize(#[from] homedeck_sanitize::SanitizeError),
 }
 

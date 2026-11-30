@@ -81,6 +81,9 @@ pub(crate) enum Command {
     /// Move this machine's settings to or from a file, so a team can share one
     /// configuration and produce comparable bundles.
     Settings(SettingsArgs),
+    /// Record this computer's hardware, settings, software and data before reinstalling
+    /// or moving to a new one, with backups of what can be restored. Local and read-only.
+    Inventory(InventoryArgs),
     /// Serve the Model Context Protocol over stdin/stdout, so a coding agent can ask
     /// these questions itself. Speaks JSON-RPC on stdout; nothing else may go there.
     Mcp,
@@ -303,6 +306,26 @@ pub(crate) struct ExportArgs {
     /// Directory to write the bundle into. Defaults to the project's parent directory.
     #[arg(long)]
     pub out: Option<PathBuf>,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct InventoryArgs {
+    /// The folder the result folder is created in. Default: the Desktop.
+    #[arg(long, value_name = "DIR")]
+    pub out: Option<PathBuf>,
+
+    /// Do not read or write secrets (Wi-Fi passwords, recovery keys, product keys).
+    #[arg(long)]
+    pub no_secrets: bool,
+
+    /// Take the default answer (yes) to every question instead of asking.
+    #[arg(long)]
+    pub yes: bool,
+
+    /// Run only these sections (comma-separated ids; the plan lists them). Default:
+    /// every section.
+    #[arg(long, value_name = "ID", value_delimiter = ',')]
+    pub sections: Vec<String>,
 }
 
 #[derive(Debug, Args)]

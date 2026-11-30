@@ -41,6 +41,8 @@ homedeck-disk.workspace = true
 homedeck-engine.workspace = true
 # Module "Environment": tool versions and masked variables, local only.
 homedeck-environment.workspace = true
+# Module "Inventory": a read-only record of this computer, local only, one run at a time.
+homedeck-inventory.workspace = true
 homedeck-sanitize.workspace = true
 homedeck-scanner.workspace = true
 homedeck-security.workspace = true
