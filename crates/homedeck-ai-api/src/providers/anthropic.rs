@@ -93,12 +93,7 @@ impl AiProvider for Anthropic {
     }
 
     fn ask(&self, key: &str, request: &AiRequest) -> Result<AiAnswer, AiError> {
-        let body = serde_json::json!({
-            "model": request.model,
-            "max_tokens": request.max_output_tokens,
-            "system": request.system,
-            "messages": [{ "role": "user", "content": request.user }],
-        });
+        let body = request_body(request);
 
         let response = ureq::post(ENDPOINT)
             .config()
@@ -149,6 +144,15 @@ impl AiProvider for Anthropic {
 
         Ok(parsed.into_answer())
     }
+}
+
+fn request_body(request: &AiRequest) -> serde_json::Value {
+    serde_json::json!({
+        "model": request.model,
+        "max_tokens": request.max_output_tokens,
+        "system": request.system,
+        "messages": [{ "role": "user", "content": request.user }],
+    })
 }
 
 /// A short, stable description of a transport failure — never the response body.
@@ -280,6 +284,68 @@ mod tests {
         let answer = parse(r#"{"model":"claude-opus-5-5","content":[]}"#);
         assert_eq!(answer.text, "");
         assert_eq!(answer.input_tokens, None);
+    }
+
+    #[test]
+    fn several_text_blocks_are_joined_in_order_and_other_stop_reasons_pass_through() {
+        let answer = parse(
+            r#"{"model":"m","stop_reason":"pause_turn",
+                "content":[{"type":"text","text":"one"},{"type":"tool_use"},
+                           {"type":"text","text":"two"}]}"#,
+        );
+        assert_eq!(answer.text, "one
+two");
+        assert_eq!(answer.stopped_early, Some("pause_turn".to_string()));
+    }
+
+    #[test]
+    fn a_stop_sequence_is_a_normal_finish() {
+        let answer = parse(r#"{"model":"m","stop_reason":"stop_sequence","content":[]}"#);
+        assert_eq!(answer.stopped_early, None);
+    }
+
+    #[test]
+    fn transport_failures_are_described_without_any_response_content() {
+        assert_eq!(
+            transport_kind(&ureq::Error::Timeout(ureq::Timeout::Global)),
+            "timed out"
+        );
+        assert_eq!(
+            transport_kind(&ureq::Error::ConnectionFailed),
+            "could not connect"
+        );
+        assert_eq!(
+            transport_kind(&ureq::Error::HostNotFound),
+            "host not found"
+        );
+        assert_eq!(
+            transport_kind(&ureq::Error::BadUri("x".into())),
+            "transport error"
+        );
+    }
+
+    #[test]
+    fn the_request_body_carries_exactly_the_four_documented_fields() {
+        let request = AiRequest {
+            model: "claude-opus-5-5".into(),
+            system: "be brief".into(),
+            user: "the bundle".into(),
+            max_output_tokens: 123,
+        };
+        let body = request_body(&request);
+        assert_eq!(body["model"], "claude-opus-5-5");
+        assert_eq!(body["max_tokens"], 123);
+        assert_eq!(body["system"], "be brief");
+        assert_eq!(body["messages"][0]["role"], "user");
+        assert_eq!(body["messages"][0]["content"], "the bundle");
+        assert_eq!(body.as_object().unwrap().len(), 4);
+    }
+
+    #[test]
+    fn display_name_and_models_are_stable() {
+        assert_eq!(Anthropic.id(), ID);
+        assert_eq!(Anthropic.display_name(), "Anthropic (Claude)");
+        assert_eq!(Anthropic.known_models().len(), 3);
     }
 
     #[test]
