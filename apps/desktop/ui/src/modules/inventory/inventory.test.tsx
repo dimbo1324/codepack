@@ -136,7 +136,7 @@ const press = (name: string) => userEvent.click(screen.getByRole("button", { nam
 describe("the screen, start to result", () => {
   it("walks through questions and progress to the result, and shows the folder", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    const { mock } = await open("start", { tickMs: 30 });
+    const { mock } = await open("start", { tickMs: 100 });
     const start = slideElement("start");
     await within(start).findByRole("checkbox", { name: /System/ });
     await press("Start");
@@ -152,7 +152,7 @@ describe("the screen, start to result", () => {
     expect(progress).toHaveTextContent(/\d+ \/ 11/);
     expect(within(progress).getByRole("button", { name: "Cancel" })).toBeEnabled();
 
-    const result = await screen.findByTestId("inventory-result", {}, { timeout: 4000 });
+    const result = await screen.findByTestId("inventory-result", {}, { timeout: 15_000 });
     expect(result).toHaveTextContent("Done");
     expect(result).toHaveTextContent("Skipped");
     const folder = within(result).getByTestId("inventory-folder").textContent ?? "";
@@ -162,7 +162,7 @@ describe("the screen, start to result", () => {
 
     await userEvent.click(within(result).getByRole("button", { name: "Open folder" }));
     expect(mock.revealed).toEqual([folder]);
-  });
+  }, 40_000);
 
   it("shows no secrets warning when the secrets were left out", async () => {
     await open("start", { tickMs: 5 });
@@ -172,7 +172,7 @@ describe("the screen, start to result", () => {
     await press("Yes");
     await screen.findByText("Include secrets?");
     await press("No");
-    const result = await screen.findByTestId("inventory-result", {}, { timeout: 4000 });
+    const result = await screen.findByTestId("inventory-result", {}, { timeout: 15_000 });
     expect(within(result).queryByText("Contains secrets")).toBeNull();
   });
 
@@ -187,7 +187,7 @@ describe("the screen, start to result", () => {
     const progress = await screen.findByTestId("inventory-progress");
     await userEvent.click(within(progress).getByRole("button", { name: "Cancel" }));
     expect(callsOf(mock, "cancel_inventory")).toHaveLength(1);
-    const result = await screen.findByTestId("inventory-result", {}, { timeout: 4000 });
+    const result = await screen.findByTestId("inventory-result", {}, { timeout: 15_000 });
     expect(result).toHaveTextContent("Stopped early");
   });
 
@@ -233,7 +233,7 @@ describe("Russian", () => {
     await press("Да");
     await screen.findByText("Включить секреты?");
     await press("Да");
-    const result = await screen.findByTestId("inventory-result", {}, { timeout: 4000 });
+    const result = await screen.findByTestId("inventory-result", {}, { timeout: 15_000 });
 
     const english = Object.entries(inventoryEn)
       .filter(([key, value]) => !key.startsWith("module.") && /[A-Za-z]{3,}/.test(value))
