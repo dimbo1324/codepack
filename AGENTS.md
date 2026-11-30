@@ -638,4 +638,4 @@ Lookup material — per-layer commands, the Tauri working-directory trap, the pl
 
 File: `.ai/project/16-repository-map.md`
 
-The crates under `crates/`, the desktop app's five modules, and the tooling areas — read it before placing code or adding a dependency, since the layering and the network rule are decided here.
+The crates under `crates/`, the desktop app's seven modules, and the tooling areas — read it before placing code or adding a dependency, since the layering and the network rule are decided here.

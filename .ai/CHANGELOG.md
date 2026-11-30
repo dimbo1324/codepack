@@ -6,6 +6,15 @@ History of changes to the AI assistant rule system (`.ai/`, `CLAUDE.md`, `AGENTS
 
 Format: date, what changed, why, who decided. Newest first.
 
+## 2026-11-30 — repository map: the inventory crate and the seven desktop modules
+
+**Changed.** `project/16-repository-map.md` names the Inventory and Guide modules beside
+Pack, System, Disk, Environment and Autostart (seven, in `registry.ts` order) and says what
+Inventory does. **Why.** The map said five modules and the code has more; a stale map
+misleads placement decisions (drift guard in `project/13-progress-tracking.md`). **Decided
+by** the tech lead's documentation task; applied by `homedeck-senior-beta`. A factual
+correction only, nothing loosened.
+
 ## 2026-11-29 — the legacy archive leaves the tree
 
 **Changed.** `docs/__arch__/codepack-main.zip` was removed from the working tree; it stays

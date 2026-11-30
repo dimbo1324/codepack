@@ -2,7 +2,7 @@
 
 <!-- tier: extended -->
 
-> **Essence.** The crates under `crates/`, the desktop app's five modules, and the tooling areas — read it before placing code or adding a dependency, since the layering and the network rule are decided here.
+> **Essence.** The crates under `crates/`, the desktop app's seven modules, and the tooling areas — read it before placing code or adding a dependency, since the layering and the network rule are decided here.
 
 Split out of `10-project-map.md` so the compiled `AGENTS.md` stays under its size budget
 (owner decision 2026-11-29, Q22). Nothing was dropped.
@@ -37,8 +37,9 @@ Split out of `10-project-map.md` so the compiled `AGENTS.md` stays under its siz
 ## Other areas
 
 - `apps/desktop/ui` — React 19 + TypeScript + Vite + Tailwind CSS v4 + zustand frontend
-  (pnpm workspace, vitest). Five modules under `src/modules/`: Pack, System, Disk,
-  Environment, Autostart.
+  (pnpm workspace, vitest). Seven modules under `src/modules/` (order in `registry.ts`):
+  Pack, System, Disk, Environment, Autostart, Inventory (runs the inventory; its questions
+  wait a minute and default to yes, and it opens the result folder), and the Guide.
 - `apps/desktop/src-tauri` — the Tauri shell (crate/binary `homedeck-desktop`), a
   workspace member calling the domain crates and `homedeck-engine` directly, beside the
   CLI rather than over it (BLUEPRINT §C.2). The webview holds **no filesystem
