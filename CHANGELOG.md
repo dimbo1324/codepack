@@ -11,28 +11,6 @@ that build it is a separate file, `.ai/CHANGELOG.md`.
 
 Changes on `main` since 2.2.0. Nothing here is in a published release yet.
 
-### Autostart can switch entries
-
-Your own startup entries now have a switch: turning one off asks first, and an undo button
-follows each change. Nothing is deleted. On Windows the entry's `StartupApproved` record
-is changed, as Task Manager does; on Linux a `Hidden=true` copy goes into your own
-`autostart` folder; on macOS `launchctl disable` or `enable` is used. Entries that belong
-to every user, and everything while homedeck runs as administrator, are listed but not
-changeable.
-
-### Added: system inventory (backend)
-
-- `homedeck inventory [--out DIR] [--no-secrets] [--yes] [--sections ID,...] [--json]`
-  records this computer before a reinstall or a move to a new one: hardware, disks and
-  their health, encryption, network, devices and drivers, accounts, installed programs and
-  package lists, developer tools, browsers, settings, certificates, logs and the data that
-  is easy to lose, with backups of what can be restored, in one folder. Read-only and
-  local; it never asks for administrator rights, and skips what needs them. Wi-Fi
-  passwords, recovery keys and product keys go only into a separate `SECRETS` folder, and
-  only when you agree. The two questions wait a minute and then take yes.
-- The desktop app has the commands for it (`inventory_plan`, `start_inventory`,
-  `cancel_inventory`); the screen comes separately.
-
 ### Renamed: codepack is now homedeck
 
 The product grew from an exporter into a set of tools for everyday work on a PC, and the
@@ -47,11 +25,34 @@ this file keep the name they were written under.
 - Project files are `.homedeck.toml` and `.homedeck-allow`, and the RAR tool is found
   through `HOMEDECK_RAR`. The old `.codepack.toml`, `.codepack-allow` and `CODEPACK_RAR`
   are still read.
-- The installer's identifier is `dev.homedeck.desktop`. Installing homedeck on Windows
-  removes an earlier per-user codepack installation (program files and shortcuts, never
-  your data), and installing a newer homedeck replaces the older one in place; there is
-  still no network auto-update. Settings and history migrate automatically.
+- The installer's identifier is `dev.homedeck.desktop`. Settings and history migrate
+  automatically. There is still no network auto-update.
 - The repository moves to `github.com/dimbo1324/homedeck`.
+- Every surface — the window, the tray, the installer, the documents — uses one logo, the
+  dark variant.
+
+### Installing replaces the old version, and the old codepack
+
+Installing a newer homedeck on Windows replaces the older one in place. It also removes
+an earlier per-user codepack installation — its program files and shortcuts, never your
+data, which homedeck migrates itself on the first start. A missing or broken codepack
+uninstaller is skipped quietly and never stops the install. The consent page mentions it.
+
+### The desktop app explains itself
+
+- A small question-mark icon sits beside anything that needs an explanation: hover or
+  focus it for a short hint, click it for a fuller explanation in a dialog with a link
+  into the matching part of the Guide. The hints cover Pack, System, Disk, Environment,
+  Autostart and the settings.
+- A new **Guide** module, last in the top bar, describes every part of homedeck in plain
+  words, in English and Russian.
+- The Pack module is decluttered: explanations moved behind the hints, key badges left the
+  bars, and the file reasons, verdicts, export profiles and presets are shown in the
+  interface language.
+- "Open the folder after saving" (a setting in Pack's settings, on by default and for the
+  desktop app only): after a bundle, a single file, a sterile copy or exported settings is
+  written, the folder opens in your file manager with the file selected. The command line
+  never opens one.
 
 ### Stays in the tray, and plain paths
 
@@ -75,8 +76,8 @@ window.
   whose identity cannot be read are refused, as are all actions when homedeck itself runs
   as administrator or root.
 - Processes homedeck suspended are recorded in a journal and resumed on exit, on window
-  close (when there is no tray), on tray Quit, on `SIGTERM`/`SIGINT`/`SIGHUP`, and at the next start after a crash
-  or a forced kill.
+  close (when there is no tray), on tray Quit, on `SIGTERM`/`SIGINT`/`SIGHUP`, and at the
+  next start after a crash or a forced kill.
 - Lowering a priority reports the priority it replaced and restores exactly that one; a
   rollback that fails is named. Restoring a priority may be refused on Linux and macOS.
 - On Windows a resume removes one suspension from every thread, including a suspension
@@ -86,12 +87,40 @@ window.
 
 ### New modules: Disk, Environment, Autostart
 
-Three read-only modules beside Pack and System, reached from the top bar or `Alt` `3` to
-`Alt` `5`. **Disk** shows folder sizes, the largest files and reclaimable build output
-(including a Maven `target` beside a `pom.xml`). **Environment** lists developer tools with
-their versions, environment variables with secrets masked, and `PATH` entries.
-**Autostart** lists the programs that start with the system, with command lines redacted.
-They never delete or change anything. The interface now loads these modules on first use.
+Three modules beside Pack and System, reached from the top bar or `Alt` `3` to `Alt` `5`.
+**Disk** shows folder sizes, the largest files and reclaimable build output (including a
+Maven `target` beside a `pom.xml`). **Environment** lists developer tools with their
+versions, environment variables with secrets masked, and `PATH` entries. **Autostart**
+lists the programs that start with the system, with command lines redacted. The interface
+loads these modules on first use. Disk and Environment never delete or change anything.
+
+Autostart can also switch your own startup entries off and on: turning one off asks first,
+and an undo button follows each change. Nothing is deleted. On Windows the entry's
+`StartupApproved` record is changed, as Task Manager does; on Linux a `Hidden=true` copy
+goes into your own `autostart` folder; on macOS `launchctl disable` or `enable` is used.
+Entries that belong to every user, and everything while homedeck runs as administrator,
+are listed but not changeable.
+
+### System inventory
+
+`homedeck inventory [--out DIR] [--no-secrets] [--yes] [--sections ID,...]` (with the
+global `--json`) records this computer before a reinstall or a move to a new one:
+hardware, disks and their health, encryption, network, devices and drivers, accounts,
+installed programs and package lists, developer tools, browsers, settings, certificates,
+logs and the data that is easy to lose, with backups of what can be restored, in one
+folder. It holds a `README.txt` and `Summary.txt`, the full listings, a `report.json`,
+and the `backup/` and `diagnostics/` folders. Without `--out` the folder goes to your
+Desktop.
+
+- It is read-only and local: it uses no network, never asks for administrator rights, and
+  skips, with the reason recorded, the sections that need them.
+- Wi-Fi passwords, recovery keys and product keys go only into a separate `SECRETS`
+  folder, and only when you agree; `--no-secrets` never even reads them.
+- The two questions (continue without administrator rights, include secrets) wait a
+  minute and then take yes; `--yes`, or input that is not a terminal, takes yes at once.
+- The desktop app's Inventory module runs the same inventory, asks the same questions
+  with the same minute-long wait and default of yes, and opens the result folder when it
+  is done.
 
 ### The single-file export grows
 
@@ -120,10 +149,17 @@ the diff supplies one.
 
 ### Delivery
 
-- A macOS `.dmg` is built by the release workflow. Windows and macOS files are signed only
-  when the signing secrets exist; builds are still unsigned today.
+- A macOS `.dmg` is built by the release workflow, and a separate workflow builds and
+  inspects an unsigned `.dmg` whenever something packaging depends on changes. Windows and
+  macOS files are signed only when the signing secrets exist; builds are still unsigned
+  today.
+- Each checksum file in a release gets a detached GPG signature (`.asc`) when the
+  repository holds a signing key; the README says how to verify it.
+- The Linux packages are built on Ubuntu 22.04, and the build checks that the desktop
+  binary needs no newer glibc than Debian 12 provides, so the packages start on Debian 12.
 - `setup.exe` and `SETUP.txt` are no longer kept in the repository.
-- The installer's consent text covers process control and the new modules.
+- The installer's consent text covers process control, the new modules and the removal of
+  an old codepack installation.
 - A real-window smoke suite (`apps/desktop/e2e`, over `tauri-driver`) runs on Windows
   locally and in a Linux workflow.
 - The project is licensed `MIT OR Apache-2.0`.
@@ -132,11 +168,18 @@ the diff supplies one.
 
 ### Fixed
 
+- Redacting text that already holds homedeck's own placeholders (`<REDACTED>` and its
+  labelled forms) no longer reads them as keys or secrets, and a secret written right
+  after or running past a placeholder is still redacted. Redacting twice may mask more
+  than once; it never reveals.
 - A copied source file is opened without following a link, closing the window between the
   walk and the copy in which a swapped-in link could be read. A swapped parent directory
   is still not covered.
-- Cancelling inside one large file now interrupts packing — the sterile copy's packer and
-  the export's ZIP and 7z writers — instead of waiting for the file to finish.
+- Cancelling inside one large file now interrupts the export's copy step and packing —
+  the sterile copy's packer and the export's ZIP and 7z writers — instead of waiting for
+  the file to finish.
+- When the old data directory is migrated, a directory copy that would drop a link now
+  fails and the old data is kept.
 - `sanitize --archive` refuses to overwrite an existing file unless `--force` is given.
 - The single-file export ignored the diff selection; it no longer does.
 - Several refusals in the copy step read as one sentence again.
