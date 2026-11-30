@@ -20,6 +20,7 @@ pub mod export;
 pub mod history;
 pub mod process;
 pub mod project;
+pub mod reveal;
 pub mod sanitize;
 pub mod settings;
 pub mod single_file;

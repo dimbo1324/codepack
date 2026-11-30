@@ -166,6 +166,9 @@ fn json_shape_contains_all_expected_keys_with_expected_types() {
         // `#[serde(default)]` — `false`, i.e. today's behaviour of no log file existing
         // to be verbose about.
         "log_verbose",
+        // Added 2026-11-29 with "open the folder after saving". A new field with a
+        // `#[serde(default)]`; `true` is the default, so an old file loads as `true`.
+        "open_folder_after_save",
     ];
     let number_fields = [
         "schema_version",

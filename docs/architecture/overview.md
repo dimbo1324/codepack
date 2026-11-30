@@ -95,6 +95,12 @@ module is a horizontal workspace of cards:
   preview tree with manual overrides, the single-file export (split, tree, scope, plan,
   copy to clipboard — always redacted), progress log, result (handoff, ask, bundle
   reports), history with a comparison of two runs, analytics, sterile copy.
+  Every file the app saves for the user (bundle, single file, sterile copy, exported
+  settings) is shown in the OS file manager afterwards unless `open_folder_after_save` is
+  turned off (Pack settings; default on). New saving features call
+  `commands::reveal::after_save(&path, &config)` from the writing thread: it is a no-op
+  when the setting is off and only logs when the file manager cannot be reached. The CLI
+  never opens one.
 - **Module 2 "System"** — processes and ports from `homedeck-system`, with CPU and disk
   columns, sparklines, "What is slowing my PC?", and an action menu where every action is
   confirmed, with an undo strip. Processes the app suspends are kept in a journal

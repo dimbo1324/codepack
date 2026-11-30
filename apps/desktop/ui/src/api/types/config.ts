@@ -48,6 +48,7 @@ export interface Config {
   strict_token_checksums: boolean;
   artifact_language: string;
   log_verbose: boolean;
+  open_folder_after_save: boolean;
   log_max_file_mb: number;
   log_retention_days: number;
   log_total_cap_mb: number;

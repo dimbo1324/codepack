@@ -94,6 +94,12 @@ export function ApplicationPanel({ config }: { config: Config }) {
         checked={config.log_verbose}
         onChange={(checked) => updateConfig({ log_verbose: checked })}
       />
+      <Switch
+        label={t("settings.openFolderAfterSave")}
+        hint={t("settings.openFolderAfterSave.hint")}
+        checked={config.open_folder_after_save}
+        onChange={(checked) => updateConfig({ open_folder_after_save: checked })}
+      />
     </Panel>
   );
 }

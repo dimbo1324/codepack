@@ -141,6 +141,12 @@ pub fn start_export(
         // Dropping the sender ends the forwarding thread's loop.
         drop(sender);
 
+        let saved = outcome
+            .as_ref()
+            .ok()
+            .filter(|report| report.successful && !report.cancelled)
+            .and_then(|report| report.result_path.clone());
+
         let finished = match outcome {
             Ok(report) => ExportFinishedEvent {
                 run_id: thread_run_id.clone(),
@@ -158,6 +164,10 @@ pub fn start_export(
         // the finish notification cannot reach a token nobody owns any more.
         runs.finish(&thread_run_id);
         let _ = app.emit(FINISHED_EVENT, finished);
+
+        if let Some(path) = saved {
+            super::reveal::after_save(std::path::Path::new(&path), &config);
+        }
     });
 
     Ok(run_id)

@@ -47,6 +47,7 @@ export function defaultConfig(): Config {
     strict_token_checksums: false,
     artifact_language: "en",
     log_verbose: false,
+    open_folder_after_save: true,
     log_max_file_mb: 10,
     log_retention_days: 14,
     log_total_cap_mb: 100,

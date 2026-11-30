@@ -140,6 +140,9 @@ export const packSetupRu: Record<keyof typeof packSetupEn, string> = {
   "settings.logVerbose": "Подробный журнал работы",
   "settings.logVerbose.hint":
     "Сохраняет в файлах журнала строки уровня DEBUG, а не только предупреждения и ошибки.",
+  "settings.openFolderAfterSave": "Открывать папку после сохранения",
+  "settings.openFolderAfterSave.hint":
+    "Показывает каждый сохранённый приложением файл в файловом менеджере. Командная строка этого не делает.",
   "settings.save": "Сохранить как настройки по умолчанию",
   "settings.save.hint": "Новые проекты будут начинаться с этих настроек.",
   "settings.saved": "Сохранено как настройки по умолчанию.",

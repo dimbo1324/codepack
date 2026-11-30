@@ -137,6 +137,9 @@ export const packSetupEn = {
   "settings.logVerbose": "Verbose activity log",
   "settings.logVerbose.hint":
     "Keeps DEBUG-level lines in the log files under homedeck's log directory, not just warnings and errors.",
+  "settings.openFolderAfterSave": "Open the folder after saving",
+  "settings.openFolderAfterSave.hint":
+    "Shows each file the app saves in your file manager. The command line never does.",
   "settings.save": "Save as my defaults",
   "settings.save.hint": "New projects will start from these settings.",
   "settings.saved": "Saved as your defaults.",

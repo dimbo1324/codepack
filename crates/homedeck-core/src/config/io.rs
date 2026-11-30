@@ -169,6 +169,47 @@ mod tests {
     }
 
     #[test]
+    fn opening_the_folder_after_saving_is_on_by_default() {
+        assert!(Config::default().open_folder_after_save);
+    }
+
+    #[test]
+    fn a_settings_file_from_before_the_option_reads_as_on() {
+        let root = tempdir().unwrap();
+        let paths = AppPaths::for_root(root.path());
+        let settings_file = paths.settings_file();
+        fs::create_dir_all(settings_file.parent().unwrap()).unwrap();
+        fs::write(
+            settings_file,
+            "{\n  \"theme\": \"dark\",\n  \"redact_secrets\": false\n}",
+        )
+        .unwrap();
+
+        let loaded = load(&paths);
+
+        assert_eq!(loaded.theme, "dark");
+        assert!(!loaded.redact_secrets);
+        assert!(loaded.open_folder_after_save);
+    }
+
+    #[test]
+    fn turning_the_option_off_survives_a_save_and_an_export() {
+        let root = tempdir().unwrap();
+        let paths = AppPaths::for_root(root.path());
+        let config = Config {
+            open_folder_after_save: false,
+            ..Config::default()
+        };
+
+        save(&paths, &config).unwrap();
+        assert!(!load(&paths).open_folder_after_save);
+
+        let path = root.path().join("exported.json");
+        export_settings(&path, &config).unwrap();
+        assert!(!import_settings(&path).unwrap().open_folder_after_save);
+    }
+
+    #[test]
     fn export_then_import_round_trips() {
         let root = tempdir().unwrap();
         let path = root.path().join("exported.json");

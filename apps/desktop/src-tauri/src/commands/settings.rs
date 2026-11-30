@@ -151,6 +151,7 @@ pub fn export_global_settings(path: String) -> CommandResult<bool> {
     let (settings, cleared) = without_machine_fields(config::load(&paths));
 
     config::export_settings(std::path::Path::new(&path), &settings)?;
+    super::reveal::after_save(std::path::Path::new(&path), &settings);
     Ok(cleared)
 }
 

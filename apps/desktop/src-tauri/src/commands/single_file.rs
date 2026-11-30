@@ -132,7 +132,12 @@ pub fn start_single_file_export<R: Runtime>(
         }
 
         runs.finish(&thread_run_id);
+        let saved = finished.ok.then(|| finished.output_path.clone()).flatten();
         let _ = app.emit(FINISHED_EVENT, finished);
+
+        if let Some(path) = saved {
+            super::reveal::after_save(Path::new(&path), &config);
+        }
     });
 
     Ok(run_id)

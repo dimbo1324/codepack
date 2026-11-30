@@ -80,7 +80,12 @@ pub fn start_sanitize(
             cancellation: cancel,
         };
 
-        let finished = match run_sterile_copy(&options) {
+        let outcome = run_sterile_copy(&options);
+        let saved = outcome.as_ref().ok().map(|report| match &report.archive {
+            Some(archive) => archive.path.clone(),
+            None => options.destination_root.clone(),
+        });
+        let finished = match outcome {
             Ok(report) => SanitizeFinishedEvent {
                 run_id: thread_run_id.clone(),
                 report: Some(assemble(&options, &report)),
@@ -98,6 +103,14 @@ pub fn start_sanitize(
         // notification must not reach a token nobody owns any more.
         runs.finish(&thread_run_id);
         let _ = app.emit(FINISHED_EVENT, finished);
+
+        if let Some(path) = saved {
+            let paths = homedeck_core::AppPaths::resolve();
+            let settings = paths
+                .map(|paths| homedeck_core::config::load(&paths))
+                .unwrap_or_default();
+            super::reveal::after_save(&path, &settings);
+        }
     });
 
     Ok(run_id)

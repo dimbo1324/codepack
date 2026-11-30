@@ -196,6 +196,12 @@ pub struct Config {
     /// variable (audit 2026-09-07, G-1); the environment variable wins if both are set,
     /// since it is the more deliberate, per-invocation choice.
     pub log_verbose: bool,
+    /// After the desktop app saves a file for the user, show it in the OS file manager.
+    ///
+    /// `true` by default (owner decision 2026-11-29), and an old settings file without the
+    /// key reads as `true` too — the struct-level `#[serde(default)]` takes this default.
+    /// Only the desktop app acts on it; the CLI never opens a file manager.
+    pub open_folder_after_save: bool,
     /// A log file past this size is closed and continued as `.1`, `.2`, … rather than
     /// growing without bound within one day's file (audit 2026-09-07, G-1). A `Config`
     /// field rather than a constant because it is exactly the kind of value that
@@ -258,6 +264,7 @@ impl Default for Config {
             strict_token_checksums: false,
             artifact_language: DEFAULT_ARTIFACT_LANGUAGE.to_string(),
             log_verbose: false,
+            open_folder_after_save: true,
             log_max_file_mb: 50,
             log_retention_days: 14,
             log_total_cap_mb: 200,
