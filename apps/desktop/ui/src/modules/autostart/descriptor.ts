@@ -15,8 +15,6 @@ export const autostartModule: ModuleDescriptor = {
     {
       id: "entries",
       titleKey: "autostart.slide.entries",
-      subtitleKey: "autostart.slide.entries.subtitle",
-      descriptionKey: "autostart.slide.entries.description",
       icon: List,
       Component: AutostartSlide,
     },

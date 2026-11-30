@@ -2,17 +2,9 @@ import type { diskEn } from "../en/disk";
 
 export const diskRu: Record<keyof typeof diskEn, string> = {
   "disk.slide.volumes": "Тома",
-  "disk.slide.volumes.subtitle": "Диски и свободное место",
-  "disk.slide.volumes.description": "Все подключённые тома: сколько занято и свободно.",
   "disk.slide.folder": "Папка",
-  "disk.slide.folder.subtitle": "Куда ушло место",
-  "disk.slide.folder.description": "Просканировать папку, увидеть крупное и зайти внутрь.",
   "disk.slide.largest": "Крупные файлы",
-  "disk.slide.largest.subtitle": "Самые большие файлы",
-  "disk.slide.largest.description": "Самые крупные файлы по итогам последнего сканирования.",
   "disk.slide.reclaim": "Можно освободить",
-  "disk.slide.reclaim.subtitle": "То, что собирается заново",
-  "disk.slide.reclaim.description": "Папки зависимостей и сборки, по видам.",
   "disk.readOnly": "Только чтение",
   "disk.volumes.failed": "Не удалось прочитать тома",
   "disk.volumes.loading": "Читаем тома…",

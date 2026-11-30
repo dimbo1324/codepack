@@ -13,8 +13,6 @@ export const guideModule: ModuleDescriptor = {
     {
       id: "guide",
       titleKey: "guide.slide",
-      subtitleKey: "guide.slide.subtitle",
-      descriptionKey: "guide.slide.description",
       icon: BookOpen,
       Component: GuideSlide,
     },

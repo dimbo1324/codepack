@@ -2,14 +2,8 @@ import type { inspectEn } from "../en/inspect";
 
 export const inspectRu: Record<keyof typeof inspectEn, string> = {
   "env.slide.tools": "Инструменты",
-  "env.slide.tools.subtitle": "Установленные инструменты разработчика",
-  "env.slide.tools.description": "Какие инструменты найдены, их версии и расположение.",
   "env.slide.variables": "Переменные",
-  "env.slide.variables.subtitle": "Переменные окружения",
-  "env.slide.variables.description": "Переменные с поиском; секреты скрыты.",
   "env.slide.path": "PATH",
-  "env.slide.path.subtitle": "Где ищутся команды",
-  "env.slide.path.description": "Записи PATH с пометками отсутствующих и повторов.",
   "env.readOnly": "Только чтение",
   "env.platform": "{os} · {arch}",
   "env.loading": "Изучаем окружение…",
@@ -39,8 +33,6 @@ export const inspectRu: Record<keyof typeof inspectEn, string> = {
   "env.path.isDuplicate": "Повтор",
   "env.path.ok": "OK",
   "autostart.slide.entries": "Записи",
-  "autostart.slide.entries.subtitle": "Что запускается вместе с системой",
-  "autostart.slide.entries.description": "Программы с автозапуском, по источникам.",
   "autostart.toggle": "Запускать {name} вместе с системой",
   "autostart.blocked.machine_wide": "Нужны права администратора",
   "autostart.blocked.unsupported": "Не поддерживается",

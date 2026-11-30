@@ -4,8 +4,6 @@ export const guideUiEn = {
   "module.guide": "Guide",
   "module.guide.description": "What homedeck does, in plain words.",
   "guide.slide": "Guide",
-  "guide.slide.subtitle": "How everything works",
-  "guide.slide.description": "Every part of homedeck explained in plain words.",
   "guide.contents": "Contents",
   "help.label": "Help",
   "help.about": "Help: {name}",

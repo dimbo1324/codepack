@@ -1,13 +1,7 @@
 export const systemEn = {
   "system.overview": "Overview",
-  "system.overview.subtitle": "This computer right now",
-  "system.overview.description": "Processor and memory use, and what is slowing this PC.",
   "system.processes": "Processes",
-  "system.processes.subtitle": "Everything running",
-  "system.processes.description": "Searchable, sortable list of processes, with actions.",
   "system.ports": "Ports",
-  "system.ports.subtitle": "Who listens and who talks",
-  "system.ports.description": "TCP and UDP sockets; free a port or open it in a browser.",
   "system.refresh": "Refresh",
   "system.refreshing": "Refreshing…",
   "system.autoRefresh": "Auto-refresh every {seconds} s",

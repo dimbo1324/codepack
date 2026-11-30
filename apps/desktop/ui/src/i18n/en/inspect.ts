@@ -1,14 +1,8 @@
 // The two inspection modules, Environment and Autostart.
 export const inspectEn = {
   "env.slide.tools": "Tools",
-  "env.slide.tools.subtitle": "Developer tools installed",
-  "env.slide.tools.description": "Which tools are found, their versions and locations.",
   "env.slide.variables": "Variables",
-  "env.slide.variables.subtitle": "Environment variables",
-  "env.slide.variables.description": "Searchable variables, with secrets masked.",
   "env.slide.path": "PATH",
-  "env.slide.path.subtitle": "Where commands are looked up",
-  "env.slide.path.description": "PATH entries, with missing and duplicate ones marked.",
   "env.readOnly": "Read-only",
   "env.platform": "{os} · {arch}",
   "env.loading": "Looking at the environment…",
@@ -38,8 +32,6 @@ export const inspectEn = {
   "env.path.isDuplicate": "Duplicate",
   "env.path.ok": "OK",
   "autostart.slide.entries": "Entries",
-  "autostart.slide.entries.subtitle": "What starts with the system",
-  "autostart.slide.entries.description": "Programs set to start automatically, by source.",
   "autostart.toggle": "Start {name} with the system",
   "autostart.blocked.machine_wide": "Needs administrator rights",
   "autostart.blocked.unsupported": "Not supported",

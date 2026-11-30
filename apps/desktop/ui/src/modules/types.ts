@@ -6,8 +6,6 @@ import type { TranslationKey } from "@/i18n/translate";
 export interface SlideDescriptor {
   id: string;
   titleKey: TranslationKey;
-  subtitleKey: TranslationKey;
-  descriptionKey: TranslationKey;
   icon: LucideIcon;
   Component: ComponentType;
 }

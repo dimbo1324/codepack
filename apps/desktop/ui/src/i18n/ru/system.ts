@@ -2,14 +2,8 @@ import type { systemEn } from "../en/system";
 
 export const systemRu: Record<keyof typeof systemEn, string> = {
   "system.overview": "Обзор",
-  "system.overview.subtitle": "Этот компьютер сейчас",
-  "system.overview.description": "Загрузка процессора и памяти и что замедляет этот компьютер.",
   "system.processes": "Процессы",
-  "system.processes.subtitle": "Всё, что запущено",
-  "system.processes.description": "Список процессов с поиском, сортировкой и действиями.",
   "system.ports": "Порты",
-  "system.ports.subtitle": "Кто слушает и кто соединён",
-  "system.ports.description": "Сокеты TCP и UDP; освободить порт или открыть его в браузере.",
   "system.refresh": "Обновить",
   "system.refreshing": "Обновление…",
   "system.autoRefresh": "Автообновление каждые {seconds} с",

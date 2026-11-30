@@ -56,8 +56,6 @@ describe("module registry", () => {
       expect(en[module.titleKey]).toBeTruthy();
       for (const slide of module.slides) {
         expect(en[slide.titleKey]).toBeTruthy();
-        expect(en[slide.subtitleKey]).toBeTruthy();
-        expect(en[slide.descriptionKey]).toBeTruthy();
       }
     }
   });

@@ -4,8 +4,6 @@ export const guideUiRu: Record<keyof typeof guideUiEn, string> = {
   "module.guide": "Руководство",
   "module.guide.description": "Что умеет homedeck, простыми словами.",
   "guide.slide": "Руководство",
-  "guide.slide.subtitle": "Как всё устроено",
-  "guide.slide.description": "Каждая часть homedeck, объяснённая простыми словами.",
   "guide.contents": "Содержание",
   "help.label": "Справка",
   "help.about": "Справка: {name}",
