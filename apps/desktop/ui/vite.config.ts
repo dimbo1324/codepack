@@ -56,5 +56,10 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     css: false,
+    // One isolated worker per file, all at once, starved each other on a machine that was
+    // also compiling: tests timed out at the 5 s default in a different file each run.
+    // Half the cores and a 20 s ceiling remove the starvation; no expectation changes.
+    maxWorkers: "50%",
+    testTimeout: 20_000,
   },
 });
