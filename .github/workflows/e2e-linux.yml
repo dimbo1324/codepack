@@ -34,8 +34,10 @@ concurrency:
 
 jobs:
   e2e-linux:
-    name: e2e (ubuntu-latest)
-    runs-on: ubuntu-latest
+    name: e2e (ubuntu-24.04)
+    # Pinned: `webkit2gtk-driver`, installed below, does not exist on the 26.04 image
+    # that `ubuntu-latest` moved to.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
