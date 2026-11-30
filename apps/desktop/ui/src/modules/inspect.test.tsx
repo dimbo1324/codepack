@@ -113,17 +113,87 @@ describe("autostart", () => {
     ).toBe(false);
   });
 
-  it("lists entries by source, says it is read-only, and filters", async () => {
+  it("lists entries by source and filters", async () => {
     const { slide } = await open("autostart", "entries");
     expect(await within(slide()).findAllByTestId("autostart-row")).toHaveLength(5);
-    expect(slide()).toHaveTextContent(/Read-only\. homedeck does not add, disable or remove/);
     expect(within(slide()).getByRole("heading", { name: "Startup folder" })).toBeInTheDocument();
-    expect(within(slide()).queryByRole("switch")).toBeNull();
+    expect(within(slide()).getAllByRole("switch")).toHaveLength(5);
 
     await userEvent.click(within(slide()).getByRole("radio", { name: "Machine" }));
     expect(within(slide()).getByTestId("autostart-count")).toHaveTextContent("2 of 5");
     await userEvent.type(within(slide()).getByRole("searchbox"), "driver");
     expect(within(slide()).getAllByTestId("autostart-row")).toHaveLength(1);
+  });
+
+  it("disables only the entries that may be switched, each with its reason", async () => {
+    const { slide } = await open("autostart", "entries");
+    await within(slide()).findAllByTestId("autostart-row");
+    const named = (name: string) =>
+      within(slide()).getByRole("switch", { name: `Start ${name} with the system` });
+    expect(named("OneDrive")).toBeEnabled();
+    expect(named("OneDrive")).toBeChecked();
+    expect(named("Slack")).not.toBeChecked();
+    expect(named("SecurityHealth")).toBeDisabled();
+    expect(named("DriverCleanup")).toBeDisabled();
+    expect(within(slide()).getAllByText("Needs administrator rights")).toHaveLength(2);
+  });
+
+  it("asks before disabling, writes only after the answer, and undoes from the toast", async () => {
+    const { mock, slide } = await open("autostart", "entries");
+    await within(slide()).findAllByTestId("autostart-row");
+    const onedrive = () =>
+      within(slide()).getByRole("switch", { name: "Start OneDrive with the system" });
+
+    await userEvent.click(onedrive());
+    const dialog = await screen.findByRole("alertdialog", { name: "Disable OneDrive?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(callsOf(mock, "set_autostart_enabled")).toHaveLength(0);
+
+    await userEvent.click(onedrive());
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Disable" }),
+    );
+    expect(await screen.findByText("Disabled: OneDrive")).toBeInTheDocument();
+    expect(callsOf(mock, "set_autostart_enabled")[0]?.args).toEqual({
+      entryRef: { source: "registry_run", scope: "user", fingerprint: "fp-onedrive" },
+      enabled: false,
+    });
+    expect(onedrive()).not.toBeChecked();
+
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByText("Enabled: OneDrive")).toBeInTheDocument();
+    expect(onedrive()).toBeChecked();
+    expect(callsOf(mock, "set_autostart_enabled")).toHaveLength(2);
+  });
+
+  it("switches on without asking", async () => {
+    const { mock, slide } = await open("autostart", "entries");
+    await within(slide()).findAllByTestId("autostart-row");
+    await userEvent.click(
+      within(slide()).getByRole("switch", { name: "Start Slack with the system" }),
+    );
+    expect(await screen.findByText("Enabled: Slack")).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(callsOf(mock, "set_autostart_enabled")).toHaveLength(1);
+  });
+
+  it("says why a refused change failed and keeps the list", async () => {
+    const { slide } = await open("autostart", "entries", {
+      overrides: {
+        set_autostart_enabled: () => {
+          throw { code: "elevated", message: "homedeck is running as administrator" };
+        },
+      },
+    });
+    await within(slide()).findAllByTestId("autostart-row");
+    await userEvent.click(
+      within(slide()).getByRole("switch", { name: "Start Slack with the system" }),
+    );
+    expect(await screen.findByText("Could not change Slack")).toBeInTheDocument();
+    expect(screen.getByText(/startup changes are off/)).toBeInTheDocument();
+    expect(
+      within(slide()).getByRole("switch", { name: "Start Slack with the system" }),
+    ).not.toBeChecked();
   });
 
   it("reveals a file location and offers to copy a registry key", async () => {

@@ -176,6 +176,7 @@ pub fn run() {
             commands::process::process_is_running,
             commands::process::managed_processes,
             commands::autostart::list_autostart,
+            commands::autostart::set_autostart_enabled,
             commands::disk::list_volumes,
             commands::disk::start_disk_scan,
             commands::disk::cancel_disk_scan,

@@ -13,6 +13,12 @@ export interface Toast {
   params?: TranslationParams;
   /** Untranslated supporting text — a backend error, a path — shown verbatim. */
   detail?: string;
+  action?: ToastAction;
+}
+
+export interface ToastAction {
+  labelKey: TranslationKey;
+  onClick(): void;
 }
 
 interface ToastState {
@@ -24,6 +30,7 @@ interface ToastState {
 export interface ToastOptions {
   params?: TranslationParams;
   detail?: string;
+  action?: ToastAction;
 }
 
 export const AUTO_DISMISS_MS = 4500;

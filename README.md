@@ -52,8 +52,8 @@ Two ways to use it, both over the same engine — neither is a wrapper around th
 a project, adjust settings and safety, review a preview tree where you can override what
 goes in and what stays out, watch the run, and open the result, history and analytics.
 **System** shows the processes running on this computer and the ports they occupy, and can
-act on a process. **Disk**, **Environment** and **Autostart** look at the machine and change
-nothing — see [The desktop modules](#the-desktop-modules). Dark and light monochrome themes,
+act on a process. **Disk** and **Environment** look at the machine and change nothing, and **Autostart**
+switches your own startup entries off and on, never deleting one — see [The desktop modules](#the-desktop-modules). Dark and light monochrome themes,
 each module with its own slight tint, folder watching, and a tray icon.
 
 It opens at a size your monitor can actually show, and picks its interface scale to suit
@@ -384,7 +384,7 @@ Switch between them in the top bar or with `Alt` `1` to `Alt` `5`.
 | **System** | Processes and ports, with CPU, memory and disk columns, and actions on a process. See [below](#the-system-module-and-process-control). |
 | **Disk** | Where space went: folder sizes, the largest files, and folders that are build output you could reclaim (`node_modules`, a Rust or Maven `target`, Python virtual environments and caches, Gradle caches, .NET build output and similar). Read-only: it never deletes. A link chosen as the starting folder is refused. |
 | **Environment** | Developer tools found on this machine with their versions (each is run with its version option), environment variables with secret values masked, and the `PATH` entries. Read-only. |
-| **Autostart** | The programs that start with the system or at login, by the mechanism each operating system uses. Read-only, and command lines are redacted. |
+| **Autostart** | The programs that start with the system or at login, by the mechanism each operating system uses. Command lines are redacted. Your own entries can be switched off and on (undoable, nothing is deleted); system-wide entries are listed but left alone. |
 
 **The clipboard copy is always redacted, whatever the safe mode.** Pack's "copy to
 clipboard" puts a file's text on the clipboard with secrets replaced, even when the

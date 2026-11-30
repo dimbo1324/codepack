@@ -13,7 +13,7 @@
 //! message through the same redaction the reports use. A process command's failure also
 //! carries a stable code ([`ProcessCommandError`]), and its message goes the same way.
 
-use homedeck_system::ActionError;
+use homedeck_system::{ActionError, AutostartError};
 use serde::Serialize;
 
 /// A structured, already-redacted failure, matching `CommandError` in
@@ -51,9 +51,10 @@ pub type CommandResult<T> = std::result::Result<T, CommandError>;
 /// The code of a failure that has no more specific one.
 pub const OS_ERROR_CODE: &str = "os";
 
-/// Why a process command failed: `code` is what the frontend picks its sentence by.
+/// Why a process or autostart command failed: `code` is what the frontend picks its
+/// sentence by.
 ///
-/// The codes are [`ActionError::code`]'s, plus the two refusals the shell adds itself
+/// The codes are [`ActionError::code`]'s and [`AutostartError::code`]'s, plus the two refusals the shell adds itself
 /// ([`crate::commands::process::ALREADY_SUSPENDED`] and
 /// [`crate::commands::process::NOT_SUSPENDED`]).
 #[derive(Debug, Clone, Serialize)]
@@ -81,6 +82,12 @@ impl std::error::Error for ProcessCommandError {}
 
 impl From<ActionError> for ProcessCommandError {
     fn from(error: ActionError) -> Self {
+        Self::new(error.code(), error)
+    }
+}
+
+impl From<AutostartError> for ProcessCommandError {
+    fn from(error: AutostartError) -> Self {
         Self::new(error.code(), error)
     }
 }

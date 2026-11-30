@@ -73,6 +73,9 @@ export const AUTOSTART: AutostartEntry[] = [
     scope: "user",
     enabled: true,
     location: RUN_KEY,
+    can_toggle: true,
+    toggle_blocked: null,
+    fingerprint: "fp-onedrive",
   },
   {
     name: "Slack",
@@ -81,6 +84,9 @@ export const AUTOSTART: AutostartEntry[] = [
     scope: "user",
     enabled: false,
     location: RUN_KEY,
+    can_toggle: true,
+    toggle_blocked: null,
+    fingerprint: "fp-slack",
   },
   {
     name: "SecurityHealth",
@@ -89,6 +95,9 @@ export const AUTOSTART: AutostartEntry[] = [
     scope: "machine",
     enabled: true,
     location: MACHINE_RUN_KEY,
+    can_toggle: false,
+    toggle_blocked: "machine_wide",
+    fingerprint: "fp-securityhealth",
   },
   {
     name: "DriverCleanup",
@@ -97,6 +106,9 @@ export const AUTOSTART: AutostartEntry[] = [
     scope: "machine",
     enabled: null,
     location: `${MACHINE_RUN_KEY}Once`,
+    can_toggle: false,
+    toggle_blocked: "machine_wide",
+    fingerprint: "fp-drivercleanup",
   },
   {
     name: "sync-notes",
@@ -105,5 +117,8 @@ export const AUTOSTART: AutostartEntry[] = [
     scope: "user",
     enabled: true,
     location: `${STARTUP_FOLDER}\\sync-notes.lnk`,
+    can_toggle: true,
+    toggle_blocked: null,
+    fingerprint: "fp-sync-notes",
   },
 ];

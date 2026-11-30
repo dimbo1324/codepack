@@ -1,5 +1,57 @@
-import type { AutostartEntry, AutostartScope } from "@/api/types";
+import type { AutostartEntry, AutostartScope, ToggleBlock } from "@/api/types";
 import type { Translate, TranslationKey } from "@/i18n/translate";
+import { errorCode } from "@/lib/processErrors";
+
+const BLOCKED_KEYS: Record<ToggleBlock, TranslationKey> = {
+  machine_wide: "autostart.blocked.machine_wide",
+  unsupported: "autostart.blocked.unsupported",
+  unreadable: "autostart.blocked.unreadable",
+  elevated: "autostart.blocked.elevated",
+};
+
+export function blockedLabel(t: Translate, block: ToggleBlock | null): string {
+  return block === null ? "" : t(BLOCKED_KEYS[block]);
+}
+
+const lastComponent = (location: string) => location.split(/[\\/]/).pop() ?? location;
+
+/** The same entry after a change: a system entry overridden in the user's folder is then
+ * found at another path, with another fingerprint. */
+export function counterpart(
+  entries: readonly AutostartEntry[],
+  entry: AutostartEntry,
+): AutostartEntry | undefined {
+  return entries.find(
+    (other) =>
+      other.source === entry.source &&
+      other.name === entry.name &&
+      lastComponent(other.location) === lastComponent(entry.location),
+  );
+}
+
+export function entryKey(entry: AutostartEntry): string {
+  return `${entry.source}|${entry.scope}|${entry.fingerprint}`;
+}
+
+const ERROR_KEYS: Record<string, TranslationKey> = {
+  elevated: "autostart.error.elevated",
+  changed: "autostart.error.changed",
+  not_toggleable: "autostart.error.not_toggleable",
+  not_applied: "autostart.error.not_applied",
+  unsupported: "system.error.unsupported",
+  os: "system.error.os",
+};
+
+export function describeAutostartError(t: Translate, error: unknown): string {
+  const code = errorCode(error);
+  const key = code === null ? undefined : ERROR_KEYS[code];
+  const text = key ? t(key) : t("system.error.unknown");
+  const message =
+    typeof error === "object" && error !== null && "message" in error
+      ? String((error as { message: unknown }).message)
+      : "";
+  return message ? `${text} (${message})` : text;
+}
 
 const SOURCE_KEYS: Record<string, TranslationKey> = {
   registry_run: "autostart.source.registry_run",

@@ -12,7 +12,7 @@ export const shellEn = {
   "module.environment": "Environment",
   "module.environment.description": "Developer tools, variables and PATH. Read-only.",
   "module.autostart": "Autostart",
-  "module.autostart.description": "What starts with this computer. Read-only.",
+  "module.autostart.description": "What starts with this computer.",
   "shell.modules": "Modules",
   "shell.moduleHint": "{name} — Alt+{n}",
   "shell.map": "Map",
@@ -69,7 +69,7 @@ export const shellEn = {
   "consent.system":
     "The System module reads the list of running processes and open ports. Only when you ask and confirm, it can lower a process's priority, suspend it, ask it to close, or end it (with its child processes). Resuming takes one click, and so does restoring a priority on Windows; Linux and macOS may refuse that without administrator rights. Ending a process loses its unsaved data. System processes, other users' processes and homedeck itself are refused.",
   "consent.inspect":
-    "The Disk, Environment and Autostart modules only read: folder sizes, installed developer tools (run with their version option), environment variables (secrets masked) and programs that start with the system. They never delete or change anything.",
+    "The Disk and Environment modules only read: folder sizes, installed developer tools (run with their version option) and environment variables (secrets masked). The Autostart module lists the programs that start with the system and, only when you switch one of your own off or on, changes that one setting; it never deletes an entry and leaves those that need administrator rights alone.",
   "consent.telemetry": "No telemetry, no analytics, no accounts.",
   "consent.network":
     "The network is used only by the optional AI API feature, and only when you explicitly send a question.",

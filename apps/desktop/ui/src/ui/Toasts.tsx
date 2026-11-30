@@ -39,6 +39,18 @@ export function Toasts() {
                 {toast.detail}
               </p>
             )}
+            {toast.action && (
+              <button
+                type="button"
+                className="btn btn-sm mt-1.5"
+                onClick={() => {
+                  dismiss(toast.id);
+                  toast.action?.onClick();
+                }}
+              >
+                {t(toast.action.labelKey)}
+              </button>
+            )}
           </div>
           <button
             type="button"

@@ -38,7 +38,7 @@ describe("consent gate", () => {
     expect(dialog).toHaveTextContent(
       /Only when you ask and confirm, it can lower a process's priority, suspend it/,
     );
-    expect(dialog).toHaveTextContent(/Disk, Environment and Autostart modules only read/);
+    expect(dialog).toHaveTextContent(/Disk and Environment modules only read/);
     expect(dialog).not.toHaveTextContent(/never stops or changes anything/);
   });
 

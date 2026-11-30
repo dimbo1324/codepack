@@ -1,4 +1,4 @@
-import { Copy, Eye, Loader2, Power, RefreshCw } from "lucide-react";
+import { Copy, Loader2, Power, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import type { AutostartEntry } from "@/api/types";
@@ -19,6 +19,8 @@ import { SearchInput, Segmented } from "@/ui/controls";
 import { Badge, EmptyState, Panel } from "@/ui/layout";
 import { RevealButton } from "@/ui/RevealButton";
 
+import { EntryToggle } from "./EntryToggle";
+
 export function AutostartSlide() {
   const t = useT();
   const language = useLanguage();
@@ -37,10 +39,6 @@ export function AutostartSlide() {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="flex items-center gap-1.5 text-[length:var(--text-xs)] text-fg-3">
-        <Eye className="size-3.5 text-accent" aria-hidden />
-        {t("autostart.readOnly")}
-      </p>
       <div className="flex flex-wrap items-center gap-3">
         <SearchInput
           value={query}
@@ -137,6 +135,7 @@ function EntryRow({ entry }: { entry: AutostartEntry }) {
           {entry.location}
         </p>
       </div>
+      <EntryToggle entry={entry} />
       {isRevealable(entry) ? (
         <RevealButton path={entry.location} />
       ) : (

@@ -1,4 +1,4 @@
-// The two read-only inspection modules, Environment and Autostart.
+// The two inspection modules, Environment and Autostart.
 export const inspectEn = {
   "env.slide.tools": "Tools",
   "env.slide.tools.subtitle": "Developer tools installed",
@@ -43,8 +43,23 @@ export const inspectEn = {
   "autostart.slide.entries": "Entries",
   "autostart.slide.entries.subtitle": "What starts with the system",
   "autostart.slide.entries.description": "Programs set to start automatically, by source.",
-  "autostart.readOnly":
-    "Read-only. homedeck does not add, disable or remove startup entries: use your system's own settings.",
+  "autostart.toggle": "Start {name} with the system",
+  "autostart.toggle.hint": "Switch on or off",
+  "autostart.blocked.machine_wide": "Needs administrator rights",
+  "autostart.blocked.unsupported": "Not supported",
+  "autostart.blocked.unreadable": "State unreadable",
+  "autostart.blocked.elevated": "Off while elevated",
+  "autostart.confirm.title": "Disable {name}?",
+  "autostart.confirm.text": "It will not start with the system. Nothing is deleted.",
+  "autostart.confirm.disable": "Disable",
+  "autostart.done.enabled": "Enabled: {name}",
+  "autostart.done.disabled": "Disabled: {name}",
+  "autostart.undo": "Undo",
+  "autostart.failed": "Could not change {name}",
+  "autostart.error.elevated": "homedeck is running as administrator; startup changes are off.",
+  "autostart.error.changed": "The entry changed since it was listed. Refresh and try again.",
+  "autostart.error.not_toggleable": "This entry cannot be changed.",
+  "autostart.error.not_applied": "The system did not take the change.",
   "autostart.search": "Search by name, command or location…",
   "autostart.scope": "Who it starts for",
   "autostart.scope.user": "User",

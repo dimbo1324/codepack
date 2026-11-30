@@ -42,6 +42,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>) {
             process::process_is_running,
             process::managed_processes,
             autostart::list_autostart,
+            autostart::set_autostart_enabled,
             disk::list_volumes,
             disk::start_disk_scan,
             disk::cancel_disk_scan,
@@ -209,5 +210,24 @@ fn the_single_file_commands_take_the_request_object() {
         &window,
         "cancel_single_file_export",
         json!({ "runId": "run-unknown" }),
+    );
+}
+
+#[test]
+fn a_stale_autostart_reference_is_refused_with_a_code() {
+    let (_app, window) = app();
+    let refusal = invoke(
+        &window,
+        "set_autostart_enabled",
+        json!({
+            "entryRef": { "source": "registry_run", "scope": "user", "fingerprint": "no-such-entry" },
+            "enabled": false,
+        }),
+    )
+    .unwrap_err();
+    let code = refusal["code"].as_str().unwrap();
+    assert!(
+        ["changed", "elevated", "unsupported"].contains(&code),
+        "{refusal}"
     );
 }

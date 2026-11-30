@@ -11,6 +11,15 @@ that build it is a separate file, `.ai/CHANGELOG.md`.
 
 Changes on `main` since 2.2.0. Nothing here is in a published release yet.
 
+### Autostart can switch entries
+
+Your own startup entries now have a switch: turning one off asks first, and an undo button
+follows each change. Nothing is deleted. On Windows the entry's `StartupApproved` record
+is changed, as Task Manager does; on Linux a `Hidden=true` copy goes into your own
+`autostart` folder; on macOS `launchctl disable` or `enable` is used. Entries that belong
+to every user, and everything while homedeck runs as administrator, are listed but not
+changeable.
+
 ### Renamed: codepack is now homedeck
 
 The product grew from an exporter into a set of tools for everyday work on a PC, and the
