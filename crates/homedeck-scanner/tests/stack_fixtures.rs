@@ -41,8 +41,12 @@ fn node_fixture_detects_stack_and_prunes_node_modules() {
     // `node_modules/` is git-ignored, so a checkout never carries it: build it here.
     let vendored = root.join("node_modules/dep");
     std::fs::create_dir_all(&vendored).unwrap();
-    std::fs::write(vendored.join("index.js"), "module.exports = 1;
-").unwrap();
+    std::fs::write(
+        vendored.join("index.js"),
+        "module.exports = 1;
+",
+    )
+    .unwrap();
     let stacks = detect_stacks(&root);
     assert!(stacks.iter().any(|s| s.name == "Node.js"));
 
