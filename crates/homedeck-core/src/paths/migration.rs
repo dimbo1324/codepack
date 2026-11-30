@@ -87,6 +87,10 @@ fn copy_tree(source: &Path, destination: &Path) -> io::Result<()> {
             {
                 return Err(io::Error::other("a copied file came out a different size"));
             }
+        } else {
+            return Err(io::Error::other(
+                "an entry is neither a file nor a folder and cannot be copied",
+            ));
         }
     }
     Ok(())
