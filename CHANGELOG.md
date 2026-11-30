@@ -207,6 +207,9 @@ the diff supplies one.
 - An earlier Windows build was tried by hand and the defects found then are fixed here;
   the Linux packages and the macOS disk image are covered by CI only.
 - The macOS System and Autostart modules have not been inspected by a person on a real Mac.
+- Known issue on macOS: the licence prompt of the disk image shows the Russian half of the
+  consent text garbled (seen in the output of the packaging check); the English half reads
+  correctly.
 - Nothing is code-signed, so SmartScreen, Gatekeeper and some antivirus products may warn.
 
 ## 2.2.0 — 2026-11-29
