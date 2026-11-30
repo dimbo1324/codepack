@@ -18,7 +18,7 @@ import {
   waitForSlide,
 } from "../lib/session.mjs";
 
-const MODULE_IDS = ["pack", "system", "disk", "environment", "autostart"];
+const MODULE_IDS = ["pack", "system", "disk", "environment", "autostart", "inventory", "guide"];
 
 let browser;
 
@@ -57,7 +57,7 @@ describe("homedeck window", () => {
     assert.equal(title, "homedeck");
   });
 
-  check("the switcher lists the five modules in order", async () => {
+  check("the switcher lists every module in order", async () => {
     const ids = await browser.execute(() =>
       [...document.querySelectorAll('nav [data-testid^="module-"]')].map((button) =>
         button.dataset.testid.replace("module-", ""),
@@ -66,7 +66,7 @@ describe("homedeck window", () => {
     assert.deepEqual(ids, MODULE_IDS);
   });
 
-  check("Alt+1 to Alt+5 switch modules", async () => {
+  check("Alt+1 to Alt+7 switch modules", async () => {
     for (const [index, id] of MODULE_IDS.entries()) {
       await pressAlt(browser, index + 1);
       await waitForModule(browser, id);
