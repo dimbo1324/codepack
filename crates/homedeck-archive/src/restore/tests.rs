@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use super::archive_set::{MAX_ARCHIVE_SET_PARTS, restore_archive_set_with_limits};
 use super::*;
+use homedeck_core::CancellationToken;
 
 #[test]
 fn rejects_parent_dir_traversal() {
@@ -343,4 +344,53 @@ fn the_default_budget_is_generous_enough_for_a_real_bundle() {
     assert!(limits.max_total_bytes >= 8 * 1024 * 1024 * 1024);
     assert!(limits.max_entry_bytes >= 1024 * 1024 * 1024);
     assert!(limits.max_entries >= 100_000);
+}
+
+#[test]
+fn a_cancelled_zip_extraction_writes_no_member() {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = archive_of(dir.path(), &[("a.txt", 10), ("b.txt", 10)]);
+    let destination = tempfile::tempdir().unwrap();
+    let cancel = CancellationToken::new();
+    cancel.cancel();
+
+    let error = extract_bundle(&archive, destination.path(), &cancel)
+        .expect_err("a token cancelled up front must stop the run");
+    assert!(matches!(error, ArchiveError::Cancelled), "{error:?}");
+    assert!(!destination.path().join("a.txt").exists());
+    assert!(!destination.path().join("b.txt").exists());
+}
+
+#[test]
+fn reading_a_member_that_is_not_in_the_archive_is_an_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = archive_of(dir.path(), &[("a.txt", 10)]);
+
+    let error = read_zip_entry_to_string(&archive, "missing.txt").expect_err("absent member");
+    assert!(matches!(error, ArchiveError::Zip { .. }), "{error:?}");
+    assert_eq!(
+        read_zip_entry_to_string(&archive, "a.txt").unwrap(),
+        "a".repeat(10)
+    );
+}
+
+#[test]
+fn a_file_that_is_not_a_zip_is_refused_by_listing_and_reading() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("bundle.zip");
+    std::fs::write(&path, b"this is not an archive").unwrap();
+
+    assert!(list_zip_entries(&path).is_err());
+    assert!(read_zip_entry_to_string(&path, "a.txt").is_err());
+    assert!(list_zip_entries(&dir.path().join("absent.zip")).is_err());
+}
+
+#[test]
+fn listing_a_bundle_names_files_but_not_folders() {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = archive_of(dir.path(), &[("a.txt", 1), ("nested/b.txt", 1)]);
+
+    let mut names = list_bundle_entries(&archive, &CancellationToken::new()).unwrap();
+    names.sort();
+    assert_eq!(names, ["a.txt", "nested/b.txt"]);
 }
