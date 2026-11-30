@@ -309,14 +309,28 @@ fn repositories(ctx: &mut Ctx<'_>, repos: &[PathBuf]) -> SectionResult {
 }
 
 fn git(ctx: &mut Ctx<'_>, repo: &Path, args: &[&str]) -> Option<String> {
-    let mut all = vec!["-c", "safe.directory=*", "-C", repo.to_str()?];
+    let mut all = git_prefix(repo.to_str()?);
     all.extend_from_slice(args);
     let spec = CommandSpec::new("git", &all).with_timeout(std::time::Duration::from_secs(30));
     let output = ctx.run(&spec);
     output.usable().then_some(output.stdout)
 }
 
+/// The repositories searched can belong to someone else or come from an archive, and
+/// their own configuration can name programs for git to run. Git's ownership check is
+/// therefore left on (never `safe.directory=*`), and the one config command `status`
+/// would run without a filter is switched off.
+fn git_prefix(repo: &str) -> Vec<&str> {
+    vec!["-c", "core.fsmonitor=false", "-C", repo]
+}
+
 fn repository_issues(ctx: &mut Ctx<'_>, repo: &Path) -> Vec<String> {
+    if git(ctx, repo, &["rev-parse", "--git-dir"]).is_none() {
+        return vec![
+            "git would not read it (owned by another user, or damaged): check it by hand"
+                .to_string(),
+        ];
+    }
     let mut issues = Vec::new();
     let remote = git(ctx, repo, &["remote"]).unwrap_or_default();
     let has_remote = !remote.trim().is_empty();
@@ -359,6 +373,13 @@ mod tests {
     use crate::options::InventoryOptions;
     use homedeck_core::CancellationToken;
     use std::time::Duration;
+
+    #[test]
+    fn git_is_never_told_to_trust_every_repository() {
+        let prefix = git_prefix("/some/repo");
+        assert!(!prefix.iter().any(|arg| arg.contains("safe.directory")));
+        assert!(prefix.contains(&"core.fsmonitor=false"));
+    }
 
     #[test]
     fn the_walk_finds_the_files_and_repositories_and_skips_the_result_folder() {
