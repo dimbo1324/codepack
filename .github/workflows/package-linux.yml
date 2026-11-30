@@ -364,6 +364,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Ubuntu's own hosts went unreachable from the runners for over half an hour
+          # (2026-11-30); the mirror GitHub's runner images use stayed up. Debian's
+          # image has no such file and keeps its own sources.
+          if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
+            sed -i -E 's#http://(archive|security)\.ubuntu\.com#http://azure.archive.ubuntu.com#g' \
+              /etc/apt/sources.list.d/ubuntu.sources
+          fi
           apt-get update
           # xvfb and dbus (dbus-run-session) plus dbus-x11 (dbus-launch and the rest of
           # the X11 integration) are for the GUI-startup check below, not for installing
