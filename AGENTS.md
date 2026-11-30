@@ -552,7 +552,7 @@ primary recovery mechanism after a lost conversation.
 | What the current or last task was | `task-checklist.md` |
 | What actually happened recently | `git log -15 --date=iso-strict --pretty=format:"%h %cd %s"` |
 | How the rules themselves changed | `.ai/CHANGELOG.md` |
-| How the legacy version worked | git history: `a6ba63d:docs/__arch__/codepack-main.zip` (see the legacy reference module) |
+| How the legacy version worked | git history: `5b531c6:docs/__arch__/codepack-main.zip` (see the legacy reference module) |
 
 ## Orientation ritual — at the start of EVERY task
 

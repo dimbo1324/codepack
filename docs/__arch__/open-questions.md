@@ -496,7 +496,7 @@ working copy is cleaned only after that.
 
 Owner instruction, 2026-11-29: «Удалить файл … codepack-main.zip и зафиксировать данное
 изменение в системе контроля версий Git». `docs/__arch__/codepack-main.zip` is removed
-from the working tree and stays in git history (last present at `a6ba63d`); recovery is in
+from the working tree and stays in git history (last present at `5b531c6`); recovery is in
 `.ai/project/14-legacy-reference.md`, and `cargo xtask golden` does it itself. Older
 entries that call it preserved in the repository describe their own date.
 
@@ -566,11 +566,11 @@ git history and in the commits named. Crate names are today's (`homedeck-*`; bef
 
 - **Q1** — Auto-update: **closed 2026-11-29, won't do** (owner accepted the
   recommendation). It contradicts I1 and needs its own signing key; the README's
-  "Updating" section says to install a new release over the old one (`1843f86`).
+  "Updating" section says to install a new release over the old one (`d07ff6d`).
 - **Q2** — Providers and models: **closed 2026-11-29** — Anthropic only, behind
   `AiProvider`; the built-in list is `claude-opus-5-5`, `claude-sonnet-5-5`,
   `claude-haiku-5-5`, each with a 1M-token context, the model field still a free string
-  (`9679757`, `5e865e2`). Local models stay served by the offline handoff. A live
+  (`ba83c1e`, `9dc77fa`). Local models stay served by the offline handoff. A live
   `homedeck ask` with a real key is an owner step, not an open question.
 - **Q3** — Publish the core crates: **closed 2026-11-29, no**; the `cargo publish` deny
   stays.
@@ -587,7 +587,7 @@ git history and in the commits named. Crate names are today's (`homedeck-*`; bef
 - **Q11** — Model limits from a file: done (2026-07-25).
 - **Q12** — Localize every artifact: **closed 2026-11-29** — artifacts stay English, the
   interface is localized; the text-dump header and `01_summary.txt` follow the language.
-  BLUEPRINT §B.6 notes it (`6f63d20`).
+  BLUEPRINT §B.6 notes it (`b8266fc`).
 - **Q13** — Cancellation inside each report's loop: not needed, accepted deviation
   (2026-07-25).
 - **Q14** — First-Fit Decreasing for splitting: **closed 2026-11-29, won't do** —
@@ -596,14 +596,14 @@ git history and in the commits named. Crate names are today's (`homedeck-*`; bef
 - **Q16** — I3 leak with a separator inside the secret: done (2026-07-25).
 - **Q17** — One finding per line: **closed 2026-11-29, already held** —
   `collect_secret_hits` returns at most one hit per line, entropy last; the open text was
-  stale. A regression test and a corpus line pin it (`3a3dfe2`).
+  stale. A regression test and a corpus line pin it (`2d69090`).
 - **Q18** — Short passwords inside URLs: found by position, done (2026-07-27).
 - **Q19** — Rendering Mermaid: **closed 2026-11-29, won't do** — the reports keep fenced
   ` ```mermaid ` blocks, which Markdown viewers render; no vendored renderer. BLUEPRINT
-  §B.9 notes it (`6f63d20`).
+  §B.9 notes it (`b8266fc`).
 - **Q20** — `file:line` in `REVIEW_CHECKLIST.md`: **done 2026-11-29** — each changed file
   links its first changed line, from `git2` hunks with zero context; `None` for deleted,
-  binary and snapshot-only files (`a699e81`).
+  binary and snapshot-only files (`b6de69c`).
 - **Q21** — Gate failing on Unix: fixed (2026-09-06).
 - **Q22** — The `AGENTS.md` budget: **done 2026-11-29** — the repository map moved to the
   extended-tier `16-repository-map.md`; 29,319 of 30,720 bytes; the limit was not raised
@@ -613,7 +613,7 @@ git history and in the commits named. Crate names are today's (`homedeck-*`; bef
   files in those languages are copied unstripped and named as not covered. The checks it
   asked for exist: a destination or archive inside the source is refused, and an
   unparsable file reaches the copy byte-identical (redaction aside) as `FileOutcome::Error`
-  (`8c8b4ec`). The pinned grammar versions in the root `Cargo.toml` are the matrix.
+  (`08a51e9`). The pinned grammar versions in the root `Cargo.toml` are the matrix.
 - **Q25** — `scan --fail-on <severity>`: done (2026-08-06).
 - **Q26** — `.homedeck-allow` and `schema_version`: **closed 2026-11-29, no bump** — the
   structure is unchanged; filtered findings are counted and named.
@@ -625,18 +625,18 @@ git history and in the commits named. Crate names are today's (`homedeck-*`; bef
   question.
 - **Q30** — Sterile copy as one archive: **done 2026-11-29** — `sanitize --archive` refuses
   an existing file unless `--force` (the desktop's save dialog already asks); the
-  compression level stays fixed at 6 (`158541c`). Q32's leftover with it.
+  compression level stays fixed at 6 (`0306b48`). Q32's leftover with it.
 - **Q31** — Cancelling inside one file: **done 2026-11-29** — a cancellable reader checks
   the token on every read, for the sterile copy's packer and the export's ZIP and 7z
-  writers; a partial archive is removed; RAR kills its child process (`600b359`,
-  `0fdb63d`).
+  writers; a partial archive is removed; RAR kills its child process (`8e3d5d6`,
+  `e2e1739`).
 - **Q32** — Archive format is a choice, ZIP by default: decided (2026-07-30).
 - **Q33** — Screenshots for the README: **done 2026-11-30** — System, Inventory, Disk and
   the Guide, captured from the interface running on its built-in sample data in a headless
   browser (nothing from a real computer, no other window), in `docs/images/` and linked
   from the README.
 - **Q34** — Labels in scanner artifacts: **closed 2026-11-29, accepted** — labels reach the
-  text dump and git reports only; the README says so (`1843f86`).
+  text dump and git reports only; the README says so (`d07ff6d`).
 - **Q35** — The hook passes when the binary is missing: **closed 2026-11-29, kept** — it
   warns and passes; the hard check is the scan in CI.
 - **Q36** — `scan --history` 500 commits: **closed 2026-11-29, kept** — the truncation is
@@ -667,7 +667,7 @@ git history and in the commits named. Crate names are today's (`homedeck-*`; bef
   when `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE` exist (both or neither); no paid Windows
   certificate or Apple Developer Program, by decision; Authenticode and notarisation steps
   stay secret-gated. The owner creates the key and publishes it as
-  `docs/release-signing-key.asc`. Proven only once a tag runs the workflow (`c7b5c22`).
+  `docs/release-signing-key.asc`. Proven only once a tag runs the workflow (`22969cb`).
 - **Q49** — Linux log directory form: **closed 2026-11-29, accepted** — BLUEPRINT §D.4's
   exact form, under a test.
 - **Q50** — Russian header in `03_text_dump.txt`: done (2026-09-07).
@@ -688,7 +688,7 @@ git history and in the commits named. Crate names are today's (`homedeck-*`; bef
 - **Q59** — Desktop glibc on Linux: **done 2026-11-29** — Linux packages are built on
   `ubuntu-22.04` (glibc 2.35); an `objdump` check fails the build above glibc 2.36 and an
   `ldd` check gates the `debian:12` install leg; the Xvfb launch stays soft. Proven only once
-  CI runs (`949137a`, `c7b5c22`).
+  CI runs (`cb2230b`, `22969cb`).
 - **Q60** — DMABUF workaround and Linux fonts: **closed 2026-11-29, no code** — the
   workaround is documented in the README; setting it at run time would need `unsafe`. One
   check in a Linux VM (window, fonts, watch mode) is an owner step after release.
@@ -698,21 +698,21 @@ git history and in the commits named. Crate names are today's (`homedeck-*`; bef
   atomically after every suspend/resume/failed rollback; resumed at start through a
   verified target, reused PIDs skipped; `SIGTERM`/`SIGINT`/`SIGHUP` run the exit path;
   lowering a priority records and restores the original (`1a9e50c`, `d0bc0e7`,
-  `c598afa`, `d92b690`).
+  `c598afa`, `d011367`).
 - **Q63** — Protected processes: **done 2026-11-29** — desktop-session processes added per
   OS; every process action is refused while homedeck runs elevated, checked in the single
-  action gate (`a7927b7`, `d3e7f09`).
+  action gate (`49d363c`, `2ee213f`).
 - **Q64** — Clipboard redacted in `full` mode: **closed 2026-11-29, kept** — the copy button
-  says so in both languages, and the README (`62ab42f`, `1843f86`).
+  says so in both languages, and the README (`c51e49a`, `d07ff6d`).
 - **Q65** — History key: **done 2026-11-29** — `homedeck_core::history_key` strips `\\?\`;
   lookups accept every spelling, so old rows stay found (`05b340d`).
 - **Q66** — Autostart redaction: **done 2026-11-29** — moved into
   `homedeck_security::command_line`, behaviour and tests unchanged (`bffe865`).
 - **Q67** — Unverified points of the post-2.2.0 work: **done 2026-11-29** — real 7-Zip 25.01
-  fixtures read correctly (`9d84718`); the 7z dictionary cap fails closed and is pinned
-  against changed renderings (`e1219cf`); the reports flake is gone (`2a2ae5a`); a Maven
-  `target` is reclaimable (`16f4648`); modules other than Pack load lazily, the entry
-  chunk fell from 563 kB to 389 kB (`d706b4f`). A link chosen as the disk-scan root stays
+  fixtures read correctly (`e8ccf43`); the 7z dictionary cap fails closed and is pinned
+  against changed renderings (`92fe99e`); the reports flake is gone (`a85272a`); a Maven
+  `target` is reclaimable (`7976013`); modules other than Pack load lazily, the entry
+  chunk fell from 563 kB to 389 kB (`3a367cd`). A link chosen as the disk-scan root stays
   refused, and per-process network traffic stays unavailable without administrator
   rights — both accepted.
 

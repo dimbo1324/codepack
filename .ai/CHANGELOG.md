@@ -6,6 +6,16 @@ History of changes to the AI assistant rule system (`.ai/`, `CLAUDE.md`, `AGENTS
 
 Format: date, what changed, why, who decided. Newest first.
 
+## 2026-11-30 — commit references follow the published history
+
+**Changed.** The commit that still carried the legacy archive is now referenced by its
+published hash in `project/13-progress-tracking.md`, `project/14-legacy-reference.md` and
+both `legacy-lookup` skills; `docs/__arch__/open-questions.md` follows the same way.
+**Why.** GitHub's push protection rejected the unpublished commits for one fake test key
+written as a single literal, so they were rewritten with that literal split, which changed
+every later hash. **Decided by** the owner, who asked for a push that would go through; a
+factual correction only.
+
 ## 2026-11-30 — repository map: the inventory crate and the seven desktop modules
 
 **Changed.** `project/16-repository-map.md` names the Inventory and Guide modules beside
@@ -18,7 +28,7 @@ correction only, nothing loosened.
 ## 2026-11-29 — the legacy archive leaves the tree
 
 **Changed.** `docs/__arch__/codepack-main.zip` was removed from the working tree; it stays
-in git history, last present at commit `a6ba63d`. `project/14-legacy-reference.md` gives
+in git history, last present at commit `5b531c6`. `project/14-legacy-reference.md` gives
 the recovery command; `project/10-project-map.md`, `project/13-progress-tracking.md`,
 `CLAUDE.md`, both `legacy-lookup` skills, the stage-planner agents,
 `docs/__arch__/README.md`, `ROADMAP.md` and code comments stop naming a file in the tree.

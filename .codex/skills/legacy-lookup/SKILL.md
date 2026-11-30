@@ -6,7 +6,7 @@ description: Use when you need the exact behavior, constants, or artifact format
 # Consulting the Legacy Implementation
 
 The previous version (Project Exporter Desktop 1.0.1, Python + PySide6) is kept in git history as `docs/__arch__/codepack-main.zip` (removed from the tree on
-2026-11-29; the last commit that carried it is `a6ba63d`).
+2026-11-29; the last commit that carried it is `5b531c6`).
 
 It is a **behavioral reference, not a code model**.
 

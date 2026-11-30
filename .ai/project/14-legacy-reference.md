@@ -13,7 +13,7 @@ recovered into a temporary directory outside the repository:
 git show "$(git log -1 --diff-filter=D --format=%H -- docs/__arch__/codepack-main.zip)^:docs/__arch__/codepack-main.zip" > "$TMP/legacy.zip"
 ```
 
-(`a6ba63d` is the last commit that still carried it: `git show a6ba63d:docs/__arch__/codepack-main.zip`.)
+(`5b531c6` is the last commit that still carried it: `git show 5b531c6:docs/__arch__/codepack-main.zip`.)
 `cargo xtask golden` does this itself.
 
 It is a **behavioral reference, not a code model**. The new implementation must
