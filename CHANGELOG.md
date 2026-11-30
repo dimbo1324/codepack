@@ -7,6 +7,24 @@ under.
 This file is for people who use homedeck. The rule-system changelog for the AI assistants
 that build it is a separate file, `.ai/CHANGELOG.md`.
 
+## 2.3.1 — 2026-11-30
+
+### Download links that always work
+
+- Every release also publishes each installer under a fixed, version-free name —
+  `homedeck-windows-x64-setup.exe`, `homedeck-macos-arm64.dmg`,
+  `homedeck-linux-amd64.deb`, `homedeck-linux-x86_64.rpm`,
+  `homedeck-linux-x86_64.AppImage` — with their own `SHA256SUMS-latest.txt`. The README's
+  new download table links them through `releases/latest/download/…`, so the links always
+  give the newest version. A release that lacks any of them fails instead of publishing.
+
+### Fixed
+
+- The release workflow's GPG step had lost its line continuations; the commands are back
+  on properly continued lines.
+- Every `apt-get` call in CI and packaging retries a failed download five times; a
+  temporary outage of the Ubuntu mirrors had failed a Linux install check.
+
 ## 2.3.0 — 2026-11-30
 
 The first release under the name homedeck.

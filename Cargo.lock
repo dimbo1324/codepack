@@ -1761,7 +1761,7 @@ dependencies = [
 
 [[package]]
 name = "homedeck-ai"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "homedeck-core",
  "tempfile",
@@ -1770,7 +1770,7 @@ dependencies = [
 
 [[package]]
 name = "homedeck-ai-api"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "homedeck-ai",
  "homedeck-core",
@@ -1785,7 +1785,7 @@ dependencies = [
 
 [[package]]
 name = "homedeck-archive"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "crc32fast",
  "homedeck-core",
@@ -1801,7 +1801,7 @@ dependencies = [
 
 [[package]]
 name = "homedeck-cli"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "clap",
  "clap_complete",
@@ -1829,7 +1829,7 @@ dependencies = [
 
 [[package]]
 name = "homedeck-core"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "crossbeam-channel",
  "serde",
@@ -1842,7 +1842,7 @@ dependencies = [
 
 [[package]]
 name = "homedeck-desktop"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "homedeck-ai",
  "homedeck-ai-api",
@@ -1874,7 +1874,7 @@ dependencies = [
 
 [[package]]
 name = "homedeck-diff"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "git2",
  "homedeck-core",
@@ -1889,7 +1889,7 @@ dependencies = [
 
 [[package]]
 name = "homedeck-disk"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "homedeck-core",
  "rayon",
@@ -1901,7 +1901,7 @@ dependencies = [
 
 [[package]]
 name = "homedeck-engine"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "encoding_rs",
  "git2",
@@ -1925,7 +1925,7 @@ dependencies = [
 
 [[package]]
 name = "homedeck-environment"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "homedeck-core",
  "homedeck-security",
@@ -1936,7 +1936,7 @@ dependencies = [
 
 [[package]]
 name = "homedeck-inventory"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "homedeck-core",
  "homedeck-disk",
@@ -1952,7 +1952,7 @@ dependencies = [
 
 [[package]]
 name = "homedeck-reports"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "git2",
  "homedeck-core",
@@ -1970,7 +1970,7 @@ dependencies = [
 
 [[package]]
 name = "homedeck-sanitize"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "homedeck-archive",
  "homedeck-core",
@@ -2001,7 +2001,7 @@ dependencies = [
 
 [[package]]
 name = "homedeck-scanner"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "homedeck-core",
  "homedeck-tokens",
@@ -2016,7 +2016,7 @@ dependencies = [
 
 [[package]]
 name = "homedeck-security"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "aho-corasick",
  "homedeck-core",
@@ -2031,7 +2031,7 @@ dependencies = [
 
 [[package]]
 name = "homedeck-storage"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "rusqlite",
  "serde",
@@ -2042,7 +2042,7 @@ dependencies = [
 
 [[package]]
 name = "homedeck-system"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "libc",
  "serde",
@@ -2054,7 +2054,7 @@ dependencies = [
 
 [[package]]
 name = "homedeck-tokens"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -6197,7 +6197,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "homedeck-core",
  "sha2 0.10.9",

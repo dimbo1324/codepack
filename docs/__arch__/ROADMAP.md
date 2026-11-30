@@ -663,6 +663,20 @@ package; the disk-image check did not answer the licence prompt; and a stray lin
 the Linux install check. GitHub's push protection also rejected one fake test key written
 as a single literal, so the unpublished commits were rewritten with it split.
 
+
+## 14. Release 2.3.1: download links (2026-11-30)
+
+Owner instruction 2026-11-30: recheck the project against the CI failures collected after
+2.3.0, fix what is real, and let a reader of the README download a ready installer for
+every operating system.
+
+**Status.** The failures were infrastructure: GitHub did not allocate a macOS runner (the
+rerun passed), an internal GitHub error, and the Ubuntu mirrors timing out inside a
+package check (already worked around; every `apt-get` now also retries). Real defects
+fixed: the release workflow's GPG step had lost its line continuations. New: each release
+also publishes its installers under version-free names, linked from a README download
+table through `releases/latest/download/`.
+
 ---
 
 *Update §1 and the `**Status.**` lines as work completes. When the plan and the code
