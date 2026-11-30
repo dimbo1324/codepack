@@ -16,6 +16,15 @@ $enc = New-Object System.Text.UTF8Encoding $false;\
 /// own quotes, and cannot be cut off by the command-line parser.
 pub(crate) fn powershell(script: &str) -> CommandSpec {
     let wrapped = format!("{PREAMBLE}& {{\n{script}\n}} | Out-String -Width 4096");
+    encoded(&wrapped)
+}
+
+pub(super) fn preamble() -> &'static str {
+    PREAMBLE
+}
+
+/// A script that already carries the preamble, as one `-EncodedCommand` invocation.
+pub(super) fn encoded(wrapped: &str) -> CommandSpec {
     CommandSpec::new(
         &executable().display().to_string(),
         &[
@@ -26,7 +35,7 @@ pub(crate) fn powershell(script: &str) -> CommandSpec {
             "-OutputFormat",
             "Text",
             "-EncodedCommand",
-            &encode(&wrapped),
+            &encode(wrapped),
         ],
     )
 }

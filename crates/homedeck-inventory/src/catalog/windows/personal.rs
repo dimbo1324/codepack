@@ -230,17 +230,10 @@ fn registry_backup(ctx: &mut Ctx<'_>) -> SectionResult {
         }
     }
     let vendors = ctx
-        .cmd_data("reg", &["query", r"HKCU\Software"])
+        .ps_data(r"(Get-ChildItem 'HKCU:\Software').PSChildName")
         .unwrap_or_default();
-    for line in vendors.lines().map(str::trim) {
+    for vendor in vendors.lines().map(str::trim).filter(|v| !v.is_empty()) {
         ctx.check()?;
-        let Some(vendor) = line
-            .rsplit('\\')
-            .next()
-            .filter(|_| line.starts_with("HKEY_CURRENT_USER"))
-        else {
-            continue;
-        };
         if SKIP_VENDORS.contains(&vendor) {
             continue;
         }

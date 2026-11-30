@@ -3,6 +3,7 @@
 //! "nothing here reaches the network" is something to check in one place.
 
 mod capture;
+mod oem;
 mod platform;
 mod powershell;
 mod resolve;
@@ -159,6 +160,16 @@ impl CommandRunner for SystemRunner {
             return CommandOutput::failed(Outcome::Cancelled);
         }
         let limit = spec.timeout.map_or(budget, |own| own.min(budget));
+        let wrapped;
+        let (spec, executable) = if cfg!(windows) && oem::is_oem_tool(&spec.program) {
+            wrapped = oem::wrap(spec, &executable);
+            match resolve(&wrapped.program) {
+                Some(shell) => (&wrapped, shell),
+                None => return CommandOutput::failed(Outcome::NotFound),
+            }
+        } else {
+            (spec, executable)
+        };
         let mut command = Command::new(&executable);
         command
             .args(&spec.args)

@@ -79,3 +79,24 @@ fn a_missing_program_is_reported_as_not_found() {
 fn a_byte_order_mark_is_dropped() {
     assert_eq!(decode(b"\xEF\xBB\xBFtext"), "text");
 }
+
+#[cfg(windows)]
+#[test]
+fn a_cyrillic_registry_key_name_survives_a_console_tool() {
+    let name = "homedeck-тест-ключ";
+    let cancel = CancellationToken::new();
+    let create = powershell::powershell(&format!(
+        "New-Item -Path 'HKCU:\\Software\\{name}' -Force | Out-Null"
+    ));
+    SystemRunner.run(&create, Duration::from_secs(30), &cancel);
+    let listing = SystemRunner.run(
+        &CommandSpec::new("reg", &["query", r"HKCU\Software"]),
+        Duration::from_secs(30),
+        &cancel,
+    );
+    let remove = powershell::powershell(&format!(
+        "Remove-Item -Path 'HKCU:\\Software\\{name}' -Force"
+    ));
+    SystemRunner.run(&remove, Duration::from_secs(30), &cancel);
+    assert!(listing.stdout.contains(name), "{}", listing.stdout);
+}
