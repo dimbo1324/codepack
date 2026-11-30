@@ -338,13 +338,17 @@ impl<'a> Ctx<'a> {
     }
 
     /// Takes in the file a command was asked to write. A command that exited cleanly
-    /// without writing it did not do its job: the section records that as a problem, so it
-    /// cannot end as plain `ok`.
+    /// without writing it, or that left it empty, did not do its job: the section records
+    /// that as a problem, so it cannot end as plain `ok`.
     pub(crate) fn expect_file(&mut self, file: &Path, what: &str) -> bool {
-        if file.is_file() {
+        if fs::metadata(file).is_ok_and(|m| m.is_file() && m.len() > 0) {
             self.adopt(file);
             true
         } else {
+            if fs::metadata(file).is_ok_and(|m| m.is_file()) {
+                // Only an empty file reaches here; removing it is tidiness, not a safeguard.
+                let _ = fs::remove_file(file);
+            }
             self.fail_step(&format!("{what}: the expected file was not created"));
             false
         }

@@ -165,7 +165,8 @@ impl CommandRunner for SystemRunner {
         let limit = spec.timeout.map_or(budget, |own| own.min(budget));
         let wrapped;
         let (spec, executable) = if cfg!(windows) && oem::is_oem_tool(&spec.program) {
-            wrapped = oem::wrap(spec, &executable);
+            let tool = oem::system32(&spec.program).unwrap_or(executable);
+            wrapped = oem::wrap(spec, &tool);
             match resolve(&wrapped.program) {
                 Some(shell) => (&wrapped, shell),
                 None => return CommandOutput::failed(Outcome::NotFound),

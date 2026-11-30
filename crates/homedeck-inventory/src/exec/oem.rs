@@ -22,6 +22,17 @@ pub(super) fn is_oem_tool(program: &str) -> bool {
     name.is_some_and(|name| OEM_TOOLS.contains(&name.as_str()))
 }
 
+/// The Windows copy of the tool. A same-named program earlier on `PATH` (Git for Windows
+/// puts its own `whoami` first, for one) answers differently and is not what is meant.
+pub(super) fn system32(program: &str) -> Option<std::path::PathBuf> {
+    let stem = Path::new(program).file_stem()?;
+    let path = Path::new(&std::env::var_os("SystemRoot")?)
+        .join("System32")
+        .join(stem)
+        .with_extension("exe");
+    path.is_file().then_some(path)
+}
+
 fn quote(text: &str) -> String {
     format!("'{}'", text.replace('\'', "''"))
 }

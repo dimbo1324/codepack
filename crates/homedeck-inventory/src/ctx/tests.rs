@@ -236,10 +236,13 @@ fn a_missing_expected_file_is_a_problem_and_a_present_one_is_adopted() {
 
     assert!(ctx.expect_file(&present, "report"));
     assert!(!ctx.expect_file(&fixture.dir.path().join("absent.html"), "energy report"));
+    let empty = fixture.dir.path().join("empty.pow");
+    fs::write(&empty, "").unwrap();
+    assert!(!ctx.expect_file(&empty, "power plan"));
 
     let harvest = ctx.harvest();
     assert_eq!(harvest.artifacts, vec![present]);
-    assert_eq!(harvest.problems.len(), 1);
+    assert_eq!(harvest.problems.len(), 2);
     assert!(harvest.problems[0].starts_with("energy report"));
 }
 
