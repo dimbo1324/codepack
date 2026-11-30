@@ -30,7 +30,19 @@ fn plan_for(root: &Path) -> homedeck_scanner::ExportPlan {
 
 #[test]
 fn node_fixture_detects_stack_and_prunes_node_modules() {
-    let root = fixture("node");
+    let source = fixture("node");
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path().to_path_buf();
+    for relative in ["package.json", "src/index.js", "src/util.js"] {
+        let target = root.join(relative);
+        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+        std::fs::copy(source.join(relative), target).unwrap();
+    }
+    // `node_modules/` is git-ignored, so a checkout never carries it: build it here.
+    let vendored = root.join("node_modules/dep");
+    std::fs::create_dir_all(&vendored).unwrap();
+    std::fs::write(vendored.join("index.js"), "module.exports = 1;
+").unwrap();
     let stacks = detect_stacks(&root);
     assert!(stacks.iter().any(|s| s.name == "Node.js"));
 
