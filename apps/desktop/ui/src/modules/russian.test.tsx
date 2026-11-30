@@ -1,4 +1,4 @@
-import { act } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { GUIDE_SECTIONS } from "@/i18n/guide/anchors";
@@ -52,6 +52,19 @@ const ENGLISH_UI_WORDS = [
   "overview, entry points",
 ];
 
+/** What appears on a slide only after the mock backend has delivered its data. A slide
+ * missing here shows no backend data on first render. */
+const LOADED_MARKER: Record<string, string> = {
+  "system/overview": "total-cpu",
+  "system/processes": "process-row",
+  "system/ports": "port-row",
+  "disk/volumes": "volume",
+  "environment/tools": "tool-row",
+  "environment/variables": "variable-row",
+  "environment/path": "path-row",
+  "autostart/entries": "autostart-row",
+};
+
 const WORD = (word: string) => new RegExp(`(^|[^\\p{L}])${word}([^\\p{L}]|$)`, "u");
 
 /** Everything a person can read on screen or hear from a screen reader. */
@@ -78,9 +91,8 @@ describe("the Russian interface", () => {
             slideByModule: { [module.id]: slide.id },
           },
         );
-        await act(async () => {
-          await new Promise((resolve) => setTimeout(resolve, 60));
-        });
+        const marker = LOADED_MARKER[`${module.id}/${slide.id}`];
+        if (marker) await screen.findAllByTestId(marker);
         const section = document.querySelector<HTMLElement>(`section[data-slide-id="${slide.id}"]`);
         expect(section, "the slide is mounted").not.toBeNull();
         const text = visibleStrings(section as HTMLElement);

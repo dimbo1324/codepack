@@ -135,6 +135,7 @@ const press = (name: string) => userEvent.click(screen.getByRole("button", { nam
 
 describe("the screen, start to result", () => {
   it("walks through questions and progress to the result, and shows the folder", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
     const { mock } = await open("start", { tickMs: 30 });
     const start = slideElement("start");
     await within(start).findByRole("checkbox", { name: /System/ });
