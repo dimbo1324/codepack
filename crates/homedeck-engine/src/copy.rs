@@ -205,6 +205,7 @@ pub fn copy_project(
                     &format!("copied: {}", planned.relative_path),
                 );
             }
+            Err(_) if cancel.is_cancelled() => break,
             Err(source) => {
                 stats.errors += 1;
                 log(
