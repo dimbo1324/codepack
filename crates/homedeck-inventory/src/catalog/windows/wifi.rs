@@ -14,6 +14,25 @@ pub(super) fn tag(xml: &str, name: &str) -> Option<String> {
     Some(xml[start..end].trim().to_string())
 }
 
+/// The profile without its `<keyMaterial>` elements. Without `key=clear` Windows still
+/// writes the key as a DPAPI blob, which opens on this account; a run that withholds secrets
+/// keeps none of it.
+pub(super) fn strip_key_material(xml: &str) -> String {
+    const OPEN: &str = "<keyMaterial>";
+    const CLOSE: &str = "</keyMaterial>";
+    let mut text = String::with_capacity(xml.len());
+    let mut rest = xml;
+    while let Some(start) = rest.find(OPEN) {
+        text.push_str(&rest[..start]);
+        match rest[start..].find(CLOSE) {
+            Some(end) => rest = &rest[start + end + CLOSE.len()..],
+            None => return text,
+        }
+    }
+    text.push_str(rest);
+    text
+}
+
 /// `(network, authentication)` of one exported profile: no key.
 pub(super) fn describe(xml: &str) -> (String, String) {
     (
@@ -95,9 +114,16 @@ pub(super) fn wifi(ctx: &mut Ctx<'_>) -> SectionResult {
         ctx.heading("Exported profiles (without passwords)");
         let files = xml_files(&directory);
         for file in &files {
-            if let Ok(xml) = fs::read_to_string(file) {
-                let (name, authentication) = describe(&xml);
-                ctx.line(&format!("{name}   [{authentication}]"));
+            let Ok(xml) = fs::read_to_string(file) else {
+                ctx.fail_step("a Wi-Fi profile could not be read to remove its stored key");
+                let _ = fs::remove_file(file);
+                continue;
+            };
+            let (name, authentication) = describe(&xml);
+            ctx.line(&format!("{name}   [{authentication}]"));
+            if fs::write(file, strip_key_material(&xml)).is_err() {
+                ctx.fail_step("a Wi-Fi profile could not be rewritten without its stored key");
+                let _ = fs::remove_file(file);
             }
         }
         ctx.adopt(&directory);
@@ -122,6 +148,15 @@ mod tests {
             describe(PROFILE),
             ("Home".to_string(), "WPA2PSK".to_string())
         );
+    }
+
+    #[test]
+    fn the_stored_key_is_removed_and_the_rest_kept() {
+        let stripped = strip_key_material(PROFILE);
+        assert!(!stripped.contains("pa55") && !stripped.contains("keyMaterial"));
+        assert!(stripped.contains("<name>Home</name>") && stripped.contains("WPA2PSK"));
+        assert_eq!(strip_key_material("<a>x</a>"), "<a>x</a>");
+        assert_eq!(strip_key_material("<a><keyMaterial>cut"), "<a>");
     }
 
     #[test]
