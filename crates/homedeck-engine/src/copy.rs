@@ -197,7 +197,7 @@ pub fn copy_project(
             }
         }
 
-        match copy_regular_file(&source_path, &dest_path) {
+        match copy_regular_file(&source_path, &dest_path, cancel) {
             Ok(()) => {
                 stats.files_copied += 1;
                 log(
@@ -237,7 +237,11 @@ pub fn copy_project(
 /// Not covered: a parent directory swapped for a link. Both flags apply to the last path
 /// component only, so a link placed on a directory above the file is still resolved by
 /// the operating system.
-fn copy_regular_file(source: &Path, destination: &Path) -> std::io::Result<()> {
+fn copy_regular_file(
+    source: &Path,
+    destination: &Path,
+    cancel: &CancellationToken,
+) -> std::io::Result<()> {
     // `symlink_metadata` is the one that does **not** follow a link, so this is what
     // actually answers "is the thing at this path a symlink". Kept first for the clear
     // message; the open below is what holds the line if the path changes after it.
@@ -255,9 +259,31 @@ fn copy_regular_file(source: &Path, destination: &Path) -> std::io::Result<()> {
     }
 
     let mut output = fs::File::create(destination)?;
-    std::io::copy(&mut input, &mut output)?;
+    copy_unless_cancelled(&mut input, &mut output, cancel)?;
     // After the bytes: a read-only mode set first would stop the write that follows it.
     preserve_mode(&input, destination)
+}
+
+/// `io::copy` with the cancellation token asked between chunks, so cancelling is noticed
+/// inside one very large file and not only between files. The half-written copy is left
+/// to the pipeline's staging cleanup.
+fn copy_unless_cancelled(
+    input: &mut impl std::io::Read,
+    output: &mut impl std::io::Write,
+    cancel: &CancellationToken,
+) -> std::io::Result<()> {
+    let mut chunk = vec![0u8; 256 * 1024];
+    loop {
+        if cancel.is_cancelled() {
+            return Err(std::io::Error::other("cancelled while copying"));
+        }
+        match input.read(&mut chunk) {
+            Ok(0) => return Ok(()),
+            Ok(read) => output.write_all(&chunk[..read])?,
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(error) => return Err(error),
+        }
+    }
 }
 
 fn refused_symlink() -> std::io::Error {
@@ -320,6 +346,20 @@ mod tests {
             &CancellationToken::new(),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn a_copy_stops_between_chunks_once_cancelled() {
+        let cancel = CancellationToken::new();
+        let data = vec![1u8; 1_000_000];
+        let mut copied = Vec::new();
+        copy_unless_cancelled(&mut &data[..], &mut copied, &cancel).unwrap();
+        assert_eq!(copied, data);
+
+        cancel.cancel();
+        let mut stopped = Vec::new();
+        assert!(copy_unless_cancelled(&mut &data[..], &mut stopped, &cancel).is_err());
+        assert!(stopped.is_empty());
     }
 
     #[test]
@@ -509,7 +549,8 @@ mod descriptor_tests {
         let destination = dir.path().join("b.txt");
         fs::write(&source, b"hello\n").unwrap();
 
-        copy_regular_file(&source, &destination).expect("an ordinary file copies");
+        copy_regular_file(&source, &destination, &CancellationToken::new())
+            .expect("an ordinary file copies");
         assert_eq!(fs::read(&destination).unwrap(), b"hello\n");
     }
 
@@ -521,7 +562,7 @@ mod descriptor_tests {
         let source = dir.path().join("sub");
         fs::create_dir_all(&source).unwrap();
 
-        let error = copy_regular_file(&source, &dir.path().join("out"))
+        let error = copy_regular_file(&source, &dir.path().join("out"), &CancellationToken::new())
             .expect_err("a directory is not a file to copy");
         // On some platforms opening a directory fails outright; on others the descriptor
         // check is what refuses it. Either is correct — what matters is that it is
@@ -555,7 +596,7 @@ mod descriptor_tests {
         }
         let destination = dir.path().join("copied.txt");
 
-        let error = copy_regular_file(&planned, &destination)
+        let error = copy_regular_file(&planned, &destination, &CancellationToken::new())
             .expect_err("a symlink must not be copied through");
         assert!(error.to_string().contains("symlink"), "{error}");
         assert!(
@@ -615,7 +656,7 @@ mod descriptor_tests {
         std::os::unix::fs::symlink(&outside, &planned).unwrap();
         let destination = dir.path().join("copied.txt");
 
-        let error = copy_regular_file(&planned, &destination)
+        let error = copy_regular_file(&planned, &destination, &CancellationToken::new())
             .expect_err("a symlink must not be copied through");
         assert!(error.to_string().contains("not a regular file"), "{error}");
         assert!(
@@ -637,7 +678,8 @@ mod descriptor_tests {
         fs::set_permissions(&source, fs::Permissions::from_mode(0o755)).unwrap();
 
         let destination = dir.path().join("staged-gradlew");
-        copy_regular_file(&source, &destination).expect("an ordinary file copies");
+        copy_regular_file(&source, &destination, &CancellationToken::new())
+            .expect("an ordinary file copies");
 
         let mode = fs::metadata(&destination).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o755, "copied as {mode:o}");
@@ -655,7 +697,8 @@ mod descriptor_tests {
         fs::set_permissions(&source, fs::Permissions::from_mode(0o644)).unwrap();
 
         let destination = dir.path().join("staged-README.md");
-        copy_regular_file(&source, &destination).expect("an ordinary file copies");
+        copy_regular_file(&source, &destination, &CancellationToken::new())
+            .expect("an ordinary file copies");
 
         let mode = fs::metadata(&destination).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o644, "copied as {mode:o}");
@@ -677,7 +720,8 @@ mod descriptor_tests {
         fs::set_permissions(&source, fs::Permissions::from_mode(0o400)).unwrap();
 
         let destination = dir.path().join("staged-locked.txt");
-        copy_regular_file(&source, &destination).expect("a readable file copies");
+        copy_regular_file(&source, &destination, &CancellationToken::new())
+            .expect("a readable file copies");
 
         let mode = fs::metadata(&destination).unwrap().permissions().mode() & 0o777;
         assert_eq!(
