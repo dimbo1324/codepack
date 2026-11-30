@@ -22,8 +22,12 @@ name: Release
 #   macOS (sign, notarise)   APPLE_CERTIFICATE (base64 of the .p12),
 #                            APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY,
 #                            APPLE_ID, APPLE_PASSWORD (app-specific), APPLE_TEAM_ID
+#   Checksum files (GPG)     GPG_PRIVATE_KEY (ASCII-armoured secret key),
+#                            GPG_PASSPHRASE
 #
 # A platform with none of its secrets builds unsigned; one with only some of them fails.
+# The GPG pair follows the same rule: neither signs nothing and publishes as before, one
+# without the other fails the run, and both add `SHA256SUMS-<format>.txt.asc` to the release.
 # Certificates are imported by a step of their own, so no build script is handed a
 # certificate file or its password; the imported key cannot be exported, but anything
 # running during the build can still ask the system to sign with it. The notarisation
@@ -195,12 +199,12 @@ jobs:
             set -euo pipefail
             apt-get -o Acquire::Retries=5 update -qq
             # No OpenSSL packages here, and that is a decision rather than an omission.
-            # The first v2.1.0 tag failed on this step because `homedeck-cli` had just
-            # gained `homedeck-ai-api`, whose `ureq` was configured for native-TLS —
+            # The first v2.1.0 tag failed on this step because homedeck-cli had just
+            # gained homedeck-ai-api, whose ureq was configured for native-TLS —
             # OpenSSL on Linux. Chasing that led to the discovery that the TLS provider
             # was never actually selected and every HTTPS request panicked, so the fix
-            # was not `libssl-dev` but rustls with the OS trust store. OpenSSL is no
-            # longer in the graph on any target; `ca-certificates` is what matters now,
+            # was not libssl-dev but rustls with the OS trust store. OpenSSL is no
+            # longer in the graph on any target; ca-certificates is what matters now,
             # because that is where the roots come from.
             apt-get -o Acquire::Retries=5 install -y -qq --no-install-recommends ca-certificates curl gcc libc6-dev
           "
@@ -243,6 +247,25 @@ jobs:
         env:
           HOMEDECK_CLI_PREBUILT: "1"
         run: cargo xtask package
+
+      # Q59, the part that cannot flake: the newest glibc symbol version the desktop
+      # binary asks for must not exceed Debian 12's (2.36), read straight from the ELF
+      # symbol table with no display, container or timing involved. This is the property
+      # that refused the CLI on Debian 12 (`GLIBC_2.39 not found`).
+      - name: Verify the desktop binary needs no newer glibc than Debian 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          newest="$(objdump -T target/release/homedeck-desktop | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/^GLIBC_//' | sort -V | tail -1)"
+          if [ -z "$newest" ]; then
+            echo "::error title=glibc::no GLIBC symbol versions found in homedeck-desktop"
+            exit 1
+          fi
+          echo "newest glibc symbol version required: $newest (Debian 12 ships 2.36)"
+          if [ "$(printf '%s\n%s\n' "$newest" 2.36 | sort -V | tail -1)" != "2.36" ]; then
+            echo "::error title=glibc::homedeck-desktop needs glibc $newest, newer than Debian 12's 2.36"
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -405,6 +428,24 @@ jobs:
         with:
           path: dist
 
+      # Presence only, as for the platform certificates above: both secrets or neither.
+      # Half a configuration fails here rather than publishing a release whose owner
+      # believed it was signed.
+      - name: Decide whether to sign the checksum files
+        env:
+          HAS_GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY != '' }}
+          HAS_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE != '' }}
+        run: |
+          set -euo pipefail
+          case "$HAS_GPG_PRIVATE_KEY/$HAS_GPG_PASSPHRASE" in
+            true/true) echo "GPG_SIGNING=true" >> "$GITHUB_ENV" ;;
+            false/false) echo "::notice title=signing::no GPG secrets: the checksum files will not be signed" ;;
+            *)
+              echo "::error title=signing::set both GPG_PRIVATE_KEY and GPG_PASSPHRASE, or neither"
+              exit 1
+              ;;
+          esac
+
       # GitHub Releases assets are flat — no subdirectories — so every file uploaded to
       # one has to have a name unique across the whole release. Every installer's own
       # filename already is (it carries the version and the format or architecture); the
@@ -425,6 +466,40 @@ jobs:
             fi
           done < <(find dist -type f -print0)
           echo "Publishing:"
+          ls -la release-assets
+
+      # A detached, ASCII-armoured signature beside every checksum file, made in a
+      # throwaway keyring that is deleted on exit. The passphrase travels on a file
+      # descriptor, never on a command line or into the log; loopback pinentry keeps
+      # gpg-agent from looking for a terminal. Runs before the attestation, so the
+      # `.asc` files are attested like everything else in the release.
+      - name: Sign the checksum files with GPG
+        if: env.GPG_SIGNING == 'true'
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          GNUPGHOME="$(mktemp -d)"
+          export GNUPGHOME
+          chmod 700 "$GNUPGHOME"
+          trap 'gpgconf --kill gpg-agent || true; rm -rf "$GNUPGHOME"' EXIT
+          printf '%s' "$GPG_PRIVATE_KEY" | gpg --batch --quiet             --pinentry-mode loopback --passphrase-fd 3 --import 3< <(printf '%s' "$GPG_PASSPHRASE")
+          fingerprint="$(gpg --batch --list-secret-keys --with-colons | awk -F: '/^fpr:/ { print $10; exit }')"
+          if [ -z "$fingerprint" ]; then
+            echo "::error title=signing::GPG_PRIVATE_KEY holds no secret key"
+            exit 1
+          fi
+          shopt -s nullglob
+          sums=(release-assets/SHA256SUMS-*.txt)
+          if [ "${#sums[@]}" -eq 0 ]; then
+            echo "::error title=signing::no checksum files to sign"
+            exit 1
+          fi
+          for sum in "${sums[@]}"; do
+            gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 3               --local-user "$fingerprint" --armor --detach-sign --output "$sum.asc" "$sum"               3< <(printf '%s' "$GPG_PASSPHRASE")
+            gpg --batch --verify "$sum.asc" "$sum"
+          done
           ls -la release-assets
 
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2

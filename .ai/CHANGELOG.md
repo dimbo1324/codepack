@@ -21,6 +21,13 @@ references stay committed, and neither the tests nor CI ever needed the archive.
 
 **Decided by** the owner; applied by `homedeck-senior-epsilon`.
 
+## 2026-11-29 — signing paragraph: GPG-signed checksum files (Q48)
+
+**Changed.** `project/15-command-reference.md`'s signing paragraph no longer says Linux
+packages are unsigned without qualification: `release.yml` signs each published checksum
+file with a detached `.asc` when `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE` both exist. **Why.**
+The owner accepted the Q48 recommendation. **Decided by** the owner (2026-11-29).
+
 ## 2026-11-29 — the product is renamed `homedeck`; rules and workspaces follow
 
 **Changed.** Every current reference to `codepack` in `.ai/`, `CLAUDE.md`, `.claude/` and

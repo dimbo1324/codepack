@@ -77,7 +77,10 @@ Windows, `WINDOWS_CERTIFICATE` (base64 `.pfx`) and `WINDOWS_CERTIFICATE_PASSWORD
 `WINDOWS_TIMESTAMP_URL` optional); on macOS `APPLE_CERTIFICATE` (base64 `.p12`),
 `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`
 (app-specific) and `APPLE_TEAM_ID`, which also notarises. Linux packages carry no GPG
-signature. The workflow runs on `v*` tag pushes only.
+signature of their own; instead, with both `GPG_PRIVATE_KEY` (armoured secret key) and
+`GPG_PASSPHRASE` present, `release.yml` signs every published checksum file and attaches a
+detached `SHA256SUMS-<format>.txt.asc` (one without the other fails, neither skips). The
+workflow runs on `v*` tag pushes only.
 
 **`setup.exe` and `SETUP.txt` are not in the repository.** A Windows `package` run still
 copies the installer to `setup.exe` with a `SETUP.txt` at the root as a local convenience,

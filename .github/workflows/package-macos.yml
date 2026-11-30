@@ -85,10 +85,10 @@ jobs:
           done
 
       # `--version` is not an option here: `homedeck-desktop` is a GUI and opens a window,
-      # and the CLI is not part of the macOS bundle. So the `.app` inside the *mounted image* — not the one the bundler left
-      # in `bundle/macos`, which would prove nothing about what a user receives — is
-      # checked for what can go wrong without a display: the main executable exists, is
-      # a Mach-O, and contains the runner's architecture.
+      # and the CLI is not part of the macOS bundle. So the `.app` inside the *mounted
+      # image* — not the one the bundler left in `bundle/macos`, which would prove nothing
+      # about what a user receives — is checked for what can go wrong without a display:
+      # the main executable exists, is a Mach-O, and contains the runner's architecture.
       - name: Mount the disk image and inspect the app inside
         run: |
           set -euo pipefail

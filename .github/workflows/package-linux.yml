@@ -152,12 +152,12 @@ jobs:
             set -euo pipefail
             apt-get -o Acquire::Retries=5 update -qq
             # No OpenSSL packages here, and that is a decision rather than an omission.
-            # The first v2.1.0 tag failed on this step because `homedeck-cli` had just
-            # gained `homedeck-ai-api`, whose `ureq` was configured for native-TLS —
+            # The first v2.1.0 tag failed on this step because homedeck-cli had just
+            # gained homedeck-ai-api, whose ureq was configured for native-TLS —
             # OpenSSL on Linux. Chasing that led to the discovery that the TLS provider
             # was never actually selected and every HTTPS request panicked, so the fix
-            # was not `libssl-dev` but rustls with the OS trust store. OpenSSL is no
-            # longer in the graph on any target; `ca-certificates` is what matters now,
+            # was not libssl-dev but rustls with the OS trust store. OpenSSL is no
+            # longer in the graph on any target; ca-certificates is what matters now,
             # because that is where the roots come from.
             apt-get -o Acquire::Retries=5 install -y -qq --no-install-recommends ca-certificates curl gcc libc6-dev
           "
@@ -205,6 +205,25 @@ jobs:
           # must not be overwritten by a native rebuild — see that module's doc comment.
           HOMEDECK_CLI_PREBUILT: "1"
         run: cargo xtask package
+
+      # Q59, the part that cannot flake: the newest glibc symbol version the desktop
+      # binary asks for must not exceed Debian 12's (2.36), read straight from the ELF
+      # symbol table with no display, container or timing involved. This is the property
+      # that refused the CLI on Debian 12 (`GLIBC_2.39 not found`).
+      - name: Verify the desktop binary needs no newer glibc than Debian 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          newest="$(objdump -T target/release/homedeck-desktop | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/^GLIBC_//' | sort -V | tail -1)"
+          if [ -z "$newest" ]; then
+            echo "::error title=glibc::no GLIBC symbol versions found in homedeck-desktop"
+            exit 1
+          fi
+          echo "newest glibc symbol version required: $newest (Debian 12 ships 2.36)"
+          if [ "$(printf '%s\n%s\n' "$newest" 2.36 | sort -V | tail -1)" != "2.36" ]; then
+            echo "::error title=glibc::homedeck-desktop needs glibc $newest, newer than Debian 12's 2.36"
+            exit 1
+          fi
 
       # What the config claims, checked against what the bundler actually wrote. Reading
       # the .deb's control file and file list is the difference between "the JSON parsed"
@@ -423,8 +442,8 @@ jobs:
             exit 1
           fi
           loader_report="$(ldd "$binary" 2>&1)"
-          printf '%s
-' "$loader_report"
+          printf '%s\n' "$loader_report"
+          @@
           case "$loader_report" in
             *"not found"*)
               echo "::error title=install-and-run::homedeck-desktop does not load on ${{ matrix.image }} (see 'not found' above)" >&2

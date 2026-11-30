@@ -127,6 +127,10 @@ Get-FileHash .\homedeck_<version>_x64-setup.exe -Algorithm SHA256
 sha256sum -c SHA256SUMS.txt        # macOS: shasum -a 256 -c SHA256SUMS.txt
 ```
 
+If the release carries `SHA256SUMS.txt.asc`: `gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt`
+(a Release names each pair `SHA256SUMS-<format>.txt` and `SHA256SUMS-<format>.txt.asc`); the
+public key will be published as `docs/release-signing-key.asc` once the owner creates it.
+
 A checksum proves the file arrived intact, not who made it. Every file in a Release is
 also built by [`release.yml`](.github/workflows/release.yml) rather than on anyone's own
 machine and carries a build-provenance attestation, which names the workflow run and the
