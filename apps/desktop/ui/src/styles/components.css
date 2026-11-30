@@ -133,12 +133,6 @@
     color: var(--fg-3);
   }
 
-  .lede {
-    max-width: 68ch;
-    color: var(--fg-2);
-    font-size: var(--text-sm);
-  }
-
   .badge {
     display: inline-flex;
     align-items: center;

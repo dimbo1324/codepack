@@ -26,11 +26,19 @@ export function processErrorText(t: Translate, code: string | null): string {
   return key ? t(key) : t("system.error.unknown");
 }
 
-export function describeProcessError(t: Translate, error: unknown): string {
-  const text = processErrorText(t, errorCode(error));
+/** The backend's own words, in English, follow the sentence only when the sentence cannot
+ * stand alone: an operating-system error or a code this table has not heard of. */
+export function withBackendDetail(text: string, error: unknown): string {
   const message =
     typeof error === "object" && error !== null && "message" in error
       ? String((error as { message: unknown }).message)
       : String(error);
   return message ? `${text} (${message})` : text;
+}
+
+export function describeProcessError(t: Translate, error: unknown): string {
+  const code = errorCode(error);
+  const text = processErrorText(t, code);
+  const complete = code !== null && code !== "os" && code in ERROR_KEYS;
+  return complete ? text : withBackendDetail(text, error);
 }

@@ -80,6 +80,7 @@ export function PortsSlide() {
         <Switch
           label={t("system.filter.developer", { min: DEV_PORT_MIN, max: DEV_PORT_MAX })}
           checked={developerOnly}
+          help="system.devPorts"
           onChange={setDeveloperOnly}
         />
         <span className="num text-[length:var(--text-xs)] text-fg-3" data-testid="port-count">

@@ -73,8 +73,6 @@ export const systemActionsRu: Record<keyof typeof systemActionsEn, string> = {
   "system.managed.lowered": "Приоритет понижен",
   "system.managed.undo": "Отменить",
   "system.managed.undoFor": "Отменить изменения {name} (PID {pid})",
-  "system.managed.onExit":
-    "Приостановленные процессы возобновляются автоматически при выходе из homedeck.",
   "system.managed.waiting": "Ждём, пока {name} (PID {pid}) закроется…",
   "system.managed.loadFailed": "Не удалось узнать, что изменил homedeck",
 };

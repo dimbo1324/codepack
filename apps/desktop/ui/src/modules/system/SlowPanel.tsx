@@ -26,7 +26,7 @@ export function SlowPanel() {
   const largestCpu = topByCpu[0]?.cpu_percent ?? 0;
 
   return (
-    <Panel title={t("system.slow.title")} subtitle={t("system.slow.subtitle")}>
+    <Panel title={t("system.slow.title")} help="system.slow">
       <div className="grid gap-4 lg:grid-cols-2">
         <TopList
           title={t("system.slow.byCpu")}

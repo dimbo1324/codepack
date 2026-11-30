@@ -53,15 +53,15 @@ function Breakdown({ report }: { report: DiskReport }) {
           label={t("disk.stat.unreadable")}
           value={formatCount(report.unreadable, language)}
           tone={report.unreadable > 0 ? "warning" : "neutral"}
-          hint={t("disk.stat.unreadable.hint")}
+          help="disk.unreadable"
         />
         <Stat
           label={t("disk.stat.links")}
           value={formatCount(report.skipped_links, language)}
-          hint={t("disk.stat.links.hint")}
+          help="disk.links"
         />
       </StatRow>
-      <Panel title={t("disk.breakdown.title")} subtitle={t("disk.breakdown.subtitle")}>
+      <Panel title={t("disk.breakdown.title")} help="disk.breakdown">
         {report.children.length === 0 ? (
           <p className="text-[length:var(--text-sm)] text-fg-3">{t("disk.breakdown.empty")}</p>
         ) : (

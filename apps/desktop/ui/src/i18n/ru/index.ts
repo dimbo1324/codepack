@@ -2,6 +2,8 @@ import type { TranslationKey } from "../en";
 import { diskRu } from "./disk";
 import { guideUiRu } from "./guideUi";
 import { helpPackRu } from "./helpPack";
+import { helpModulesRu } from "./helpModules";
+import { helpSettingsRu } from "./helpSettings";
 import { helpSlidesRu } from "./helpSlides";
 import { inspectRu } from "./inspect";
 import { systemActionsRu } from "./systemActions";
@@ -27,6 +29,8 @@ export const RU_PARTS = [
   guideUiRu,
   helpPackRu,
   helpSlidesRu,
+  helpSettingsRu,
+  helpModulesRu,
 ] as const;
 
 export const ru: Record<TranslationKey, string> = {
@@ -43,4 +47,6 @@ export const ru: Record<TranslationKey, string> = {
   ...guideUiRu,
   ...helpPackRu,
   ...helpSlidesRu,
+  ...helpSettingsRu,
+  ...helpModulesRu,
 };

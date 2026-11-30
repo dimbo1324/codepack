@@ -72,6 +72,24 @@ describe("help topics", () => {
     }
   });
 
+  it("explain every screen of every module in both languages, in a full text longer than the hint", () => {
+    for (const module of MODULES) {
+      if (module.id === "guide") continue;
+      for (const slide of module.slides) {
+        const id = slideTopicId(module.id, slide.id);
+        expect(id, `${module.id}/${slide.id} has a topic`).not.toBeNull();
+        if (!id) continue;
+        for (const language of LANGUAGES) {
+          const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
+          const topic = helpTopic(t, id);
+          expect(topic.short.trim(), `${id} ${language} short`).not.toBe("");
+          expect(topic.body.length, `${id} ${language} body`).toBeGreaterThan(topic.short.length);
+          expect(t(slide.titleKey).trim(), `${slide.id} ${language} title`).not.toBe("");
+        }
+      }
+    }
+  });
+
   it("find the topic of a profile and of a preset by what the backend sends", () => {
     expect(profileTopicId("ai_review")).toBe("profile.ai_review");
     expect(profileTopicId("unknown")).toBeNull();

@@ -1,7 +1,7 @@
 import { useLanguage, useT } from "@/i18n/useT";
 import { categoryLabel, entryPath, groupReclaimable } from "@/lib/disk";
 import { formatBytes, formatCount } from "@/lib/format";
-import { Callout, Panel, Stat, StatRow } from "@/ui/layout";
+import { Panel, Stat, StatRow } from "@/ui/layout";
 import { RevealButton } from "@/ui/RevealButton";
 
 import { ReadOnlyNote, RequireReport, ScanStatus } from "./ScanStatus";
@@ -20,13 +20,13 @@ export function ReclaimSlide() {
           const total = groups.reduce((sum, group) => sum + group.bytes, 0);
           return (
             <>
-              <Callout>{t("disk.reclaim.note")}</Callout>
               <StatRow>
                 <Stat
                   label={t("disk.reclaim.total")}
                   value={formatBytes(total)}
                   tone="accent"
                   hint={report.root}
+                  help="disk.reclaim"
                 />
                 <Stat
                   label={t("disk.reclaim.directories")}

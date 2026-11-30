@@ -1,6 +1,7 @@
 import type { AutostartEntry, AutostartScope, ToggleBlock } from "@/api/types";
 import type { Translate, TranslationKey } from "@/i18n/translate";
-import { errorCode } from "@/lib/processErrors";
+import type { HelpTopicId } from "@/i18n/help/topics";
+import { errorCode, withBackendDetail } from "@/lib/processErrors";
 
 const BLOCKED_KEYS: Record<ToggleBlock, TranslationKey> = {
   machine_wide: "autostart.blocked.machine_wide",
@@ -11,6 +12,18 @@ const BLOCKED_KEYS: Record<ToggleBlock, TranslationKey> = {
 
 export function blockedLabel(t: Translate, block: ToggleBlock | null): string {
   return block === null ? "" : t(BLOCKED_KEYS[block]);
+}
+
+const BLOCKED_TOPICS: Record<ToggleBlock, HelpTopicId> = {
+  machine_wide: "autostart.machineWide",
+  unsupported: "autostart.unsupported",
+  unreadable: "autostart.unsupported",
+  elevated: "autostart.elevated",
+};
+
+/** The help topic that explains a switch: why it is blocked, or what it does. */
+export function blockedTopic(block: ToggleBlock | null): HelpTopicId {
+  return block === null ? "autostart.toggle" : BLOCKED_TOPICS[block];
 }
 
 const lastComponent = (location: string) => location.split(/[\\/]/).pop() ?? location;
@@ -46,11 +59,7 @@ export function describeAutostartError(t: Translate, error: unknown): string {
   const code = errorCode(error);
   const key = code === null ? undefined : ERROR_KEYS[code];
   const text = key ? t(key) : t("system.error.unknown");
-  const message =
-    typeof error === "object" && error !== null && "message" in error
-      ? String((error as { message: unknown }).message)
-      : "";
-  return message ? `${text} (${message})` : text;
+  return key && code !== "os" ? text : withBackendDetail(text, error);
 }
 
 const SOURCE_KEYS: Record<string, TranslationKey> = {

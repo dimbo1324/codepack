@@ -53,15 +53,6 @@ export function RequireExport({ children }: { children: ReactNode }) {
   );
 }
 
-export function Lede({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <p className="lede">{children}</p>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
-    </div>
-  );
-}
-
 /** The row of buttons at the top of a slide that has them; a slide's explanation is the
  * question mark in its header, not a paragraph here. */
 export function SlideActions({ children }: { children: ReactNode }) {

@@ -231,7 +231,7 @@ describe("outcomes", () => {
     expect(useToasts.getState().items.at(-1)).toMatchObject({
       tone: "danger",
       titleKey: "system.action.failed",
-      detail: "The PID now belongs to a different process. Nothing was changed. (pid reused)",
+      detail: "The PID now belongs to a different process. Nothing was changed.",
     });
   });
 

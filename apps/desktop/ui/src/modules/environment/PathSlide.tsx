@@ -58,7 +58,7 @@ function PathList({ entries, problemsOnly, onProblemsOnly }: PathListProps) {
       </StatRow>
       <Switch
         label={t("env.path.problemsOnly")}
-        hint={t("env.path.orderNote")}
+        help="env.pathOrder"
         checked={problemsOnly}
         onChange={onProblemsOnly}
       />

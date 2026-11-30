@@ -10,8 +10,6 @@ export const systemRu: Record<keyof typeof systemEn, string> = {
   "system.ports": "Порты",
   "system.ports.subtitle": "Кто слушает и кто соединён",
   "system.ports.description": "Сокеты TCP и UDP; освободить порт или открыть его в браузере.",
-  "system.onlyOnRequest":
-    "homedeck меняет процесс только по вашей команде и переспрашивает перед любым рискованным действием.",
   "system.refresh": "Обновить",
   "system.refreshing": "Обновление…",
   "system.autoRefresh": "Автообновление каждые {seconds} с",
@@ -29,7 +27,6 @@ export const systemRu: Record<keyof typeof systemEn, string> = {
   "system.stat.established": "Установленные соединения",
   "system.stat.udp": "Сокеты UDP",
   "system.slow.title": "Что замедляет мой компьютер?",
-  "system.slow.subtitle": "Пять самых активных по процессору, затем пять самых больших по памяти.",
   "system.slow.byCpu": "По процессору",
   "system.slow.byMemory": "По памяти",
   "system.slow.idle": "Сейчас процессор никто не загружает.",
@@ -64,8 +61,6 @@ export const systemRu: Record<keyof typeof systemEn, string> = {
   "system.column.state": "Состояние",
   "system.column.process": "Процесс",
   "system.column.actions": "Действия",
-  "system.network.note":
-    "Сетевой трафик отдельного процесса нельзя измерить без прав администратора, поэтому вместо него показано число соединений.",
   "system.filter.listening": "Только слушающие",
   "system.filter.developer": "Порты разработки ({min}–{max})",
   "system.filter.all": "Все",
@@ -80,4 +75,6 @@ export const systemRu: Record<keyof typeof systemEn, string> = {
   "system.port.freeFor": "Освободить порт {port}, занятый PID {pid}",
   "system.port.ownerUnknown":
     "Процесса-владельца нет в списке, поэтому действовать над ним нельзя.",
+  "system.safety": "Изменение процессов",
+  "system.network": "Сетевой трафик",
 };

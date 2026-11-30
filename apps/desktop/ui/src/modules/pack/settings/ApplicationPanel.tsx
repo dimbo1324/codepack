@@ -56,10 +56,7 @@ export function ApplicationPanel({ config }: { config: Config }) {
           />
         </Field>
       </div>
-      <Field
-        label={t("settings.uiZoom")}
-        hint={auto ? t("settings.uiZoom.autoNow") : t("settings.uiZoom.hint")}
-      >
+      <Field label={t("settings.uiZoom")} help="settings.uiZoom">
         <div className="flex items-center gap-3">
           <input
             type="range"
@@ -79,7 +76,7 @@ export function ApplicationPanel({ config }: { config: Config }) {
           </button>
         </div>
       </Field>
-      <Field label={t("settings.artifactLanguage")} hint={t("settings.artifactLanguage.hint")}>
+      <Field label={t("settings.artifactLanguage")} help="settings.artifactLanguage">
         <Segmented<Language>
           label={t("settings.artifactLanguage")}
           size="sm"
@@ -90,13 +87,13 @@ export function ApplicationPanel({ config }: { config: Config }) {
       </Field>
       <Switch
         label={t("settings.logVerbose")}
-        hint={t("settings.logVerbose.hint")}
+        help="settings.logVerbose"
         checked={config.log_verbose}
         onChange={(checked) => updateConfig({ log_verbose: checked })}
       />
       <Switch
         label={t("settings.openFolderAfterSave")}
-        hint={t("settings.openFolderAfterSave.hint")}
+        help="settings.openFolder"
         checked={config.open_folder_after_save}
         onChange={(checked) => updateConfig({ open_folder_after_save: checked })}
       />

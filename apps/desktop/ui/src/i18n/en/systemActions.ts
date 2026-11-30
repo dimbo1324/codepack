@@ -67,7 +67,6 @@ export const systemActionsEn = {
   "system.managed.lowered": "Lower priority",
   "system.managed.undo": "Undo",
   "system.managed.undoFor": "Undo the changes to {name} (PID {pid})",
-  "system.managed.onExit": "Suspended processes are resumed automatically when homedeck exits.",
   "system.managed.waiting": "Waiting for {name} (PID {pid}) to close…",
   "system.managed.loadFailed": "Could not read what homedeck has changed",
 } as const;

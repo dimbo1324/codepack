@@ -6,6 +6,7 @@ import { useLanguage, useT } from "@/i18n/useT";
 import { filterVariables } from "@/lib/environment";
 import { formatCount } from "@/lib/format";
 import { SearchInput } from "@/ui/controls";
+import { HelpHint } from "@/ui/HelpHint";
 import { Panel } from "@/ui/layout";
 
 import { EnvironmentFrame } from "./EnvironmentFrame";
@@ -41,6 +42,7 @@ function Variables({ variables, query, onQuery }: VariablesProps) {
           placeholder={t("env.search")}
           clearLabel={t("common.clear")}
         />
+        <HelpHint topic="env.masked" about={t("env.masked")} />
         <span className="num text-[length:var(--text-xs)] text-fg-3" data-testid="variable-count">
           {t("system.rows", {
             shown: formatCount(rows.length, language),
@@ -48,7 +50,6 @@ function Variables({ variables, query, onQuery }: VariablesProps) {
           })}
         </span>
       </div>
-      <p className="text-[length:var(--text-xs)] text-fg-3">{t("env.maskedNote")}</p>
       <Panel bodyClassName="gap-0 p-0">
         <div role="table" aria-label={t("env.variables")} className="overflow-x-auto">
           <div role="row" className={`data-head ${COLUMNS}`}>

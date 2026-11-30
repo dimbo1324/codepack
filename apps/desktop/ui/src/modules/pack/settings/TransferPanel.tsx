@@ -54,8 +54,7 @@ export function TransferPanel() {
   };
 
   return (
-    <Panel title={t("settings.group.transfer")}>
-      <p className="text-[length:var(--text-sm)] text-fg-3">{t("settings.transfer.hint")}</p>
+    <Panel title={t("settings.group.transfer")} help="settings.transfer">
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn" disabled={busy} onClick={() => void exportSettings()}>
           <Upload className="size-3.5" aria-hidden />

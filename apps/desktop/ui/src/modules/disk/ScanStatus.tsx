@@ -6,6 +6,7 @@ import { useLanguage, useT } from "@/i18n/useT";
 import { formatCount } from "@/lib/format";
 import { cancelScan, chooseAndScan, currentStep, useDisk } from "@/store/disk";
 import { navigate } from "@/store/navigation";
+import { HelpHint } from "@/ui/HelpHint";
 import { Callout, EmptyState, Panel, ProgressBar } from "@/ui/layout";
 
 export function ReadOnlyNote() {
@@ -14,6 +15,7 @@ export function ReadOnlyNote() {
     <p className="flex items-center gap-1.5 text-[length:var(--text-xs)] text-fg-3">
       <Eye className="size-3.5 text-accent" aria-hidden />
       {t("disk.readOnly")}
+      <HelpHint topic="disk.readOnly" about={t("disk.readOnly")} />
     </p>
   );
 }
@@ -54,7 +56,14 @@ export function ScanStatus() {
           <ProgressBar value={null} label={t("disk.scan.progress")} />
         </div>
       )}
-      {!running && error && <Callout tone="danger">{error}</Callout>}
+      {!running && error && (
+        <Callout tone="danger">
+          {t("disk.scan.failed")}
+          <span className="num selectable ml-2 text-[length:var(--text-xs)] text-fg-3">
+            {error}
+          </span>
+        </Callout>
+      )}
       {!running && cancelled && <Callout tone="warning">{t("disk.scan.cancelled")}</Callout>}
       {!running && partial && <Callout tone="warning">{t("disk.scan.partial")}</Callout>}
     </>

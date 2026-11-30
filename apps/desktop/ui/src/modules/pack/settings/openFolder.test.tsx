@@ -30,7 +30,7 @@ describe("open the folder after saving", () => {
     expect(toggle).toHaveAttribute("aria-checked", "false");
     expect(useSession.getState().config?.open_folder_after_save).toBe(false);
 
-    await userEvent.click(screen.getByRole("button", { name: /save as my defaults/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Save as my defaults" }));
     await waitFor(() => expect(callsOf(mock, "save_global_settings")).toHaveLength(1));
     const saved = callsOf(mock, "save_global_settings")[0];
     expect(JSON.stringify(saved?.args)).toContain('"open_folder_after_save":false');

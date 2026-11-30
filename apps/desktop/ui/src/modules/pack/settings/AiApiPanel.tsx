@@ -7,7 +7,7 @@ import { setAiStatus } from "@/store/pack/aiRun";
 import { updateConfig } from "@/store/pack/session";
 import { pushToast, reportError } from "@/store/toasts";
 import { Switch } from "@/ui/controls";
-import { Callout, Field, Panel } from "@/ui/layout";
+import { Field, Panel } from "@/ui/layout";
 
 /** The key is the one value on this slide that is not part of `Config`: settings are a
  * file people share, so the key goes to the OS credential store and never comes back. */
@@ -59,20 +59,16 @@ export function AiApiPanel({ config }: { config: Config }) {
   };
 
   return (
-    <Panel title={t("settings.group.ai")} subtitle={t("settings.group.ai.lede")}>
+    <Panel title={t("settings.group.ai")} help="settings.aiPanel">
       <Switch
         label={t("settings.ai.enabled")}
-        hint={t("settings.ai.enabled.hint")}
+        help="settings.aiEnabled"
         checked={config.ai_api_enabled}
         onChange={(checked) => updateConfig({ ai_api_enabled: checked })}
       />
       {status && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            label={t("settings.ai.model")}
-            hint={t("settings.ai.model.hint")}
-            htmlFor="ai-model"
-          >
+          <Field label={t("settings.ai.model")} help="settings.aiModel" htmlFor="ai-model">
             <select
               id="ai-model"
               className="select"
@@ -87,7 +83,7 @@ export function AiApiPanel({ config }: { config: Config }) {
               ))}
             </select>
           </Field>
-          <Field label={t("settings.ai.key")} hint={t("settings.ai.key.hint")} htmlFor="ai-key">
+          <Field label={t("settings.ai.key")} help="settings.aiKey" htmlFor="ai-key">
             <div className="flex gap-2">
               <input
                 id="ai-key"
@@ -122,11 +118,7 @@ export function AiApiPanel({ config }: { config: Config }) {
           </Field>
         </div>
       )}
-      <Field
-        label={t("settings.ai.question")}
-        hint={t("settings.ai.question.hint")}
-        htmlFor="ai-question"
-      >
+      <Field label={t("settings.ai.question")} help="settings.aiQuestion" htmlFor="ai-question">
         <input
           id="ai-question"
           className="input"
@@ -134,7 +126,6 @@ export function AiApiPanel({ config }: { config: Config }) {
           onChange={(event) => updateConfig({ ai_api_question: event.target.value })}
         />
       </Field>
-      <Callout tone="warning">{t("settings.ai.warning")}</Callout>
     </Panel>
   );
 }

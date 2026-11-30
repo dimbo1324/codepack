@@ -8,8 +8,6 @@ export const systemEn = {
   "system.ports": "Ports",
   "system.ports.subtitle": "Who listens and who talks",
   "system.ports.description": "TCP and UDP sockets; free a port or open it in a browser.",
-  "system.onlyOnRequest":
-    "homedeck changes a process only when you ask it to, and asks again before anything risky.",
   "system.refresh": "Refresh",
   "system.refreshing": "Refreshing…",
   "system.autoRefresh": "Auto-refresh every {seconds} s",
@@ -27,7 +25,6 @@ export const systemEn = {
   "system.stat.established": "Established connections",
   "system.stat.udp": "UDP sockets",
   "system.slow.title": "What is slowing my PC?",
-  "system.slow.subtitle": "The five busiest by processor, then the five largest by memory.",
   "system.slow.byCpu": "By processor",
   "system.slow.byMemory": "By memory",
   "system.slow.idle": "Nothing is using the processor right now.",
@@ -62,8 +59,6 @@ export const systemEn = {
   "system.column.state": "State",
   "system.column.process": "Process",
   "system.column.actions": "Actions",
-  "system.network.note":
-    "Network traffic per process cannot be measured without administrator rights, so the number of connections is shown instead.",
   "system.filter.listening": "Listening only",
   "system.filter.developer": "Developer ports ({min}–{max})",
   "system.filter.all": "All",
@@ -77,4 +72,6 @@ export const systemEn = {
   "system.port.free": "Free",
   "system.port.freeFor": "Free port {port} held by PID {pid}",
   "system.port.ownerUnknown": "The owning process is not in the list, so it cannot be acted on.",
+  "system.safety": "Changes to processes",
+  "system.network": "Network traffic",
 } as const;

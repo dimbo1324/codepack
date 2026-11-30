@@ -3,6 +3,8 @@
 import { diskEn } from "./disk";
 import { guideUiEn } from "./guideUi";
 import { helpPackEn } from "./helpPack";
+import { helpModulesEn } from "./helpModules";
+import { helpSettingsEn } from "./helpSettings";
 import { helpSlidesEn } from "./helpSlides";
 import { inspectEn } from "./inspect";
 import { systemActionsEn } from "./systemActions";
@@ -28,6 +30,8 @@ export const EN_PARTS = [
   guideUiEn,
   helpPackEn,
   helpSlidesEn,
+  helpSettingsEn,
+  helpModulesEn,
 ] as const;
 
 export const en = {
@@ -44,6 +48,8 @@ export const en = {
   ...guideUiEn,
   ...helpPackEn,
   ...helpSlidesEn,
+  ...helpSettingsEn,
+  ...helpModulesEn,
 } as const;
 
 export type TranslationKey = keyof typeof en;

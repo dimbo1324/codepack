@@ -1,10 +1,11 @@
-import { Loader2, RefreshCw, ShieldCheck } from "lucide-react";
+import { Loader2, RefreshCw } from "lucide-react";
 
 import { useT } from "@/i18n/useT";
 import { formatUnixUtc } from "@/lib/format";
 import { usePreferences } from "@/store/preferences";
 import { AUTO_REFRESH_SECONDS, refreshSystem, type SystemPart, useSystem } from "@/store/system";
 import { Switch } from "@/ui/controls";
+import { HelpHint } from "@/ui/HelpHint";
 
 export function SystemToolbar({ part }: { part: SystemPart }) {
   const t = useT();
@@ -15,10 +16,7 @@ export function SystemToolbar({ part }: { part: SystemPart }) {
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <p className="flex items-center gap-1.5 text-[length:var(--text-xs)] text-fg-3">
-        <ShieldCheck className="size-3.5 text-accent" aria-hidden />
-        {t("system.onlyOnRequest")}
-      </p>
+      <HelpHint topic="system.safety" about={t("system.safety")} />
       <div className="ml-auto flex flex-wrap items-center gap-3">
         {takenAt !== null && (
           <span className="num text-[length:var(--text-2xs)] text-fg-3">
@@ -28,6 +26,7 @@ export function SystemToolbar({ part }: { part: SystemPart }) {
         <Switch
           label={t("system.autoRefresh", { seconds: AUTO_REFRESH_SECONDS })}
           checked={auto}
+          help="system.autoRefresh"
           onChange={setAuto}
         />
         <button

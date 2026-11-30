@@ -3,15 +3,18 @@ import { type ChangeEvent, useState } from "react";
 
 import { applyPreset, applyProfile, saveGlobalSettings } from "@/api/client";
 import type { Config } from "@/api/types";
+import { presetLabel, profileLabel } from "@/i18n/enums";
+import { presetTopicId, profileTopicId } from "@/i18n/help/topics";
 import { useT } from "@/i18n/useT";
 import { navigate } from "@/store/navigation";
 import { replaceConfig, setWatch, updateConfig, useSession } from "@/store/pack/session";
 import { useShell } from "@/store/shell";
 import { pushToast, reportError } from "@/store/toasts";
+import { HelpHint } from "@/ui/HelpHint";
 import { Segmented, Switch } from "@/ui/controls";
 import { Field, Panel } from "@/ui/layout";
 
-import { Lede } from "./Gate";
+import { SlideActions } from "./Gate";
 import { AiApiPanel } from "./settings/AiApiPanel";
 import { ApplicationPanel } from "./settings/ApplicationPanel";
 import { TransferPanel } from "./settings/TransferPanel";
@@ -63,104 +66,86 @@ export function SettingsSlide() {
     }
   };
 
-  const diffModes: { value: DiffMode; label: string; hint: string }[] = [
-    { value: "all", label: t("settings.diffMode.all"), hint: t("settings.diffMode.hint.all") },
-    {
-      value: "last_export",
-      label: t("settings.diffMode.lastExport"),
-      hint: t("settings.diffMode.hint.lastExport"),
-    },
-    {
-      value: "git_ref",
-      label: t("settings.diffMode.gitRef"),
-      hint: t("settings.diffMode.hint.gitRef"),
-    },
-    {
-      value: "uncommitted",
-      label: t("settings.diffMode.uncommitted"),
-      hint: t("settings.diffMode.hint.uncommitted"),
-    },
+  const diffModes: { value: DiffMode; label: string }[] = [
+    { value: "all", label: t("settings.diffMode.all") },
+    { value: "last_export", label: t("settings.diffMode.lastExport") },
+    { value: "git_ref", label: t("settings.diffMode.gitRef") },
+    { value: "uncommitted", label: t("settings.diffMode.uncommitted") },
   ];
+  const profileTopic = profileTopicId(config.export_profile);
+  const presetTopic = presetTopicId(preset);
 
   return (
     <div className="flex flex-col gap-4">
-      <Lede
-        actions={
-          <>
-            <button
-              type="button"
-              className="btn"
-              disabled={saving}
-              onClick={() => void save(config)}
-              title={t("settings.save.hint")}
-            >
-              <Save className="size-3.5" aria-hidden />
-              {t("settings.save")}
-            </button>
-            {hasProject && (
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => navigate("pack", "security")}
-              >
-                {t("settings.continue")}
-                <ArrowRight className="size-3.5" aria-hidden />
-              </button>
-            )}
-          </>
-        }
-      >
-        {t("settings.lede")}
-      </Lede>
+      <SlideActions>
+        <button type="button" className="btn" disabled={saving} onClick={() => void save(config)}>
+          <Save className="size-3.5" aria-hidden />
+          {t("settings.save")}
+        </button>
+        <HelpHint topic="settings.save" about={t("settings.save")} />
+        {hasProject && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => navigate("pack", "security")}
+          >
+            {t("settings.continue")}
+            <ArrowRight className="size-3.5" aria-hidden />
+          </button>
+        )}
+      </SlideActions>
 
       <Panel title={t("settings.group.export")}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("settings.profile")} hint={t("settings.profile.hint")} htmlFor="profile">
-            <select
-              id="profile"
-              className="select"
-              value={config.export_profile}
-              onChange={(event) => void onProfile(event)}
-            >
-              {appInfo?.profiles.map((profile) => (
-                <option key={profile.key} value={profile.key}>
-                  {profile.label}
-                </option>
-              ))}
-            </select>
+          <Field label={t("settings.profile")} help="pack.profile" htmlFor="profile">
+            <div className="flex items-center gap-2">
+              <select
+                id="profile"
+                className="select"
+                value={config.export_profile}
+                onChange={(event) => void onProfile(event)}
+              >
+                {appInfo?.profiles.map((profile) => (
+                  <option key={profile.key} value={profile.key}>
+                    {profileLabel(t, profile.key)}
+                  </option>
+                ))}
+              </select>
+              {profileTopic && (
+                <HelpHint topic={profileTopic} about={profileLabel(t, config.export_profile)} />
+              )}
+            </div>
           </Field>
-          <Field label={t("settings.preset")} hint={t("settings.preset.hint")} htmlFor="preset">
-            <select
-              id="preset"
-              className="select"
-              value={preset}
-              onChange={(event) => void onPreset(event)}
-            >
-              <option value="">{t("settings.preset.none")}</option>
-              {appInfo?.presets.map((entry) => (
-                <option key={entry.name} value={entry.name} title={entry.description}>
-                  {entry.name}
-                </option>
-              ))}
-            </select>
+          <Field label={t("settings.preset")} help="pack.preset" htmlFor="preset">
+            <div className="flex items-center gap-2">
+              <select
+                id="preset"
+                className="select"
+                value={preset}
+                onChange={(event) => void onPreset(event)}
+              >
+                <option value="">{t("settings.preset.none")}</option>
+                {appInfo?.presets.map((entry) => (
+                  <option key={entry.name} value={entry.name}>
+                    {presetLabel(t, entry.name)}
+                  </option>
+                ))}
+              </select>
+              {presetTopic && <HelpHint topic={presetTopic} about={presetLabel(t, preset)} />}
+            </div>
           </Field>
         </div>
-        <Field label={t("settings.diffMode")}>
+        <Field label={t("settings.diffMode")} help="settings.diffMode">
           <Segmented<DiffMode>
             label={t("settings.diffMode")}
             value={(config.diff_export_mode as DiffMode) ?? "all"}
             options={diffModes}
-            showHint
             onChange={(value) => updateConfig({ diff_export_mode: value })}
           />
         </Field>
         {config.diff_export_mode === "git_ref" && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label={t("settings.diffBaseRef")}
-              hint={t("settings.diffRef.hint")}
-              htmlFor="base-ref"
-            >
+            <Field label={t("settings.diffBaseRef")} help="settings.diffRefs" htmlFor="base-ref">
               <input
                 id="base-ref"
                 className="input num"
@@ -170,7 +155,7 @@ export function SettingsSlide() {
             </Field>
             <Field
               label={t("settings.diffTargetRef")}
-              hint={t("settings.diffRef.hint")}
+              help="settings.diffRefs"
               htmlFor="target-ref"
             >
               <input
@@ -187,39 +172,35 @@ export function SettingsSlide() {
       <Panel title={t("settings.group.content")}>
         <Switch
           label={t("settings.redactSecrets")}
-          hint={t("settings.redactSecrets.hint")}
+          help="settings.redactSecrets"
           checked={config.redact_secrets}
           onChange={(checked) => updateConfig({ redact_secrets: checked })}
         />
         <Switch
           label={t("settings.redactionLabels")}
-          hint={t("settings.redactionLabels.hint")}
+          help="settings.redactionLabels"
           checked={config.redaction_labels}
           onChange={(checked) => updateConfig({ redaction_labels: checked })}
         />
         <Switch
           label={t("settings.strictChecksums")}
-          hint={t("settings.strictChecksums.hint")}
+          help="settings.strictChecksums"
           checked={config.strict_token_checksums}
           onChange={(checked) => updateConfig({ strict_token_checksums: checked })}
         />
         <Switch
           label={t("settings.includeGitPatch")}
-          hint={t("settings.includeGitPatch.hint")}
+          help="settings.includeGitPatch"
           checked={config.include_git_patch}
           onChange={(checked) => updateConfig({ include_git_patch: checked })}
         />
         <Switch
           label={t("settings.keepStaging")}
-          hint={t("settings.keepStaging.hint")}
+          help="settings.keepStaging"
           checked={config.keep_staging_folder}
           onChange={(checked) => updateConfig({ keep_staging_folder: checked })}
         />
-        <Field
-          label={t("settings.tokenBudget")}
-          hint={t("settings.tokenBudget.hint")}
-          htmlFor="budget"
-        >
+        <Field label={t("settings.tokenBudget")} help="settings.tokenBudget" htmlFor="budget">
           <div className="flex items-center gap-2">
             <input
               id="budget"
@@ -241,7 +222,7 @@ export function SettingsSlide() {
         </Field>
         <Field
           label={t("settings.developerContext")}
-          hint={t("settings.developerContext.hint")}
+          help="settings.developerContext"
           htmlFor="dev-context"
         >
           <textarea
@@ -257,14 +238,15 @@ export function SettingsSlide() {
       <Panel title={t("settings.group.workflow")}>
         <Switch
           label={t("settings.watch")}
-          hint={hasProject ? t("settings.watch.hint") : t("shell.locked.project")}
+          help="settings.watch"
+          hint={hasProject ? undefined : t("shell.locked.project")}
           checked={watchActive}
           disabled={!hasProject}
           onChange={(checked) => void setWatch(checked)}
         />
         <Switch
           label={t("settings.watchClipboard")}
-          hint={t("settings.watchClipboard.hint")}
+          help="settings.watchClipboard"
           checked={config.watch_clipboard_auto_update}
           onChange={(checked) => updateConfig({ watch_clipboard_auto_update: checked })}
         />

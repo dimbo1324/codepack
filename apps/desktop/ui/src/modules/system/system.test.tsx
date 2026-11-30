@@ -188,7 +188,7 @@ describe("process action menu", () => {
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Приостановить" }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Операционная система отказала: нет доступа. (denied)",
+      "Операционная система отказала: нет доступа.",
     );
   });
 });
@@ -319,7 +319,10 @@ describe("process table", () => {
     const [row] = within(slide()).getAllByTestId("process-row");
     expect(row?.querySelectorAll("[data-heavy='true']").length).toBeGreaterThanOrEqual(2);
     expect(row).toHaveTextContent("/s");
-    expect(slide()).toHaveTextContent(/Network traffic per process cannot be measured/);
+    expect(slide()).not.toHaveTextContent(/Network traffic per process cannot be measured/);
+    expect(
+      within(slide()).getByRole("button", { name: "Help: Network traffic" }),
+    ).toBeInTheDocument();
   });
 });
 

@@ -16,6 +16,7 @@ import { useSlideActive } from "@/modules/slideContext";
 import { loadAutostart, useAutostart } from "@/store/autostart";
 import { pushToast } from "@/store/toasts";
 import { SearchInput, Segmented } from "@/ui/controls";
+import { HelpHint } from "@/ui/HelpHint";
 import { Badge, EmptyState, Panel } from "@/ui/layout";
 import { RevealButton } from "@/ui/RevealButton";
 
@@ -57,6 +58,7 @@ export function AutostartSlide() {
             { value: "machine", label: t("autostart.scope.machine") },
           ]}
         />
+        <HelpHint topic="autostart.nextLogin" about={t("autostart.nextLogin.about")} />
         <span className="num text-[length:var(--text-xs)] text-fg-3" data-testid="autostart-count">
           {t("system.rows", {
             shown: formatCount(rows.length, language),

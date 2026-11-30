@@ -4,6 +4,7 @@ import { useT } from "@/i18n/useT";
 import { processKey } from "@/lib/processes";
 import { undoManaged, useProcessActions } from "@/store/processActions";
 import { useSystem } from "@/store/system";
+import { HelpHint } from "@/ui/HelpHint";
 import { Badge } from "@/ui/layout";
 
 /** What homedeck has changed and can put back, and what it is still waiting on. */
@@ -27,7 +28,10 @@ export function ManagedStrip() {
     >
       {changed.length > 0 && (
         <>
-          <p className="eyebrow">{t("system.managed.title")}</p>
+          <p className="eyebrow flex items-center gap-1.5">
+            {t("system.managed.title")}
+            <HelpHint topic="system.managed" about={t("system.managed.title")} />
+          </p>
           <ul className="flex max-h-28 flex-col gap-1 overflow-auto">
             {changed.map((entry) => {
               const name = nameOf(entry.pid, entry.started_at_ms);
@@ -56,9 +60,6 @@ export function ManagedStrip() {
               );
             })}
           </ul>
-          {changed.some((entry) => entry.suspended) && (
-            <p className="text-[length:var(--text-xs)] text-fg-3">{t("system.managed.onExit")}</p>
-          )}
         </>
       )}
       {waiting.map((target) => (

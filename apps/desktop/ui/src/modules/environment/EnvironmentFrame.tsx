@@ -5,6 +5,7 @@ import type { EnvironmentReport } from "@/api/types";
 import { useT } from "@/i18n/useT";
 import { useSlideActive } from "@/modules/slideContext";
 import { loadEnvironmentReport, useEnvironment } from "@/store/environment";
+import { HelpHint } from "@/ui/HelpHint";
 import { EmptyState, Panel } from "@/ui/layout";
 
 /** What every Environment slide shares: loading on first show, the refresh button, and
@@ -26,6 +27,7 @@ export function EnvironmentFrame({ children }: { children(report: EnvironmentRep
         <p className="flex items-center gap-1.5 text-[length:var(--text-xs)] text-fg-3">
           <Eye className="size-3.5 text-accent" aria-hidden />
           {t("env.readOnly")}
+          <HelpHint topic="env.readOnly" about={t("env.readOnly")} />
         </p>
         <div className="flex items-center gap-3">
           {report && (

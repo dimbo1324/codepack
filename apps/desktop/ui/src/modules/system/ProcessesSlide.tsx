@@ -13,6 +13,7 @@ import {
 } from "@/lib/systemTables";
 import { focusProcess, useSystem } from "@/store/system";
 import { SearchInput } from "@/ui/controls";
+import { HelpHint } from "@/ui/HelpHint";
 import { Panel } from "@/ui/layout";
 import { VirtualList } from "@/ui/VirtualList";
 
@@ -84,6 +85,7 @@ export function ProcessesSlide() {
             <X className="size-3" aria-hidden />
           </button>
         )}
+        <HelpHint topic="system.network" about={t("system.network")} />
         <span className="num text-[length:var(--text-xs)] text-fg-3" data-testid="process-count">
           {t("system.rows", {
             shown: formatCount(rows.length, language),
@@ -91,7 +93,6 @@ export function ProcessesSlide() {
           })}
         </span>
       </div>
-      <p className="text-[length:var(--text-xs)] text-fg-3">{t("system.network.note")}</p>
       <Panel
         className="flex min-h-[320px] flex-1 flex-col overflow-x-auto"
         bodyClassName="flex min-h-0 min-w-[880px] flex-1 flex-col gap-0 p-0"
