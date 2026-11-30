@@ -421,3 +421,58 @@ fn an_absent_archive_is_written_without_asking_to_overwrite() {
 
     assert!(archive_path.is_file());
 }
+
+#[test]
+fn a_source_that_is_a_file_rather_than_a_directory_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("main.rs");
+    fs::write(&file, "fn main() {}\n").unwrap();
+    let destination = tempfile::tempdir().unwrap();
+
+    let error = run_sterile_copy(&options(&file, destination.path())).unwrap_err();
+    assert!(
+        matches!(error, SanitizeError::SourceNotADirectory { .. }),
+        "{error:?}"
+    );
+}
+
+#[test]
+fn a_file_that_is_not_valid_utf8_is_copied_byte_identical_and_reported() {
+    let source = tempfile::tempdir().unwrap();
+    let destination = tempfile::tempdir().unwrap();
+    let bytes: &[u8] = b"// caf\xe9\nfn main() {}\n";
+    fs::write(source.path().join("latin1.rs"), bytes).unwrap();
+
+    let report = run_sterile_copy(&options(source.path(), destination.path())).unwrap();
+    let (_, outcome) = &report.per_file[0];
+    assert!(
+        matches!(outcome, FileOutcome::Error { message } if message.contains("UTF-8")),
+        "{outcome:?}"
+    );
+    assert_eq!(
+        fs::read(destination.path().join("latin1.rs")).unwrap(),
+        bytes
+    );
+}
+
+#[test]
+fn a_binary_looking_source_file_is_never_parsed_or_altered() {
+    let source = tempfile::tempdir().unwrap();
+    let destination = tempfile::tempdir().unwrap();
+    let bytes: &[u8] = b"fn main() {}\0\0\x01\x02 // not code";
+    fs::write(source.path().join("blob.rs"), bytes).unwrap();
+
+    let report = run_sterile_copy(&options(source.path(), destination.path())).unwrap();
+    assert!(
+        report.per_file.iter().all(|(_, outcome)| matches!(
+            outcome,
+            FileOutcome::SkippedUnsupportedLanguage { .. }
+                | FileOutcome::SkippedSensitiveOrRedacted
+        )),
+        "{:?}",
+        report.per_file
+    );
+    if let Ok(written) = fs::read(destination.path().join("blob.rs")) {
+        assert_eq!(written, bytes);
+    }
+}
