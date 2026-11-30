@@ -86,7 +86,10 @@ pub(crate) fn easy_to_lose_data(ctx: &mut Ctx<'_>) -> SectionResult {
             "the user's home folder could not be found",
         ));
     };
-    let roots = search_roots(ctx.os(), &dirs);
+    let fixed = (ctx.os() == Os::Windows)
+        .then(|| fixed_drive_letters(ctx))
+        .flatten();
+    let roots = search_roots(ctx.os(), &dirs, fixed.as_deref());
     ctx.line(&format!(
         "Searched: {}",
         roots
@@ -118,25 +121,82 @@ pub(crate) fn easy_to_lose_data(ctx: &mut Ctx<'_>) -> SectionResult {
     repositories(ctx, &found.repos)
 }
 
-fn search_roots(os: Os, dirs: &UserDirs) -> Vec<PathBuf> {
+/// File systems of network shares and optical media: never searched.
+const NOT_LOCAL_FILE_SYSTEMS: &[&str] = &[
+    "nfs",
+    "nfs4",
+    "cifs",
+    "smb",
+    "smb2",
+    "smb3",
+    "smbfs",
+    "afpfs",
+    "webdav",
+    "davfs",
+    "9p",
+    "sshfs",
+    "fuse.sshfs",
+    "fuse.rclone",
+    "afs",
+    "ceph",
+    "glusterfs",
+    "lustre",
+    "ncpfs",
+    "cdfs",
+    "iso9660",
+    "udf",
+];
+
+/// Whether a mounted volume is a local disk worth searching beyond the home folder. On
+/// Windows `fixed` lists the drive letters of fixed disks (`None` when it could not be
+/// read, which leaves only the home folder); removable media and network drives are not
+/// among them. Linux and macOS do not report removability, so removable-media mount
+/// points (`/media`, `/run/media`) are left out and network file systems are filtered by
+/// type.
+fn volume_wanted(os: Os, mount: &str, file_system: Option<&str>, fixed: Option<&[String]>) -> bool {
+    if file_system
+        .is_some_and(|name| NOT_LOCAL_FILE_SYSTEMS.contains(&name.to_ascii_lowercase().as_str()))
+    {
+        return false;
+    }
+    match os {
+        Os::Windows => fixed.is_some_and(|letters| {
+            letters.iter().any(|letter| {
+                mount
+                    .to_ascii_uppercase()
+                    .starts_with(&letter.to_ascii_uppercase())
+            })
+        }),
+        Os::Macos => mount.starts_with("/Volumes/"),
+        Os::Linux => mount.starts_with("/mnt/"),
+    }
+}
+
+fn fixed_drive_letters(ctx: &mut Ctx<'_>) -> Option<Vec<String>> {
+    let text = ctx.ps_data("(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3').DeviceID")?;
+    Some(
+        text.lines()
+            .map(str::trim)
+            .filter(|line| line.len() == 2 && line.ends_with(':'))
+            .map(str::to_string)
+            .collect(),
+    )
+}
+
+fn search_roots(os: Os, dirs: &UserDirs, fixed: Option<&[String]>) -> Vec<PathBuf> {
     let mut roots = vec![dirs.home.clone()];
     if os == Os::Windows {
         roots.push(dirs.local_data.join("Microsoft").join("Outlook"));
     }
     if let Ok(volumes) = homedeck_system::list_volumes() {
         for volume in volumes {
-            let mount = PathBuf::from(&volume.mount_point);
-            let wanted = match os {
-                Os::Windows => true,
-                Os::Macos => volume.mount_point.starts_with("/Volumes/"),
-                Os::Linux => {
-                    volume.mount_point.starts_with("/mnt/")
-                        || volume.mount_point.starts_with("/media/")
-                        || volume.mount_point.starts_with("/run/media/")
-                }
-            };
-            if wanted {
-                roots.push(mount);
+            if volume_wanted(
+                os,
+                &volume.mount_point,
+                volume.file_system.as_deref(),
+                fixed,
+            ) {
+                roots.push(PathBuf::from(&volume.mount_point));
             }
         }
     }
@@ -373,6 +433,31 @@ mod tests {
     use crate::options::InventoryOptions;
     use homedeck_core::CancellationToken;
     use std::time::Duration;
+
+    #[test]
+    fn only_local_fixed_volumes_are_searched() {
+        let fixed = vec!["C:".to_string(), "D:".to_string()];
+        let w = |mount, fs| volume_wanted(Os::Windows, mount, fs, Some(&fixed));
+        assert!(w("D:\\", Some("NTFS")));
+        assert!(!w("E:\\", Some("exFAT")), "a USB stick is not a fixed disk");
+        assert!(!w("D:\\", Some("CDFS")));
+        assert!(
+            !w("Z:\\", Some("NTFS")),
+            "a network drive is not a fixed disk"
+        );
+        assert!(!volume_wanted(Os::Windows, "D:\\", Some("NTFS"), None));
+
+        let l = |mount, fs| volume_wanted(Os::Linux, mount, fs, None);
+        assert!(l("/mnt/data", Some("ext4")));
+        assert!(!l("/mnt/share", Some("nfs4")));
+        assert!(!l("/mnt/share", Some("CIFS")));
+        assert!(!l("/media/user/usb", Some("vfat")));
+        assert!(!l("/run/media/user/usb", Some("exfat")));
+
+        let m = |mount, fs| volume_wanted(Os::Macos, mount, fs, None);
+        assert!(m("/Volumes/Data", Some("apfs")));
+        assert!(!m("/Volumes/share", Some("smbfs")));
+    }
 
     #[test]
     fn git_is_never_told_to_trust_every_repository() {
