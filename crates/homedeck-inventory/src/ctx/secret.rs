@@ -64,7 +64,36 @@ pub(super) fn holds_credentials(path: &Path, text: &str) -> bool {
     lower.contains("_authtoken")
         || lower.contains("_password")
         || lower.contains("password 51:b:")
+        || has_credential_key(&lower)
         || scrub(text) != text
+}
+
+const CREDENTIAL_WORDS: &[&str] = &[
+    "password",
+    "passwd",
+    "secret",
+    "token",
+    "apikey",
+    "api_key",
+    "presharedkey",
+    "privatekey",
+];
+
+/// Structured formats keep a key and its value apart (JSON, XML, plists, INI), which the
+/// text redactor's `key=value` patterns do not see. A name is enough: over-matching only
+/// moves a file into `SECRETS/`.
+fn has_credential_key(lower: &str) -> bool {
+    if lower.contains("_auth=") || lower.contains("_auth =") || lower.contains("\"auth\"") {
+        return true;
+    }
+    CREDENTIAL_WORDS.iter().any(|word| {
+        lower.contains(&format!("\"{word}\""))
+            || lower.contains(&format!("<{word}"))
+            || lower.contains(&format!("{word}="))
+    }) || lower.split("<key>").skip(1).any(|rest| {
+        let name = rest.split("</key>").next().unwrap_or("");
+        CREDENTIAL_WORDS.iter().any(|word| name.contains(word))
+    })
 }
 
 #[cfg(test)]
@@ -97,5 +126,29 @@ mod tests {
         write_new_or_append(&path, &Secret::new("one")).unwrap();
         write_new_or_append(&path, &Secret::new("two\n")).unwrap();
         assert_eq!(std::fs::read_to_string(path).unwrap(), "one\ntwo\n");
+    }
+
+    #[test]
+    fn structured_credential_formats_are_recognised() {
+        let cases: &[(&str, &str)] = &[
+            (".npmrc", "_auth=dXNlcjpwYXNzd29yZA==
+"),
+            ("config.json", "{\"auths\":{\"ghcr.io\":{\"auth\":\"dXNlcjpwYXNz\"}}}"),
+            ("x.json", "{\"password\": \"hunter2hunter2\"}"),
+            ("s.json", "{\"env\": {\"TOKEN\": \"abcdef1234567890\"}}"),
+            ("a.plist", "<key>API_TOKEN</key>
+<string>s3cr3tvalue12345</string>"),
+            ("a.xml", "<Task><Password>hunter2hunter2</Password></Task>"),
+            ("a.pbk", "[VPN]
+PreSharedKey=hunter2hunter2
+"),
+        ];
+        for (name, text) in cases {
+            assert!(holds_credentials(Path::new(name), text), "{name}: {text}");
+        }
+        assert!(!holds_credentials(
+            Path::new("a.plist"),
+            "<key>Label</key><string>com.example.job</string>"
+        ));
     }
 }
